@@ -6,6 +6,7 @@
 local Lighting = game:GetService("Lighting")
 
 local Core = require(script.Parent.Core)
+local Mountains = require(script.Parent.Mountains)
 local Config = Core.Config
 
 local Style = {}
@@ -16,15 +17,29 @@ end
 
 -- talajszínek (A = alap, B = sakktábla második szín)
 local GROUND = {
-	HubGround = { rgb(232, 242, 255), rgb(196, 220, 248) },
-	B1Ground = { rgb(104, 196, 78), rgb(86, 176, 64) },
-	B2Ground = { rgb(255, 238, 238), rgb(240, 104, 116) },
-	B3Ground = { rgb(172, 226, 255), rgb(142, 206, 250) },
-	B4Ground = { rgb(224, 172, 112), rgb(202, 148, 92) },
-	B5Ground = { rgb(198, 174, 255), rgb(172, 148, 242) },
+	-- jeges kék, nem tiszta fehér: a világos hó nagy felületen vakít
+	-- 3. elem (opcionális): beépített anyag a sima műanyag helyett; 4. elem (opcionális): MaterialVariant neve
+	-- (a MaterialService-ben, a place-be mentve; az AI-generált, valósághű hó: STX_WhiteSnow)
+	HubGround = { rgb(222, 230, 242), rgb(198, 212, 232), Enum.Material.Snow, "STX_WhiteSnow" },
+	-- biome-talajok: természetes, enyhén havas AI-anyagok (MaterialService), sakktábla nélkül (B = nil)
+	B1Ground = { rgb(236, 242, 232), nil, Enum.Material.Grass, "STX_FrostMeadow1" }, -- deres rét
+	B2Ground = { rgb(226, 222, 218), nil, Enum.Material.Pebble, "STX_SnowyGravel1" }, -- havas kavicsos hágó
+	B3Ground = { rgb(232, 242, 246), nil, Enum.Material.Glacier, "STX_FrozenLake" }, -- befagyott tó
+	B4Ground = { rgb(240, 234, 226), nil, Enum.Material.Ground, "STX_ForestFloor" }, -- fenyves avar hóval
+	B5Ground = { rgb(226, 226, 232), nil, Enum.Material.Slate, "STX_TundraStone1" }, -- tundra kőlapok zuzmóval
 	KrampusArena = { rgb(150, 70, 84), rgb(122, 52, 66) },
-	Platform = { rgb(240, 248, 255), rgb(218, 234, 252) },
+	Platform = { rgb(226, 234, 244), rgb(204, 216, 234), Enum.Material.Snow, "STX_WhiteSnow" },
 }
+-- közös hó-kinézet a hub melletti padlókhoz (Jingle Loop, Escape Arena, Krampus-út), hogy ne legyen anyagváltás
+Style.SNOW_COLOR = rgb(222, 230, 242)
+Style.SNOW_VARIANT = "STX_WhiteSnow"
+function Style.Snowify(p: BasePart)
+	p.Material = Enum.Material.Snow
+	p.MaterialVariant = Style.SNOW_VARIANT
+	p.Color = Style.SNOW_COLOR
+	p.TopSurface = Enum.SurfaceType.Smooth
+end
+local WOOD_POST, WOOD_PLANK = rgb(104, 68, 42), rgb(132, 92, 58)
 local WALL_A, WALL_B = rgb(156, 98, 62), rgb(132, 80, 50)
 local ICING = rgb(255, 255, 255)
 local TILE = 40
@@ -44,9 +59,11 @@ function Style.Lighting()
 	end
 	Lighting.ClockTime = 14
 	Lighting.GeographicLatitude = 30
-	Lighting.Brightness = 3
-	Lighting.Ambient = rgb(140, 140, 150)
-	Lighting.OutdoorAmbient = rgb(175, 175, 185)
+	-- visszafogottabb fény: a havas talaj korábban kiégett (Brightness 3 túl sok volt)
+	Lighting.Brightness = 2
+	Lighting.ExposureCompensation = -0.25
+	Lighting.Ambient = rgb(120, 124, 140)
+	Lighting.OutdoorAmbient = rgb(140, 148, 170)
 	Lighting.EnvironmentDiffuseScale = 0.5
 	Lighting.EnvironmentSpecularScale = 0.3
 	Lighting.GlobalShadows = true
@@ -60,9 +77,9 @@ function Style.Lighting()
 	atm.Haze = 0
 	atm.Parent = Lighting
 	local cc = Instance.new("ColorCorrectionEffect")
-	cc.Saturation = 0.1
-	cc.Contrast = 0.08
-	cc.Brightness = 0.02
+	cc.Saturation = 0.15
+	cc.Contrast = 0.1
+	cc.Brightness = -0.02
 	cc.Parent = Lighting
 	local bloom = Instance.new("BloomEffect")
 	bloom.Intensity = 0.3
@@ -89,10 +106,14 @@ local function part(parent, size: Vector3, cf: CFrame, color: Color3, collide: b
 end
 
 -- sakktábla: az eredeti talaj marad ütközőnek (A szín, stud-os teteje), a B mezők vékony, nem ütköző lapok rajta
-local function checker(parent, ground: BasePart, a: Color3, b: Color3)
-	ground.Material = Enum.Material.SmoothPlastic
+local function checker(parent, ground: BasePart, a: Color3, b: Color3?, mat: Enum.Material?, variant: string?)
+	ground.Material = mat or Enum.Material.SmoothPlastic
+	ground.MaterialVariant = variant or ""
 	ground.Color = a
-	ground.TopSurface = Enum.SurfaceType.Studs
+	ground.TopSurface = if mat then Enum.SurfaceType.Smooth else Enum.SurfaceType.Studs
+	if not b then
+		return 0 -- egyszínű, természetes talaj: nincs sakktábla
+	end
 	local top = ground.Position.Y + ground.Size.Y / 2
 	local sx, sz = ground.Size.X, ground.Size.Z
 	local nx, nz = math.max(1, math.floor(sx / TILE)), math.max(1, math.floor(sz / TILE))
@@ -102,7 +123,12 @@ local function checker(parent, ground: BasePart, a: Color3, b: Color3)
 	for i = 0, nx - 1 do
 		for j = 0, nz - 1 do
 			if (i + j) % 2 == 1 then
-				part(parent, Vector3.new(tx, 0.1, tz), CFrame.new(x0 + (i + 0.5) * tx, top - 0.01, z0 + (j + 0.5) * tz), b)
+				local tile = part(parent, Vector3.new(tx, 0.1, tz), CFrame.new(x0 + (i + 0.5) * tx, top - 0.01, z0 + (j + 0.5) * tz), b)
+				if mat then
+					tile.Material = mat
+					tile.MaterialVariant = variant or ""
+					tile.TopSurface = Enum.SurfaceType.Smooth
+				end
 				count += 1
 			end
 		end
@@ -111,6 +137,15 @@ local function checker(parent, ground: BasePart, a: Color3, b: Color3)
 		end
 	end
 	return count
+end
+
+local COLLIDER_H = 160
+local function invisibleWall(parent, size: Vector3, cf: CFrame)
+	local w = part(parent, size, cf, WALL_A, true)
+	w.Transparency = 1
+	w.CastShadow = false
+	w.Name = "Wall"
+	return w
 end
 
 -- egy fal-szakasz a Z tengely mentén (x = belső oldal X-e, side = merre néz a folyosó felé: +1 / -1)
@@ -125,26 +160,10 @@ local function wallZ(parent, x: number, side: number, z1: number, z2: number)
 		wallZ(parent, x, side, mid, z2)
 		return
 	end
+	-- a fal helyén hegy van (Mountains.luau); maga a fal láthatatlan, magas ütköző, hogy ne lehessen felmászni
 	local cx = x - side * 3
-	local w = part(parent, Vector3.new(6, WALL_H, len), CFrame.new(cx, WALL_H / 2, (z1 + z2) / 2), WALL_A, true)
-	w.LeftSurface = Enum.SurfaceType.Studs
-	w.RightSurface = Enum.SurfaceType.Studs
-	w.Name = "Wall"
-	-- sakktábla panelek a belső oldalon
-	local cols = math.max(1, math.floor(len / (WALL_H / 2)))
-	local pw = len / cols
-	local ph = WALL_H / 2
-	for i = 0, cols - 1 do
-		for r = 0, 1 do
-			if (i + r) % 2 == 1 then
-				local p = part(parent, Vector3.new(0.2, ph, pw), CFrame.new(x + side * 0.05, (r + 0.5) * ph, z1 + (i + 0.5) * pw), WALL_B)
-				p.LeftSurface = Enum.SurfaceType.Studs
-				p.RightSurface = Enum.SurfaceType.Studs
-			end
-		end
-	end
-	-- fehér "cukormáz" a fal tetején
-	part(parent, Vector3.new(8, 2.4, len), CFrame.new(cx, WALL_H + 1.2, (z1 + z2) / 2), ICING)
+	invisibleWall(parent, Vector3.new(6, COLLIDER_H, len), CFrame.new(cx, COLLIDER_H / 2, (z1 + z2) / 2))
+	Mountains.AddZ(x, side, z1, z2)
 end
 
 local function wallX(parent, z: number, side: number, x1: number, x2: number)
@@ -159,21 +178,8 @@ local function wallX(parent, z: number, side: number, x1: number, x2: number)
 		return
 	end
 	local cz = z - side * 3
-	local w = part(parent, Vector3.new(len, WALL_H, 6), CFrame.new((x1 + x2) / 2, WALL_H / 2, cz), WALL_A, true)
-	w.FrontSurface = Enum.SurfaceType.Studs
-	w.BackSurface = Enum.SurfaceType.Studs
-	w.Name = "Wall"
-	local cols = math.max(1, math.floor(len / (WALL_H / 2)))
-	local pw = len / cols
-	local ph = WALL_H / 2
-	for i = 0, cols - 1 do
-		for r = 0, 1 do
-			if (i + r) % 2 == 1 then
-				part(parent, Vector3.new(pw, ph, 0.2), CFrame.new(x1 + (i + 0.5) * pw, (r + 0.5) * ph, z + side * 0.05), WALL_B)
-			end
-		end
-	end
-	part(parent, Vector3.new(len, 2.4, 8), CFrame.new((x1 + x2) / 2, WALL_H + 1.2, cz), ICING)
+	invisibleWall(parent, Vector3.new(len, COLLIDER_H, 6), CFrame.new((x1 + x2) / 2, COLLIDER_H / 2, cz))
+	Mountains.AddX(z, side, x1, x2)
 end
 
 -- Z-fal nyílásokkal (openings = { {z1, z2}, ... })
@@ -187,6 +193,45 @@ local function wallZOpen(parent, x, side, z1, z2, openings)
 		cur = o[2]
 	end
 	wallZ(parent, x, side, cur, z2)
+end
+
+-- fakapu egy Z-irányú fal nyílásába (x = a fal belső oldala, side mint wallZ-nél, z1..z2 = nyílás):
+-- két gerendaoszlop, felső gerenda hósapkával, alul fa küszöb, ami eltakarja a két padló illesztését
+local function gateZ(parent, x: number, side: number, z1: number, z2: number)
+	local g = Instance.new("Model")
+	g.Name = "WoodGate"
+	local cx = x - side * 3
+	local width = z2 - z1
+	local postH = WALL_H + 4
+	local function wood(size, cf, color, mat, collide)
+		local p = part(g, size, cf, color, collide)
+		p.Material = mat
+		p.TopSurface = Enum.SurfaceType.Smooth
+		return p
+	end
+	-- az oszlopok minden irányban túllógnak a falon (X: 2 stud mindkét oldalon, Z: 1.5 stud a nyílásba),
+	-- így egyik lapjuk sem esik egy síkba a fal lapjaival (különben villog: z-fighting)
+	for _, s in ipairs({ -1, 1 }) do
+		local edge = s < 0 and z1 or z2
+		local z = edge - s * 0.75 -- 6.5 vastag: 5 a falban, 1.5 a nyílásban
+		wood(Vector3.new(10, postH, 6.5), CFrame.new(cx, postH / 2, z), WOOD_POST, Enum.Material.Wood, true)
+		-- hósapka az oszlop tetején
+		local cap = wood(Vector3.new(11, 1.4, 7.5), CFrame.new(cx, postH + 0.7, z), ICING, Enum.Material.Snow, false)
+		cap.MaterialVariant = Style.SNOW_VARIANT
+	end
+	-- felső gerenda + hó rajta (szélesebb a falnál és a fal tetején lévő cukormáznál)
+	wood(Vector3.new(10, 4, width + 8), CFrame.new(cx, postH - 3, (z1 + z2) / 2), WOOD_POST, Enum.Material.Wood, false)
+	local snowTop = wood(Vector3.new(10.6, 1.2, width + 9), CFrame.new(cx, postH - 0.4, (z1 + z2) / 2), ICING, Enum.Material.Snow, false)
+	snowTop.MaterialVariant = Style.SNOW_VARIANT
+	-- ferde merevítők a sarkokban
+	for _, s in ipairs({ -1, 1 }) do
+		local zc = (z1 + z2) / 2 + s * (width / 2 - 3)
+		wood(Vector3.new(3, 1.6, 9), CFrame.new(cx, postH - 7, zc) * CFrame.Angles(s * math.rad(40), 0, 0), WOOD_POST, Enum.Material.Wood, false)
+	end
+	-- fa küszöb (palló) a fal teljes vastagságán túl is, mindkét padló fölé benyúlva
+	wood(Vector3.new(18, 0.3, width + 2), CFrame.new(cx, 0.15, (z1 + z2) / 2), WOOD_PLANK, Enum.Material.WoodPlanks, true).Name = "Threshold"
+	g.Parent = parent
+	return g
 end
 
 local function walls(parent)
@@ -207,13 +252,24 @@ local function walls(parent)
 	task.wait()
 	wallZOpen(parent, laneHalf, -1, zStart, zEnd, east)
 	task.wait()
+	for _, o in ipairs(west) do
+		gateZ(parent, -laneHalf, 1, o[1], o[2])
+	end
+	for _, o in ipairs(east) do
+		gateZ(parent, laneHalf, -1, o[1], o[2])
+	end
 	wallX(parent, zEnd, -1, -laneHalf - 6, laneHalf + 6)
 	-- hub (bázisok + futópadok) körül
 	local hub = Config.Map.Parts[1]
 	local hubHalf = hub.Size[1] / 2
 	local hubZ1 = hub.Offset[3] - hub.Size[3] / 2
-	wallZOpen(parent, -hubHalf, 1, hubZ1, zStart, { table.clone(require(script.Parent.RunLoop).Opening) }) -- nyílás a Jingle Loop felé
-	wallZOpen(parent, hubHalf, -1, hubZ1, zStart, { { -322, -278 }, table.clone(require(script.Parent.Heist).Opening) }) -- Krampus-aréna út + Escape Arena
+	local loopO = require(script.Parent.RunLoop).Opening
+	local heistO = require(script.Parent.Heist).Opening
+	wallZOpen(parent, -hubHalf, 1, hubZ1, zStart, { table.clone(loopO) }) -- nyílás a Jingle Loop felé
+	wallZOpen(parent, hubHalf, -1, hubZ1, zStart, { { -322, -278 }, table.clone(heistO) }) -- Krampus-aréna út + Escape Arena
+	gateZ(parent, -hubHalf, 1, loopO[1], loopO[2])
+	gateZ(parent, hubHalf, -1, -322, -278)
+	gateZ(parent, hubHalf, -1, heistO[1], heistO[2])
 	wallX(parent, hubZ1, 1, -hubHalf - 6, hubHalf + 6)
 	-- összekötő a hub és a keskenyebb folyosó között
 	wallX(parent, zStart, -1, -hubHalf - 6, -laneHalf)
@@ -237,10 +293,14 @@ local function pockets(parent)
 		local xi, xo = px - s * r, px + s * r -- sáv felőli / külső él
 		local laneOuter = s * (laneHalf + 6)
 		-- összekötő folyosó padlója (a fal-nyílás teljes szélességében)
-		floorPatch(parent, math.min(xi, s * laneHalf), math.max(xi, s * laneHalf), pz - 16, pz + 16, rgb(255, 235, 201))
+		-- fa palló-híd (a korábbi krémszínű lap helyett)
+		local bridge = floorPatch(parent, math.min(xi, s * laneHalf), math.max(xi, s * laneHalf), pz - 16, pz + 16, WOOD_PLANK)
+		bridge.Material = Enum.Material.WoodPlanks
+		bridge.TopSurface = Enum.SurfaceType.Smooth
 		-- platform falai
 		wallZ(parent, xo, -s, pz - r - 6, pz + r + 6)
 		wallZOpen(parent, xi, s, pz - r - 6, pz + r + 6, { { pz - 16, pz + 16 } })
+		gateZ(parent, xi, s, pz - 16, pz + 16)
 		wallX(parent, pz - r, 1, math.min(xi, xo) - 6, math.max(xi, xo) + 6)
 		wallX(parent, pz + r, -1, math.min(xi, xo) - 6, math.max(xi, xo) + 6)
 		-- folyosó falai
@@ -252,9 +312,9 @@ local function pockets(parent)
 	-- Krampus-aréna: sétány X (z -318..-282), sétány Z (x 632..668), aréna 540..760 × 290..510
 	local hubHalf = Config.Map.Parts[1].Size[1] / 2
 	local snow = rgb(238, 247, 255)
-	floorPatch(parent, 650, 668, -318, -300, snow) -- sarok
-	floorPatch(parent, 632, 668, 255, 292, snow) -- híd az arénáig
-	floorPatch(parent, hubHalf, hubHalf + 8, -322, -278, snow) -- hub-fal nyílása
+	Style.Snowify(floorPatch(parent, 650, 668, -318, -300, snow)) -- sarok
+	Style.Snowify(floorPatch(parent, 632, 668, 255, 292, snow)) -- híd az arénáig
+	Style.Snowify(floorPatch(parent, hubHalf, hubHalf + 8, -322, -278, snow)) -- hub-fal nyílása
 	wallX(parent, -318, 1, hubHalf, 674)
 	wallX(parent, -282, -1, hubHalf, 632)
 	wallZ(parent, 632, 1, -282, 290)
@@ -490,24 +550,63 @@ function Style.Apply(root: Instance, terrain: Instance)
 		if p:IsA("BasePart") then
 			local pal = GROUND[p.Name] or (p.Name:find("Platform") and GROUND.Platform)
 			if pal then
-				checker(deco, p, pal[1], pal[2])
+				checker(deco, p, pal[1], pal[2], pal[3], pal[4])
 			elseif p.Material == Enum.Material.Glass and p.Transparency >= 0.5 then
 				p.Transparency = 1 -- távoli üveg határfalak: láthatatlanok
-			elseif p.Name:find("Path") or p.Name == "RunTrack" or p.Name:find("ArenaWalk") then
-				p.TopSurface = Enum.SurfaceType.Studs
-				p.Material = Enum.Material.SmoothPlastic
+			elseif p.Name:find("^Base") and p.Name:find("Path") then
+				-- a hub lodge-ösvényei: a havas talajon feleslegesek, csak egy krémszínű lap volt
+				p.Transparency = 1
+				p.CanCollide = false
+				p.CanQuery = false
+				p.CanTouch = false
+			elseif p.Name:find("Path") then
+				-- miniboss-átjárók: fa palló, a kapukhoz és a fa hídhoz illően
+				p.Material = Enum.Material.WoodPlanks
+				p.Color = WOOD_PLANK
+				p.TopSurface = Enum.SurfaceType.Smooth
+			elseif p.Name:find("ArenaWalk") then
+				Style.Snowify(p)
+			elseif p.Name == "RunTrack" then
+				-- letaposott hó-ösvény: ugyanaz a semleges hó, mint a hubban, kicsit szürkébben
+				-- (a nyomos AI-hóanyagok mind erősen kékre sikerültek, ezért nem azokat használjuk)
+				p.Material = Enum.Material.Snow
+				p.MaterialVariant = Style.SNOW_VARIANT
+				p.Color = rgb(206, 210, 218)
+				p.TopSurface = Enum.SurfaceType.Smooth
+				-- félig besüllyedt hóbucka a két szélén: lágy átmenet a biome talajába (nem ütközik)
+				local top = p.Position.Y + p.Size.Y / 2
+				for _, s in ipairs({ -1, 1 }) do
+					local bank = part(deco, Vector3.new(p.Size.Z, 3.2, 3.2), CFrame.new(p.Position.X + s * p.Size.X / 2, top - 0.9, p.Position.Z) * CFrame.Angles(0, math.rad(90), 0), Style.SNOW_COLOR)
+					bank.Shape = Enum.PartType.Cylinder
+					bank.Material = Enum.Material.Snow
+					bank.MaterialVariant = Style.SNOW_VARIANT
+					bank.TopSurface = Enum.SurfaceType.Smooth
+					bank.Name = "TrackSnowBank"
+				end
 			end
 		end
 	end
 	walls(deco)
 	pockets(deco)
 	decor(deco)
-	task.spawn(snowBase)
+	local snowDone = false
+	task.spawn(function()
+		snowBase()
+		snowDone = true
+	end)
 	Style.Belts(root)
 	Style.Colliders(root)
 	require(script.Parent.RunLoop).Build(root)
 	require(script.Parent.Heist).Build(root) -- Great Tree Heist: liget a pálya végén + Escape Arena keleten
 	require(script.Parent.HubDecor).Build(root)
+	require(script.Parent.Scenery).Build(root) -- élő környezet: hegyi erdő, életképek, lámpások, nyulak
+	-- hegyek a falak helyén: a hó-alap után, amikor már minden fal és padló megvan
+	task.spawn(function()
+		while not snowDone do
+			task.wait()
+		end
+		Mountains.Ensure(root)
+	end)
 	task.spawn(function()
 		require(script.Parent.Village).Build(root)
 		require(script.Parent.Life).Start(root)

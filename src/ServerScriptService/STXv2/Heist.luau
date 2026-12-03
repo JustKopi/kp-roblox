@@ -15,6 +15,7 @@ local World = require(script.Parent.World)
 local Npc = require(script.Parent.Npc)
 local Eggs = require(script.Parent.Eggs)
 local Guardians = require(script.Parent.Guardians)
+local Mountains = require(script.Parent.Mountains)
 local Config, Data, RB = Core.Config, Core.Data, Core.RB
 local pub = Core.Public
 
@@ -558,24 +559,34 @@ local function buildArena(root: Instance)
 	S.Folder = f
 	local W = ARENA
 	local cx, cz = (W.X1 + W.X2) / 2, (W.Z1 + W.Z2) / 2
-	local floor = part(f, Vector3.new(W.X2 - W.X1 + 12, 2, W.Z2 - W.Z1 + 12), CFrame.new(cx, -1, cz), Color3.fromRGB(215, 232, 250), true, Enum.Material.Snow)
+	-- ugyanaz a hó, mint a hubban (Style.SNOW_*), hogy ne legyen anyagváltás
+	local SNOW, SNOW_VAR = Color3.fromRGB(222, 230, 242), "STX_WhiteSnow"
+	local floor = part(f, Vector3.new(W.X2 - W.X1 + 12, 2, W.Z2 - W.Z1 + 12), CFrame.new(cx, -1, cz), SNOW, true, Enum.Material.Snow)
 	floor.Name = "ArenaGround"
-	-- folyosó a hub keleti falától
+	floor.MaterialVariant = SNOW_VAR
+	-- folyosó a hub keleti falától (a fal-nyílásban fakapu van: Style.gateZ; külön krémszínű út-lap nincs)
 	local o1, o2 = Heist.Opening[1], Heist.Opening[2]
-	part(f, Vector3.new(W.X1 - 250, 2, o2 - o1 + 8), CFrame.new((250 + W.X1) / 2, -1, (o1 + o2) / 2), Color3.fromRGB(230, 240, 255), true, Enum.Material.Snow).Name = "ArenaCorridor"
-	part(f, Vector3.new(W.X1 - 254, 0.22, o2 - o1 - 8), CFrame.new((254 + W.X1) / 2, 0.11, (o1 + o2) / 2), Color3.fromRGB(255, 235, 201))
-	-- falak (nyugaton nyílás)
+	local corridor = part(f, Vector3.new(W.X1 - 250, 2, o2 - o1 + 8), CFrame.new((250 + W.X1) / 2, -1, (o1 + o2) / 2), SNOW, true, Enum.Material.Snow)
+	corridor.Name = "ArenaCorridor"
+	corridor.MaterialVariant = SNOW_VAR
+	-- falak (nyugaton nyílás): a helyükön hegyek vannak (Mountains.luau), a fal láthatatlan, magas ütköző
 	local WALL_H = 30
+	local COLLIDER_H = 160
 	local function wall(size, cf)
-		local w = part(f, size, cf, Color3.fromRGB(70, 80, 110), true, Enum.Material.Slate)
+		local w = part(f, Vector3.new(size.X, COLLIDER_H, size.Z), cf + Vector3.new(0, (COLLIDER_H - size.Y) / 2, 0), Color3.fromRGB(70, 80, 110), true)
 		w.Name = "Wall"
-		part(f, Vector3.new(size.X + 1, 1.6, size.Z + 1), cf * CFrame.new(0, size.Y / 2 + 0.8, 0), WHITE, false, Enum.Material.Snow)
+		w.Transparency = 1
 	end
 	wall(Vector3.new(W.X2 - W.X1 + 12, WALL_H, 6), CFrame.new(cx, WALL_H / 2, W.Z1 - 3))
 	wall(Vector3.new(W.X2 - W.X1 + 12, WALL_H, 6), CFrame.new(cx, WALL_H / 2, W.Z2 + 3))
 	wall(Vector3.new(6, WALL_H, W.Z2 - W.Z1), CFrame.new(W.X2 + 3, WALL_H / 2, cz))
 	wall(Vector3.new(6, WALL_H, o1 - W.Z1), CFrame.new(W.X1 - 3, WALL_H / 2, (W.Z1 + o1) / 2))
 	wall(Vector3.new(6, WALL_H, W.Z2 - o2), CFrame.new(W.X1 - 3, WALL_H / 2, (o2 + W.Z2) / 2))
+	Mountains.AddX(W.Z1, 1, W.X1 - 6, W.X2 + 6)
+	Mountains.AddX(W.Z2, -1, W.X1 - 6, W.X2 + 6)
+	Mountains.AddZ(W.X2, -1, W.Z1, W.Z2)
+	Mountains.AddZ(W.X1, 1, W.Z1, o1)
+	Mountains.AddZ(W.X1, 1, o2, W.Z2)
 	-- záró kapu (túlélés alatt szilárd)
 	local blocker = part(f, Vector3.new(2, WALL_H, o2 - o1), CFrame.new(W.X1 - 1, WALL_H / 2, (o1 + o2) / 2), RED, false, Enum.Material.ForceField)
 	blocker.Transparency = 1

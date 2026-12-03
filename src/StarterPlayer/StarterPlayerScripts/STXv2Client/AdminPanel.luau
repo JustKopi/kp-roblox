@@ -415,12 +415,13 @@ render = function()
 end
 
 local function build()
-	gui = new("ScreenGui", { Name = "STXAdmin", ResetOnSpawn = false, DisplayOrder = 50, ZIndexBehavior = Enum.ZIndexBehavior.Sibling })
+	-- IgnoreGuiInset: a gomb a Roblox felső sávjába kerül, a HUD fölé
+	gui = new("ScreenGui", { Name = "STXAdmin", ResetOnSpawn = false, IgnoreGuiInset = true, DisplayOrder = 50, ZIndexBehavior = Enum.ZIndexBehavior.Sibling })
 	local open = new("TextButton", {
 		Parent = gui,
 		AnchorPoint = Vector2.new(0.5, 0),
-		Position = UDim2.new(0.5, 0, 0, 4), -- fent középen, nem takarja a HUD-ot
-		Size = UDim2.fromOffset(78, 30),
+		Position = UDim2.new(0.5, 0, 0, 6), -- fent középen, a felső sávban
+		Size = UDim2.fromOffset(78, 26),
 		BackgroundColor3 = C.Bad,
 		Text = "ADMIN (P)",
 		TextColor3 = C.Text,

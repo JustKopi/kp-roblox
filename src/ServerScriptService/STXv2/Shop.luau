@@ -6,6 +6,7 @@ local RunService = game:GetService("RunService")
 
 local Core = require(script.Parent.Core)
 local Eggs = require(script.Parent.Eggs)
+local Testers = require(script.Parent.Testers)
 local Trails = require(game:GetService("ReplicatedStorage"):WaitForChild("STXv2"):WaitForChild("TrailConfig"))
 local Config, Data, Format = Core.Config, Core.Data, Core.Format
 local BASE, MON = Config.Base, Config.Monetization
@@ -202,21 +203,22 @@ local function product(player: Player, payload, s)
 	if not entry then
 		return
 	end
+	-- Studio and testers (Testers.luau list): free grant for this session only, no Robux prompt.
+	local studio = RunService:IsStudio()
+	if studio or Testers.Is(player) then
+		if entry.Type == "GamePass" and entry.TrainingMultiplier and (s.passMult or 1) >= entry.TrainingMultiplier then
+			return Core.Toast(player, "Already owned.", "Warn")
+		end
+		Core.Toast(player, (studio and "[Studio test purchase] " or "[Tester - free] ") .. entry.Name, "Info")
+		grant(player, entry, true)
+		return
+	end
 	if MON.LivePurchasesEnabled and entry.MarketplaceId and entry.MarketplaceId > 0 then
 		if entry.Type == "GamePass" then
 			MarketplaceService:PromptGamePassPurchase(player, entry.MarketplaceId)
 		else
 			MarketplaceService:PromptProductPurchase(player, entry.MarketplaceId)
 		end
-		return
-	end
-	if RunService:IsStudio() then
-		-- Studio mock: grants for this session only so the flow can be tested.
-		if entry.Type == "GamePass" and entry.TrainingMultiplier and (s.passMult or 1) >= entry.TrainingMultiplier then
-			return Core.Toast(player, "Already owned.", "Warn")
-		end
-		Core.Toast(player, "[Studio test purchase] " .. entry.Name, "Info")
-		grant(player, entry, true)
 		return
 	end
 	Core.Toast(player, "Purchases are not available in this beta.", "Warn")

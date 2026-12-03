@@ -5,6 +5,7 @@
 --   * körszámláló: minden teljes kör Cash + XP jutalmat ad (szinttel nő)
 local Core = require(script.Parent.Core)
 local Config, Data, RB = Core.Config, Core.Data, Core.RB
+local Mountains = require(script.Parent.Mountains)
 
 local RunLoop = {}
 
@@ -87,15 +88,21 @@ function RunLoop.InAnnex(pos: Vector3): boolean
 	return pos.X >= ANNEX.X1 and pos.X <= ANNEX.X2 and pos.Z >= ANNEX.Z1 and pos.Z <= ANNEX.Z2
 end
 
+-- a falak helyén hegyek vannak (Mountains.luau); a fal maga láthatatlan, magas ütköző
+local COLLIDER_H = 160
 local function wallZ(parent, x, side, z1, z2)
 	local cx = x - side * 3
-	part(parent, Vector3.new(6, WALL_H, z2 - z1), CFrame.new(cx, WALL_H / 2, (z1 + z2) / 2), WALL_A, true).Name = "Wall"
-	part(parent, Vector3.new(8, 2.4, z2 - z1), CFrame.new(cx, WALL_H + 1.2, (z1 + z2) / 2), ICING)
+	local w = part(parent, Vector3.new(6, COLLIDER_H, z2 - z1), CFrame.new(cx, COLLIDER_H / 2, (z1 + z2) / 2), WALL_A, true)
+	w.Name = "Wall"
+	w.Transparency = 1
+	Mountains.AddZ(x, side, z1, z2)
 end
 local function wallX(parent, z, side, x1, x2)
 	local cz = z - side * 3
-	part(parent, Vector3.new(x2 - x1, WALL_H, 6), CFrame.new((x1 + x2) / 2, WALL_H / 2, cz), WALL_A, true).Name = "Wall"
-	part(parent, Vector3.new(x2 - x1, 2.4, 8), CFrame.new((x1 + x2) / 2, WALL_H + 1.2, cz), ICING)
+	local w = part(parent, Vector3.new(x2 - x1, COLLIDER_H, 6), CFrame.new((x1 + x2) / 2, COLLIDER_H / 2, cz), WALL_A, true)
+	w.Name = "Wall"
+	w.Transparency = 1
+	Mountains.AddX(z, side, x1, x2)
 end
 
 local function billboardSign(parent, cf: CFrame, size: Vector2, text: string, color: Color3)
@@ -132,13 +139,13 @@ function RunLoop.Build(root: Instance)
 	local floor = part(f, Vector3.new(ANNEX.X2 - ANNEX.X1 + 6, 2, ANNEX.Z2 - ANNEX.Z1), CFrame.new((ANNEX.X1 + ANNEX.X2) / 2 - 3, -1, (ANNEX.Z1 + ANNEX.Z2) / 2), Color3.fromRGB(232, 242, 255), true)
 	floor.Name = "LoopGround"
 	floor.Material = Enum.Material.Snow
+	floor.MaterialVariant = "STX_WhiteSnow" -- ugyanaz a hó, mint a hubban (Style.SNOW_*)
+	floor.Color = Color3.fromRGB(222, 230, 242)
 	wallZ(f, ANNEX.X1, 1, ANNEX.Z1 - 6, ANNEX.Z2 + 6)
 	wallX(f, ANNEX.Z1, 1, ANNEX.X1 - 6, ANNEX.X2 - 6)
 	wallX(f, ANNEX.Z2, -1, ANNEX.X1 - 6, ANNEX.X2 - 6)
-	-- bejárati út a hubból
+	-- a hubból egyenesen a havon át lehet bejönni; a fal-nyílásban fakapu van (Style.gateZ), külön út-lap nem kell
 	local o1, o2 = RunLoop.Opening[1], RunLoop.Opening[2]
-	local entryX1 = CX + R + W / 2 - 1
-	part(f, Vector3.new(-200 - entryX1, 0.22, o2 - o1 - 8), CFrame.new((entryX1 - 200) / 2, 0.11, (o1 + o2) / 2), Color3.fromRGB(255, 235, 201))
 
 	-- futósáv
 	local gen = centerline(10)
@@ -153,9 +160,13 @@ function RunLoop.Build(root: Instance)
 			part(f, Vector3.new(0.5, 0.26, len * 0.55), cf + Vector3.new(0, 0.14, 0), WHITE)
 		end
 		-- cukorbot-szegély kívül és belül
+		-- a szomszéd darabok átfedik egymást: a piros és fehér darab mérete kicsit eltér, így egyik lapjuk
+		-- sem esik egy síkba (különben a kanyarok belső oldalán villog: z-fighting)
+		local red = i % 2 == 0
+		local ch, cw = red and 0.78 or 0.7, red and 1.28 or 1.2
 		for _, s in ipairs({ -1, 1 }) do
-			local edge = cf * CFrame.new(s * (W / 2 + 0.6), 0.35, 0)
-			local c = part(f, Vector3.new(1.2, 0.7, len + 0.8), edge, (i % 2 == 0) and RED or WHITE, false, Enum.Material.Neon)
+			local edge = cf * CFrame.new(s * (W / 2 + 0.6), ch / 2, 0)
+			local c = part(f, Vector3.new(cw, ch, len + 0.8), edge, red and RED or WHITE, false, Enum.Material.Neon)
 			c.Name = "Curb"
 		end
 	end

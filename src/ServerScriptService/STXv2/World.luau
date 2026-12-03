@@ -146,6 +146,9 @@ local function buildPlot(def, parent)
 	if floor then
 		floor.Color = PALETTE.Snow
 		floor.Material = Enum.Material.Snow
+		floor.MaterialVariant = "STX_WhiteSnow" -- AI-generált valósághű hó (MaterialService)
+		-- a padló teteje egy síkban volt a hub talajával (és a sakktábla lapjai fölötte): villogott (z-fighting)
+		floor.CFrame += Vector3.new(0, 0.1, 0)
 	end
 	local signPart = sign(f, origin * CFrame.new(0, 9, 42), "Empty Lodge", Vector2.new(24, 5))
 	-- decorative lights along the fence

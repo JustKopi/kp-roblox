@@ -1160,7 +1160,7 @@ end
 local RBui = require(Shared:WaitForChild("RecipeBuilder"))
 local boss = { Open = false, State = nil, Card = nil }
 
-local function bossPortrait(parent, size: UDim2, pos: UDim2, z: number, focus: number)
+local function bossPortrait(parent, size: UDim2, pos: UDim2, z: number, focus: number, zoomOut: number?)
 	local vp = new("ViewportFrame", { Parent = parent, Name = "Portrait", BackgroundTransparency = 1, Size = size, Position = pos, ZIndex = z, Ambient = Color3.fromRGB(190, 170, 175), LightColor = Color3.fromRGB(255, 225, 200), LightDirection = Vector3.new(-0.6, -1, -0.8) })
 	local ok, m = pcall(RBui.AIModel, "Krampus", 10)
 	if not ok or not m then
@@ -1175,7 +1175,7 @@ local function bossPortrait(parent, size: UDim2, pos: UDim2, z: number, focus: n
 	-- focus=1: egész alak, kisebb: csak a fej környéke
 	local target = cf.Position + Vector3.new(0, sz.Y * (0.5 - focus / 2), 0)
 	-- a modell eleje -Z felé néz (mint a világban), ezért a kamera a -Z oldalról nézi, különben háttal látszana
-	cam.CFrame = CFrame.lookAt(target + Vector3.new(0, sz.Y * 0.05, -sz.Y * focus * 1.75), target)
+	cam.CFrame = CFrame.lookAt(target + Vector3.new(0, sz.Y * 0.05, -sz.Y * focus * 1.75 * (zoomOut or 1)), target)
 	return vp
 end
 
@@ -1295,7 +1295,8 @@ local function buildBoss()
 		end
 	end)
 	-- portré kilóg a kártyából
-	bossPortrait(card, UDim2.fromOffset(220, 270), UDim2.fromOffset(-14, -46), 34, 1)
+	-- a kereten belül marad (a kártya 236 magas, 5 px-es szegéllyel)
+	bossPortrait(card, UDim2.fromOffset(200, 216), UDim2.fromOffset(10, 10), 34, 1, 1.2)
 	local title = label({ Parent = card, Text = "KRAMPUS", Font = HEAD, Color = Color3.new(1, 1, 1), Size = UDim2.fromOffset(320, 64), Position = UDim2.fromOffset(210, 26), Stroke = true, StrokeTh = 4, Z = 35 })
 	new("UIGradient", { Parent = title, Rotation = 90, Color = ColorSequence.new(Color3.fromRGB(255, 245, 170), Color3.fromRGB(255, 140, 40)) })
 	task.spawn(function()
