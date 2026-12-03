@@ -11,11 +11,15 @@ return {
         ["PetPool"] = {
             {
                 ["Pet"] = "P01",
-                ["Weight"] = 70,
+                ["Weight"] = 50,
             },
             {
                 ["Pet"] = "P02",
                 ["Weight"] = 30,
+            },
+            {
+                ["Pet"] = "P41",
+                ["Weight"] = 20,
             },
         },
         ["Recipe"] = {
@@ -75,11 +79,15 @@ return {
         ["PetPool"] = {
             {
                 ["Pet"] = "P02",
-                ["Weight"] = 70,
+                ["Weight"] = 50,
             },
             {
                 ["Pet"] = "P03",
                 ["Weight"] = 30,
+            },
+            {
+                ["Pet"] = "P42",
+                ["Weight"] = 20,
             },
         },
         ["Recipe"] = {
@@ -172,11 +180,15 @@ return {
         ["PetPool"] = {
             {
                 ["Pet"] = "P03",
-                ["Weight"] = 70,
+                ["Weight"] = 50,
             },
             {
                 ["Pet"] = "P04",
                 ["Weight"] = 30,
+            },
+            {
+                ["Pet"] = "P43",
+                ["Weight"] = 20,
             },
         },
         ["Recipe"] = {
@@ -258,11 +270,15 @@ return {
         ["PetPool"] = {
             {
                 ["Pet"] = "P04",
-                ["Weight"] = 70,
+                ["Weight"] = 50,
             },
             {
                 ["Pet"] = "P05",
                 ["Weight"] = 30,
+            },
+            {
+                ["Pet"] = "P44",
+                ["Weight"] = 20,
             },
         },
         ["Recipe"] = {
@@ -452,11 +468,15 @@ return {
         ["PetPool"] = {
             {
                 ["Pet"] = "P07",
-                ["Weight"] = 70,
+                ["Weight"] = 50,
             },
             {
                 ["Pet"] = "P08",
                 ["Weight"] = 30,
+            },
+            {
+                ["Pet"] = "P45",
+                ["Weight"] = 20,
             },
         },
         ["Recipe"] = {
@@ -516,11 +536,15 @@ return {
         ["PetPool"] = {
             {
                 ["Pet"] = "P08",
-                ["Weight"] = 70,
+                ["Weight"] = 50,
             },
             {
                 ["Pet"] = "P09",
                 ["Weight"] = 30,
+            },
+            {
+                ["Pet"] = "P46",
+                ["Weight"] = 20,
             },
         },
         ["Recipe"] = {
@@ -613,11 +637,15 @@ return {
         ["PetPool"] = {
             {
                 ["Pet"] = "P09",
-                ["Weight"] = 70,
+                ["Weight"] = 50,
             },
             {
                 ["Pet"] = "P10",
                 ["Weight"] = 30,
+            },
+            {
+                ["Pet"] = "P47",
+                ["Weight"] = 20,
             },
         },
         ["Recipe"] = {
@@ -699,11 +727,15 @@ return {
         ["PetPool"] = {
             {
                 ["Pet"] = "P10",
-                ["Weight"] = 70,
+                ["Weight"] = 50,
             },
             {
                 ["Pet"] = "P11",
                 ["Weight"] = 30,
+            },
+            {
+                ["Pet"] = "P48",
+                ["Weight"] = 20,
             },
         },
         ["Recipe"] = {
@@ -893,11 +925,15 @@ return {
         ["PetPool"] = {
             {
                 ["Pet"] = "P13",
-                ["Weight"] = 70,
+                ["Weight"] = 50,
             },
             {
                 ["Pet"] = "P14",
                 ["Weight"] = 30,
+            },
+            {
+                ["Pet"] = "P49",
+                ["Weight"] = 20,
             },
         },
         ["Recipe"] = {
@@ -957,11 +993,15 @@ return {
         ["PetPool"] = {
             {
                 ["Pet"] = "P14",
-                ["Weight"] = 70,
+                ["Weight"] = 50,
             },
             {
                 ["Pet"] = "P15",
                 ["Weight"] = 30,
+            },
+            {
+                ["Pet"] = "P50",
+                ["Weight"] = 20,
             },
         },
         ["Recipe"] = {
@@ -1054,11 +1094,15 @@ return {
         ["PetPool"] = {
             {
                 ["Pet"] = "P15",
-                ["Weight"] = 70,
+                ["Weight"] = 50,
             },
             {
                 ["Pet"] = "P16",
                 ["Weight"] = 30,
+            },
+            {
+                ["Pet"] = "P51",
+                ["Weight"] = 20,
             },
         },
         ["Recipe"] = {
@@ -1140,11 +1184,15 @@ return {
         ["PetPool"] = {
             {
                 ["Pet"] = "P16",
-                ["Weight"] = 70,
+                ["Weight"] = 50,
             },
             {
                 ["Pet"] = "P17",
                 ["Weight"] = 30,
+            },
+            {
+                ["Pet"] = "P52",
+                ["Weight"] = 20,
             },
         },
         ["Recipe"] = {
@@ -1334,11 +1382,15 @@ return {
         ["PetPool"] = {
             {
                 ["Pet"] = "P19",
-                ["Weight"] = 70,
+                ["Weight"] = 50,
             },
             {
                 ["Pet"] = "P20",
                 ["Weight"] = 30,
+            },
+            {
+                ["Pet"] = "P53",
+                ["Weight"] = 20,
             },
         },
         ["Recipe"] = {
@@ -1398,11 +1450,15 @@ return {
         ["PetPool"] = {
             {
                 ["Pet"] = "P20",
-                ["Weight"] = 70,
+                ["Weight"] = 50,
             },
             {
                 ["Pet"] = "P21",
                 ["Weight"] = 30,
+            },
+            {
+                ["Pet"] = "P54",
+                ["Weight"] = 20,
             },
         },
         ["Recipe"] = {
@@ -1495,11 +1551,15 @@ return {
         ["PetPool"] = {
             {
                 ["Pet"] = "P21",
-                ["Weight"] = 70,
+                ["Weight"] = 50,
             },
             {
                 ["Pet"] = "P22",
                 ["Weight"] = 30,
+            },
+            {
+                ["Pet"] = "P55",
+                ["Weight"] = 20,
             },
         },
         ["Recipe"] = {
@@ -1678,11 +1738,15 @@ return {
         ["PetPool"] = {
             {
                 ["Pet"] = "P23",
-                ["Weight"] = 98,
+                ["Weight"] = 97,
             },
             {
                 ["Pet"] = "P24",
                 ["Weight"] = 2,
+            },
+            {
+                ["Pet"] = "P56",
+                ["Weight"] = 1,
             },
         },
         ["Recipe"] = {
@@ -1775,11 +1839,15 @@ return {
         ["PetPool"] = {
             {
                 ["Pet"] = "P25",
-                ["Weight"] = 70,
+                ["Weight"] = 50,
             },
             {
                 ["Pet"] = "P26",
                 ["Weight"] = 30,
+            },
+            {
+                ["Pet"] = "P57",
+                ["Weight"] = 20,
             },
         },
         ["Recipe"] = {
@@ -1839,11 +1907,15 @@ return {
         ["PetPool"] = {
             {
                 ["Pet"] = "P26",
-                ["Weight"] = 70,
+                ["Weight"] = 50,
             },
             {
                 ["Pet"] = "P27",
                 ["Weight"] = 30,
+            },
+            {
+                ["Pet"] = "P58",
+                ["Weight"] = 20,
             },
         },
         ["Recipe"] = {
@@ -2022,11 +2094,15 @@ return {
         ["PetPool"] = {
             {
                 ["Pet"] = "P28",
-                ["Weight"] = 70,
+                ["Weight"] = 50,
             },
             {
                 ["Pet"] = "P29",
                 ["Weight"] = 30,
+            },
+            {
+                ["Pet"] = "P59",
+                ["Weight"] = 20,
             },
         },
         ["Recipe"] = {
@@ -2119,11 +2195,15 @@ return {
         ["PetPool"] = {
             {
                 ["Pet"] = "P29",
-                ["Weight"] = 98,
+                ["Weight"] = 97,
             },
             {
                 ["Pet"] = "P30",
                 ["Weight"] = 2,
+            },
+            {
+                ["Pet"] = "P60",
+                ["Weight"] = 1,
             },
         },
         ["Recipe"] = {
