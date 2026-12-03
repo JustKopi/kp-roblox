@@ -6,9 +6,11 @@
 --   Anim = "Egg"   (tojások fészken / karámban): időnkénti ringatózás
 --   BeltAnchor     (futópadok): mozgó szalagcsíkok, gyorsabban ha valaki fut rajta
 --
--- Walk modellek: minden rész AnimWeld-del (Weld) a Root-hoz rögzített (RB.WeldAll). A kliens helyben a
--- Weld.C1-et az anatómiai ízületre állítja (csípő, nyak, farok-tő, szárny-tő, fül-tő), és képkockánként
--- csak a C0-t írja: C0 = testpóz * CFrame.new(ízület) * forgatás.
+-- Minden animált modellről helyi (nem replikált) másolat készül (makeVisual), az eredeti helyben láthatatlan.
+-- Ok: a place szerver-autoritású (Workspace.AuthorityMode = Server), a szerver-oldali részek helyi
+-- módosítását (Weld.C0, BulkMoveTo, PivotTo) a motor felülírja – így korábban semmi sem mozgott.
+-- Walk modellek: a nyugalmi pózt a szerver AnimWeld-jeiből olvassuk (Root-tér), a másolat részeit
+-- képkockánként BulkMoveTo-val rakjuk: világ = Root.CFrame * testpóz * ízület * forgatás * inverz.
 -- Egyetlen mesh-ből álló modellek (Krampus, Yeti, Golem, Brute, Nutcracker, G2, G4, G5) nem csontozhatók
 -- kódból: ezek egész-test mozgást kapnak (dobbantó lépés, billegés, előredőlés, sima fordulás,
 -- légzés / nyúlás-összenyomás a Size skálázásával, támadás-felhúzás és kirohanás).
@@ -42,6 +44,81 @@ local rad, sin, cos, abs, max, min, sqrt, floor = math.rad, math.sin, math.cos, 
 local clamp, atan2 = math.clamp, math.atan2
 
 local frameN = 0
+
+-- Helyi látvány-másolatok ---------------------------------------------------------------------------------------
+-- A place Workspace.AuthorityMode = Server: ilyenkor a szerver felülírja a kliens helyi módosításait a
+-- szerver-oldali részeken (Weld.C0, BulkMoveTo, PivotTo) – ezért korábban semmi nem mozgott.
+-- Megoldás: minden animált modellről helyi (nem replikált) másolat készül, az eredeti helyben láthatatlan
+-- (LocalTransparencyModifier), és a másolatot mozgatjuk. Távolról (cull) visszaáll az eredeti.
+local visFolder = Instance.new("Folder")
+visFolder.Name = "STXv2_LocalAnim"
+visFolder.Parent = workspace
+
+local STRIP = { "JointInstance", "Constraint", "BillboardGui", "SurfaceGui", "ProximityPrompt", "BaseScript", "ParticleEmitter", "Sound", "Light" }
+local function makeVisual(m: Model)
+	local was = m.Archivable
+	m.Archivable = true
+	local ok, vis = pcall(m.Clone, m)
+	m.Archivable = was
+	if not ok or not vis then
+		return nil
+	end
+	local orig, copy = m:GetDescendants(), vis:GetDescendants()
+	if #orig ~= #copy then
+		vis:Destroy()
+		return nil
+	end
+	local map, back = {}, {}
+	for i, d in ipairs(orig) do
+		local c = copy[i]
+		if c.ClassName ~= d.ClassName or c.Name ~= d.Name then
+			vis:Destroy()
+			return nil
+		end
+		if d:IsA("BasePart") then
+			map[d], back[c] = c, d
+			c.Anchored = true
+			c.CanCollide = false
+			c.CanQuery = false
+			c.CanTouch = false
+		end
+	end
+	for _, c in ipairs(copy) do
+		for _, cls in ipairs(STRIP) do
+			if c.Parent and c:IsA(cls) then
+				c:Destroy()
+				break
+			end
+		end
+	end
+	for k in pairs(vis:GetAttributes()) do
+		vis:SetAttribute(k, nil) -- a scan ne vegye fel újra
+	end
+	vis.Name = m.Name .. "_Vis"
+	return vis, map, back
+end
+
+-- látható-e a helyi másolat (true) vagy az eredeti (false)
+local function showVisual(st, on: boolean)
+	if st.Shown == on or not st.Vis then
+		return
+	end
+	st.Shown = on
+	st.Vis.Parent = on and visFolder or nil
+	for o in pairs(st.Map) do
+		if o.Parent then
+			o.LocalTransparencyModifier = on and 1 or 0
+		end
+	end
+end
+
+local function dropVisual(st)
+	if st.Vis then
+		showVisual(st, false)
+		st.Vis:Destroy()
+		st.Vis = nil
+	end
+end
 
 local function camPos()
 	local cam = workspace.CurrentCamera
@@ -307,21 +384,25 @@ local function buildWalkerRig(st): boolean
 	if n == 0 then
 		return false
 	end
-	local rig = Rig.Build(m, root, function(p)
-		local w = welds[p]
-		return w and restOf[w] or nil
-	end, welds)
-	if not rig then
+	-- helyi másolat: ezt animáljuk (a szerver-oldali eredeti helyben láthatatlan)
+	dropVisual(st)
+	local vis, map, back = makeVisual(m)
+	if not vis then
 		return false
 	end
-	for _, e in ipairs(rig.All) do
-		local w = e.W
-		if w then
-			-- a weld forgáspontja az ízület (mono: a Root, a C0 hordozza a teljes transzformációt)
-			w.C1 = rig.Mono and CFrame.identity or e.C1
-			w.C0 = rig.Mono and e.Rest or e.Rest * e.C1
-		end
+	local rig = Rig.Build(vis, map[root] or vis.PrimaryPart, function(p)
+		local o = back[p]
+		local w = o and welds[o]
+		return w and restOf[w] or nil
+	end)
+	if not rig then
+		vis:Destroy()
+		return false
 	end
+	st.Vis, st.Map, st.Shown = vis, map, nil
+	st.Anchored = true -- a kimenet BulkMoveTo a másolat részeire (emit)
+	st.World = root.CFrame
+	showVisual(st, true)
 	st.Rig = rig
 	st.H = rig.H
 	st.Prof = rig.Mono and (MONO[lowerName(m.Name)] or MONO_DEFAULT) or nil
@@ -331,6 +412,7 @@ end
 
 local function dropWalker(m, st)
 	walkers[m] = nil
+	dropVisual(st)
 	for _, c in ipairs(st.Conns) do
 		c:Disconnect()
 	end
@@ -482,11 +564,11 @@ local function stepMono(st, dt, t, speed, fwd, B, off, bank, lean, br, rise, api
 	local sc = Vector3.new(st.LKh, st.LKy, st.LKh)
 	local pose = rig.PivotCF * CFrame.new(0, bob + rise * H, lunge * H) * CFrame.fromEulerAnglesYXZ(pitch, off + sway + shake, roll)
 	local pv = rig.Pivot
+	local W = st.World
 	for _, e in ipairs(rig.All) do
-		local w = e.W
-		if w then
-			w.C0 = pose * CFrame.new((e.RelPos - pv) * sc) * e.RelRot
-		end
+		nOut += 1
+		outParts[nOut] = e.P
+		outCFs[nOut] = W * pose * CFrame.new((e.RelPos - pv) * sc) * e.RelRot
 	end
 end
 
@@ -550,6 +632,7 @@ end
 
 local function stepWalker(st, dt: number, t: number, now: number, myPos: Vector3?, near: boolean)
 	local rcf = st.Root.CFrame
+	st.World = rcf
 	local pos = rcf.Position
 	-- sebesség a képkockák közti elmozdulásból (simítva)
 	local dp = pos - st.LastPos
@@ -609,7 +692,13 @@ local function addStatic(m: Model, kind: string, tries: number?)
 	if not root.Anchored then
 		return
 	end
-	statics[m] = { Kind = kind, Base = m:GetPivot(), Last = nil, Seed = math.random() * 10 }
+	local vis, map = makeVisual(m)
+	if not vis then
+		return
+	end
+	local st = { Kind = kind, Base = m:GetPivot(), Seed = math.random() * 10, Vis = vis, Map = map }
+	statics[m] = st
+	showVisual(st, true)
 end
 
 local function addBelt(a: BasePart)
@@ -664,10 +753,16 @@ local function addPet(m: Model, tries: number?)
 		return
 	end
 	local base = root.CFrame
-	local rig = Rig.Build(m, root, function(p)
-		return base:ToObjectSpace(p.CFrame)
+	local vis, map, back = makeVisual(m)
+	if not vis then
+		return retry()
+	end
+	local rig = Rig.Build(vis, map[root] or vis.PrimaryPart, function(p)
+		local o = back[p]
+		return o and base:ToObjectSpace(o.CFrame) or nil
 	end)
 	if not rig or (#rig.All < 2 and n0 < 6) then
+		vis:Destroy()
 		return retry()
 	end
 	local fly, flip = false, false
@@ -681,6 +776,8 @@ local function addPet(m: Model, tries: number?)
 	pets[m] = {
 		Root = root,
 		Rig = rig,
+		Vis = vis,
+		Map = map,
 		Anchored = true,
 		World = base,
 		H = rig.H,
@@ -703,6 +800,7 @@ local function addPet(m: Model, tries: number?)
 		Acc = 0,
 		BlinkAt = os.clock() + 1 + math.random() * 4,
 	}
+	showVisual(pets[m], true)
 end
 
 local function petNextState(st, t)
@@ -834,19 +932,19 @@ local function stepPet(st, dt: number, t: number, myPos: Vector3?)
 end
 
 local function stepPets(dt: number, t: number, cp: Vector3, myPos: Vector3?)
-	table.clear(outParts)
-	table.clear(outCFs)
-	nOut = 0
 	for m, st in pairs(pets) do
 		if not m.Parent or not st.Root.Parent then
 			pets[m] = nil
+			dropVisual(st)
 			continue
 		end
 		local d = (st.Root.Position - cp).Magnitude
 		if d > CULL then
 			st.Acc = 0
+			showVisual(st, false)
 			continue
 		end
+		showVisual(st, true)
 		if d > NEAR and (frameN + st.Odd) % 2 == 1 then
 			st.Acc += dt
 			continue
@@ -854,9 +952,6 @@ local function stepPets(dt: number, t: number, cp: Vector3, myPos: Vector3?)
 		local edt = min(dt + st.Acc, 0.1)
 		st.Acc = 0
 		stepPet(st, edt, t, myPos)
-	end
-	if nOut > 0 then
-		workspace:BulkMoveTo(outParts, outCFs, Enum.BulkMoveMode.FireCFrameChanged)
 	end
 end
 
@@ -868,8 +963,13 @@ local bounceReady = 0
 local function scan(inst: Instance)
 	if inst:IsA("Model") and inst:GetAttribute("SpinDps") then
 		task.defer(function()
-			if inst.Parent then
-				spinners[inst] = { Base = inst:GetPivot(), Dps = inst:GetAttribute("SpinDps"), A = math.random() * 360 }
+			if inst.Parent and not spinners[inst] then
+				local vis, map = makeVisual(inst)
+				if vis then
+					local st = { Base = inst:GetPivot(), Dps = inst:GetAttribute("SpinDps"), A = math.random() * 360, Vis = vis, Map = map }
+					spinners[inst] = st
+					showVisual(st, true)
+				end
 			end
 		end)
 		return
@@ -900,6 +1000,9 @@ local function step(dt: number)
 	local now = workspace:GetServerTimeNow()
 	local myRoot = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
 	local myPos = myRoot and myRoot.Position or nil
+	table.clear(outParts)
+	table.clear(outCFs)
+	nOut = 0
 	-- járók (őrök, minibossok, Krampus, minionok)
 	for m, st in pairs(walkers) do
 		local root = st.Root
@@ -911,23 +1014,48 @@ local function step(dt: number)
 			if d > CULL then
 				st.LastPos = pos
 				st.Acc = 0
-			elseif d > NEAR and (frameN + st.Odd) % 2 == 1 then
-				st.Acc += dt
+				showVisual(st, false) -- messze: az eredeti (szerver) modell látszik
 			else
-				local edt = min(dt + st.Acc, 0.1)
-				st.Acc = 0
-				stepWalker(st, edt, t, now, myPos, d <= NEAR)
+				showVisual(st, true)
+				if d > NEAR and (frameN + st.Odd) % 2 == 1 and st.Acc < 0.05 then
+					st.Acc += dt
+					-- köztes képkocka: a másolat kövesse a gyökeret a legutóbbi pózban
+					local W = root.CFrame
+					local prev = st.World
+					if prev then
+						local delta = W * prev:Inverse()
+						for _, e in ipairs(st.Rig.All) do
+							nOut += 1
+							outParts[nOut] = e.P
+							outCFs[nOut] = delta * e.P.CFrame
+						end
+					end
+					st.World = W
+				else
+					local edt = min(dt + st.Acc, 0.1)
+					st.Acc = 0
+					stepWalker(st, edt, t, now, myPos, d <= NEAR)
+				end
 			end
 		end
 	end
 	stepPets(dt, t, cp, myPos)
+	if nOut > 0 then
+		workspace:BulkMoveTo(outParts, outCFs, Enum.BulkMoveMode.FireCFrameChanged)
+	end
 	-- forgó pálya-elemek
 	for m, st in pairs(spinners) do
 		if not m.Parent then
 			spinners[m] = nil
-		elseif (st.Base.Position - cp).Magnitude < CULL then
-			st.A = (st.A + st.Dps * dt) % 360
-			m:PivotTo(st.Base * CFrame.Angles(0, math.rad(st.A), 0) + Vector3.new(0, math.sin(t * 2 + st.A * 0.01) * 0.4, 0))
+			dropVisual(st)
+		else
+			st.Base = m:GetPivot()
+			local inRange = (st.Base.Position - cp).Magnitude < CULL
+			showVisual(st, inRange)
+			if inRange then
+				st.A = (st.A + st.Dps * dt) % 360
+				st.Vis:PivotTo(st.Base * CFrame.Angles(0, math.rad(st.A), 0) + Vector3.new(0, math.sin(t * 2 + st.A * 0.01) * 0.4, 0))
+			end
 		end
 	end
 	-- ugrató padok (csak a saját karakter)
@@ -946,17 +1074,16 @@ local function step(dt: number)
 			end
 		end
 	end
-	-- tojások / gömbdíszek (rögzített modellek)
+	-- tojások / gömbdíszek (rögzített modellek) – a helyi másolat ring, az eredeti helyben rejtve
 	for m, st in pairs(statics) do
 		if not m.Parent then
 			statics[m] = nil
+			dropVisual(st)
 		else
-			local pv = m:GetPivot()
-			-- ha a szerver máshová tette, új alap
-			if st.Last and (pv.Position - st.Last.Position).Magnitude > 0.05 then
-				st.Base = pv
-			end
-			if (st.Base.Position - cp).Magnitude < CULL then
+			st.Base = m:GetPivot() -- az eredetit nem mozgatjuk, így mindig a szerver szerinti hely
+			local inRange = (st.Base.Position - cp).Magnitude < CULL
+			showVisual(st, inRange)
+			if inRange then
 				local cf
 				if st.Kind == "Pet" then
 					local bob = (math.sin(t * 2.4 + st.Seed) * 0.5 + 0.5) * 0.6
@@ -969,8 +1096,7 @@ local function step(dt: number)
 					local wob = cyc < 0.8 and math.sin(cyc / 0.8 * math.pi * 4) * math.rad(9) * (1 - cyc / 0.8) or 0
 					cf = st.Base * CFrame.Angles(0, 0, wob)
 				end
-				m:PivotTo(cf)
-				st.Last = cf
+				st.Vis:PivotTo(cf)
 			end
 		end
 	end
