@@ -1,12 +1,30 @@
 --!nonstrict
 -- Steal The XMas v2 – kliensoldali, procedurális animációk (csak kinézet, nem replikálódik):
---   Anim = "Walk"  (őrök, minibossok, Krampus, minionok): mozgáskor ugrálós-billegő járás, álló helyzetben "levegővétel"
---   Anim = "Pet"   (petek a karámban): testrészenkénti animáció fajtánként (járás, totyogás, repkedés, farokcsóválás, pislogás)
+--   Anim = "Walk"  (őrök, minibossok, Krampus, minionok): futásidejű rig (Rig.luau), a tényleges
+--                  elmozdulásból mért sebességgel hajtott járás/futás, légzés, támadás-pózok
+--   Anim = "Pet"   (petek a karámban): ugyanaz a rig, kis séta a helyén, ugrás, farokcsóválás, pislogás
 --   Anim = "Egg"   (tojások fészken / karámban): időnkénti ringatózás
 --   BeltAnchor     (futópadok): mozgó szalagcsíkok, gyorsabban ha valaki fut rajta
--- A Walk modellek Weld-del (AnimWeld) vannak a Root-hoz rögzítve; a kliens a C0-t tolja el helyben.
+--
+-- Walk modellek: minden rész AnimWeld-del (Weld) a Root-hoz rögzített (RB.WeldAll). A kliens helyben a
+-- Weld.C1-et az anatómiai ízületre állítja (csípő, nyak, farok-tő, szárny-tő, fül-tő), és képkockánként
+-- csak a C0-t írja: C0 = testpóz * CFrame.new(ízület) * forgatás.
+-- Egyetlen mesh-ből álló modellek (Krampus, Yeti, Golem, Brute, Nutcracker, G2, G4, G5) nem csontozhatók
+-- kódból: ezek egész-test mozgást kapnak (dobbantó lépés, billegés, előredőlés, sima fordulás,
+-- légzés / nyúlás-összenyomás a Size skálázásával, támadás-felhúzás és kirohanás).
+--
+-- Szerver-attribútumok a modellen (Npc.luau állítja):
+--   Attack      = workspace:GetServerTimeNow() a felhúzás kezdetén
+--   AttackKind  = "Slam" | "Lunge" | "Pounce" | "Roar" | "Summon" | "Alert" ...
+--   AttackWind  = felhúzás (telegraph) hossza másodpercben
+--   State       = őröknél "Idle" | "Chase" | "Return"
+--
+-- Teljesítmény: 250 studon túl nincs animáció, 120 studon túl fél képkocka-ráta; képkockánként nincs
+-- tábla- vagy closure-foglalás (közös, újrahasznált paramétertábla és kimeneti tömbök).
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
+
+local Rig = require(script.Parent:WaitForChild("Rig"))
 
 local Anim = {}
 local player = Players.LocalPlayer
@@ -14,40 +32,553 @@ local player = Players.LocalPlayer
 local walkers = {} -- model -> state
 local statics = {} -- model -> state
 local belts = {} -- anchor -> state
+local pets = {} -- model -> state
 
-local CULL = 220 -- ennél távolabb nem animálunk
+local CULL = 250 -- ennél távolabb nem animálunk
+local NEAR = 120 -- ennél távolabb fél rátával
+
+local TAU = math.pi * 2
+local rad, sin, cos, abs, max, min, sqrt, floor = math.rad, math.sin, math.cos, math.abs, math.max, math.min, math.sqrt, math.floor
+local clamp, atan2 = math.clamp, math.atan2
+
+local frameN = 0
 
 local function camPos()
 	local cam = workspace.CurrentCamera
 	return cam and cam.CFrame.Position or Vector3.zero
 end
 
+local function wrap(a: number): number
+	return (a + math.pi) % TAU - math.pi
+end
+
+local function smooth01(x: number): number
+	x = clamp(x, 0, 1)
+	return x * x * (3 - 2 * x)
+end
+
+local function lowerName(s: string): string
+	return string.lower(s)
+end
+
+-- Rugó: összenyomás (+) / nyúlás (-) ------------------------------------------------------------------
+local function kick(st, imp: number)
+	st.SqV += imp * 16
+end
+
+local function spring(st, dt: number)
+	dt = min(dt, 0.05)
+	st.SqV += (-st.Sq * 180 - st.SqV * 14) * dt
+	st.Sq = clamp(st.Sq + st.SqV * dt, -0.35, 0.45)
+end
+
+-- Pislogás (Eye* részek) ---------------------------------------------------------------------------------
+local function blink(st, t: number)
+	local eyes = st.Rig.Eyes
+	if #eyes == 0 then
+		return
+	end
+	if t >= st.BlinkAt then
+		st.BlinkAt = t + 2.5 + math.random() * 4
+		st.BlinkEnd = t + 0.12
+		for _, e in ipairs(eyes) do
+			e.P.Size = Vector3.new(e.Size.X, e.Size.Y * 0.15, e.Size.Z)
+		end
+	elseif st.BlinkEnd and t >= st.BlinkEnd then
+		st.BlinkEnd = nil
+		for _, e in ipairs(eyes) do
+			e.P.Size = e.Size
+		end
+	end
+end
+
+-- Rig-pózolás -------------------------------------------------------------------------------------------
+-- Kimenet: hegesztett modellnél Weld.C0, rögzített (Anchored) petnél BulkMoveTo tömbök.
+local outParts, outCFs = {}, {}
+local nOut = 0
+
+local function emit(st, e, C: CFrame)
+	if st.Anchored then
+		nOut += 1
+		outParts[nOut] = e.P
+		outCFs[nOut] = st.World * C * e.Inv
+	else
+		local w = e.W
+		if w then
+			w.C0 = C
+		end
+	end
+end
+
+-- ky: függőleges összenyomás (az ízületek magasságát skálázza a talajhoz képest)
+local function poseGroup(st, g, C: CFrame, ky: number)
+	if ky ~= 1 then
+		C = CFrame.new(0, C.Y * (ky - 1), 0) * C
+	end
+	local parts = g.Parts
+	for i = 1, #parts do
+		emit(st, parts[i], C)
+	end
+end
+
+-- közös, újrahasznált paramétertábla (nincs foglalás képkockánként)
+local PP = {
+	Ky = 1,
+	T = 0,
+	Ph = 0,
+	LegAmp = 0,
+	Lift = 0,
+	LegDrop = 0,
+	LegComp = 0,
+	ArmAmp = 0,
+	HeadPitch = 0,
+	HeadYaw = 0,
+	HeadRoll = 0,
+	EarWig = 0,
+	WagHz = 4,
+	WagAmp = 0,
+	TailLift = 0,
+	Flap = 0,
+	WingPitch = 0,
+}
+
+-- body: a test póza a Root (pet: az alap) terében
+local function poseRig(st, rig, body: CFrame)
+	local P = PP
+	local ky = P.Ky
+	if rig.Body then
+		poseGroup(st, rig.Body, body * rig.Body.JCF, ky)
+	end
+	local headPose = body
+	local h = rig.Head
+	if h then
+		local C = body * h.JCF * CFrame.fromEulerAnglesYXZ(P.HeadPitch, P.HeadYaw, P.HeadRoll)
+		poseGroup(st, h, C, ky)
+		headPose = C * h.NegJ
+	end
+	local t, s = P.T, st.Seed
+	for _, g in ipairs(rig.Ears) do
+		-- fülrezzenés: ritka, gyors csapás + járás közbeni lötyögés
+		local tw = max(0, sin(t * 1.7 + s + g.Side * 1.3)) ^ 8 * rad(25) + P.EarWig * sin(P.Ph * 2 + g.Side)
+		poseGroup(st, g, (g.OnHead and headPose or body) * g.JCF * CFrame.Angles(0, 0, -g.Side * tw), ky)
+	end
+	for _, g in ipairs(rig.Legs) do
+		local lp = P.Ph + g.Phase
+		local swing = sin(lp) * P.LegAmp + P.LegComp
+		local lift = max(0, cos(lp)) * P.Lift -- előrelendülő láb felemelve
+		poseGroup(st, g, body * CFrame.new(0, lift - P.LegDrop, 0) * g.JCF * CFrame.Angles(swing, 0, 0), ky)
+	end
+	for _, g in ipairs(rig.Arms) do
+		poseGroup(st, g, body * g.JCF * CFrame.Angles(sin(P.Ph + g.Phase) * P.ArmAmp + P.LegComp, 0, 0), ky)
+	end
+	for i, g in ipairs(rig.Tails) do
+		local wag = sin(t * P.WagHz + s + i) * P.WagAmp
+		local R = g.Vertical and CFrame.Angles(P.TailLift * 0.3, 0, wag) or CFrame.Angles(P.TailLift, wag, 0)
+		poseGroup(st, g, body * g.JCF * R, ky)
+	end
+	for _, g in ipairs(rig.Wings) do
+		poseGroup(st, g, body * g.JCF * CFrame.Angles(P.WingPitch, 0, g.Side * P.Flap), ky)
+	end
+end
+
+-- Támadás-pózok ------------------------------------------------------------------------------------------
+-- W = felhúzás vége, S = csapás; { emelkedés (H), bólintás (rad, + = orr fel), kitörés (H, + = hátra), fej (rad) }
+local ATK = {
+	Slam = { W = { 0.12, rad(16), 0.04, rad(12) }, S = { -0.05, -rad(14), -0.10, -rad(10) }, Kick = 0.35 },
+	Lunge = { W = { -0.06, -rad(4), 0.10, -rad(8) }, S = { 0.02, -rad(10), -0.35, -rad(4) }, Kick = 0.12 },
+	Pounce = { W = { -0.08, -rad(6), 0.08, -rad(6) }, S = { 0.10, -rad(12), -0.45, rad(4) }, Kick = 0.15 },
+	Roar = { W = { 0.05, rad(12), 0.05, rad(28) }, S = { 0.03, rad(8), 0, rad(30) }, Kick = 0.08, Shake = true, Hold = 0.5 },
+}
+ATK.Summon = ATK.Slam
+ATK.Stomp = ATK.Slam
+ATK.Alert = ATK.Roar
+ATK.Volley = ATK.Roar
+local STRIKE, RECOVER = 0.22, 0.7
+
+local function attackPose(st, now: number)
+	local at = st.AtkAt
+	if type(at) ~= "number" then
+		return 0, 0, 0, 0, 0
+	end
+	local def = ATK[st.AtkKind] or ATK.Slam
+	local wind = max(0.12, tonumber(st.AtkWind) or 0)
+	local hold = def.Hold or 0
+	local a = now - at
+	if a < -0.25 or a > wind + STRIKE + hold + RECOVER then
+		return 0, 0, 0, 0, 0
+	end
+	local wW, wS, shake = 0, 0, 0
+	if a < wind then
+		local k = a / wind
+		wW = smooth01(k)
+		if k > 0.6 then
+			shake = sin(a * 50) * rad(1.5) * k -- remegés a kirobbanás előtt
+		end
+	else
+		if st.AtkDone ~= at then
+			st.AtkDone = at
+			kick(st, def.Kick)
+		end
+		local b = a - wind
+		if b < STRIKE then
+			local k = 1 - (1 - b / STRIKE) ^ 2
+			wW, wS = 1 - k, k
+		elseif b < STRIKE + hold then
+			wS = 1
+		else
+			wS = 1 - smooth01((b - STRIKE - hold) / RECOVER)
+		end
+		if def.Shake then
+			shake = sin(a * 38) * rad(5) * wS
+		end
+	end
+	local W, S = def.W, def.S
+	return W[1] * wW + S[1] * wS, W[2] * wW + S[2] * wS, W[3] * wW + S[3] * wS, W[4] * wW + S[4] * wS, shake
+end
+
+-- Egyetlen mesh-ből álló modellek profiljai -----------------------------------------------------------------
+-- Gait: Stomp (nehéz dobbantás), March (merev menetelés), Hop (rugós ugrálás), Bird (suhanás + csipegetés)
+-- Stride: lépéshossz a magasság arányában; Bob/Roll/Sway/Pitch: amplitúdók; StepSq: lépésenkénti összenyomás;
+-- Breath/BreathHz: légzés-skála; Turn: fordulás-simítás (1/s, kisebb = nehezebb test)
+local function prof(g, stride, minHz, maxHz, bob, bobPow, roll, sway, pitch, stepSq, breath, breathHz, turn)
+	return { Gait = g, Stride = stride, MinHz = minHz, MaxHz = maxHz, Bob = bob, BobPow = bobPow, Roll = rad(roll), Sway = rad(sway), Pitch = rad(pitch), StepSq = stepSq, Breath = breath, BreathHz = breathHz, Turn = turn }
+end
+local MONO = {
+	krampus = prof("Stomp", 0.5, 0.5, 1.3, 0.05, 0.6, 6, 5, 8, 0.08, 0.025, 0.25, 3.5),
+	yeti = prof("Stomp", 0.5, 0.6, 1.6, 0.06, 0.8, 6, 4, 9, 0.07, 0.03, 0.33, 5),
+	golem = prof("Stomp", 0.45, 0.45, 1.0, 0.035, 0.5, 7, 2, 5, 0.09, 0.012, 0.18, 2.8),
+	brute = prof("Stomp", 0.5, 0.55, 1.5, 0.05, 0.6, 6, 6, 10, 0.08, 0.028, 0.35, 4.5),
+	nutcracker = prof("March", 0.35, 0.8, 2.2, 0.03, 1.5, 3.5, 3, 3, 0.03, 0.01, 0.4, 9),
+	g4 = prof("March", 0.35, 0.8, 2.4, 0.035, 1.5, 4, 3, 4, 0.035, 0.012, 0.45, 8),
+	g2 = prof("Hop", 0.8, 0.9, 2.0, 0.14, 1, 3, 6, 6, 0.16, 0.035, 0.5, 7),
+	g5 = prof("Bird", 0.6, 1, 3, 0.02, 1, 4, 2, 10, 0.04, 0.02, 0.6, 6),
+}
+local MONO_DEFAULT = prof("Stomp", 0.5, 0.6, 1.6, 0.045, 0.7, 5, 4, 7, 0.06, 0.022, 0.3, 5)
+
+-- Járók (Anim = "Walk") ----------------------------------------------------------------------------------------
+local restOf = setmetatable({}, { __mode = "k" }) -- AnimWeld -> eredeti (szerveroldali) nyugalmi CFrame
+
+local function collectWelds(m: Model, root: BasePart)
+	local welds, n, parts = {}, 0, 0
+	for _, d in ipairs(m:GetDescendants()) do
+		if d:IsA("Weld") and d.Name == "AnimWeld" and d.Part0 == root and d.Part1 then
+			welds[d.Part1] = d
+			n += 1
+			if not restOf[d] then
+				restOf[d] = d.C0 * d.C1:Inverse()
+			end
+		elseif d:IsA("BasePart") and d ~= root then
+			parts += 1
+		end
+	end
+	return welds, n, parts
+end
+
+local function restoreSizes(st)
+	local rig = st.Rig
+	if rig then
+		for _, e in ipairs(rig.All) do
+			if e.P.Parent then
+				e.P.Size = e.Size
+			end
+		end
+	end
+end
+
+local function buildWalkerRig(st): boolean
+	local m, root = st.Model, st.Root
+	local welds, n = collectWelds(m, root)
+	if n == 0 then
+		return false
+	end
+	local rig = Rig.Build(m, root, function(p)
+		local w = welds[p]
+		return w and restOf[w] or nil
+	end, welds)
+	if not rig then
+		return false
+	end
+	for _, e in ipairs(rig.All) do
+		local w = e.W
+		if w then
+			-- a weld forgáspontja az ízület (mono: a Root, a C0 hordozza a teljes transzformációt)
+			w.C1 = rig.Mono and CFrame.identity or e.C1
+			w.C0 = rig.Mono and e.Rest or e.Rest * e.C1
+		end
+	end
+	st.Rig = rig
+	st.H = rig.H
+	st.Prof = rig.Mono and (MONO[lowerName(m.Name)] or MONO_DEFAULT) or nil
+	st.LKy, st.LKh = 1, 1
+	return true
+end
+
+local function dropWalker(m, st)
+	walkers[m] = nil
+	for _, c in ipairs(st.Conns) do
+		c:Disconnect()
+	end
+end
+
 local function addWalker(m: Model, tries: number?)
 	if walkers[m] or not m.Parent then
 		return
 	end
-	local root = m.PrimaryPart or m:FindFirstChild("Root")
+	local n0 = tries or 0
 	local function retry()
-		if (tries or 0) < 4 then
-			task.delay(1, addWalker, m, (tries or 0) + 1)
+		if n0 < 8 then
+			task.delay(0.5, addWalker, m, n0 + 1)
 		end
 	end
-	if not root then
+	local root = m.PrimaryPart or m:FindFirstChild("Root")
+	if not root or not root:IsA("BasePart") then
 		return retry()
 	end
-	local welds = {}
-	for _, d in ipairs(m:GetDescendants()) do
-		if d:IsA("Weld") and d.Name == "AnimWeld" and d.Part0 == root then
-			table.insert(welds, { W = d, Base = d.C0 })
+	local _, n, parts = collectWelds(m, root)
+	-- streaming: még nem érkezett meg minden rész / weld → később újra
+	if n == 0 or (n < parts and n0 < 8) then
+		return retry()
+	end
+	local st = {
+		Model = m,
+		Root = root,
+		Anchored = false,
+		Phase = math.random() * 6,
+		Hz = 1,
+		Blend = 0,
+		Vel = Vector3.zero,
+		LastPos = root.Position,
+		VY = 0,
+		VisYaw = nil,
+		YawRate = 0,
+		LookYaw = 0,
+		LookPitch = 0,
+		Sq = 0,
+		SqV = 0,
+		LKy = 1,
+		LKh = 1,
+		StepIdx = 0,
+		Seed = math.random() * 10,
+		Odd = math.random(0, 1),
+		Acc = 0,
+		BlinkAt = os.clock() + 1 + math.random() * 3,
+		Conns = {},
+		State = m:GetAttribute("State"),
+	}
+	if not buildWalkerRig(st) then
+		return retry()
+	end
+	walkers[m] = st
+	local function readAtk()
+		st.AtkKind = m:GetAttribute("AttackKind") or "Slam"
+		st.AtkWind = m:GetAttribute("AttackWind") or 0.5
+		st.AtkAt = m:GetAttribute("Attack")
+	end
+	readAtk()
+	table.insert(st.Conns, m:GetAttributeChangedSignal("Attack"):Connect(readAtk))
+	table.insert(st.Conns, m:GetAttributeChangedSignal("State"):Connect(function()
+		st.State = m:GetAttribute("State")
+	end))
+	-- később érkező részek (streaming): a rig újraépítése
+	table.insert(st.Conns, m.DescendantAdded:Connect(function(d)
+		if d:IsA("Weld") and d.Name == "AnimWeld" and not st.Rebuild then
+			st.Rebuild = true
+			task.delay(0.3, function()
+				st.Rebuild = false
+				if walkers[m] == st and m.Parent then
+					restoreSizes(st)
+					buildWalkerRig(st)
+				end
+			end)
 		end
-	end
-	if #welds == 0 then
-		return retry()
-	end
-	local _, size = m:GetBoundingBox()
-	walkers[m] = { Root = root, Welds = welds, H = math.max(2, size.Y), Phase = math.random() * 6, Blend = 0 }
+	end))
 end
 
+-- egyetlen mesh: egész-test mozgás
+local function stepMono(st, dt, t, speed, fwd, B, off, bank, lean, br, rise, apitch, lunge, ahead, shake, near)
+	local rig, pf, H = st.Rig, st.Prof, st.H
+	local gait = pf.Gait
+	local hz = clamp(speed / (2 * H * pf.Stride), pf.MinHz, pf.MaxHz)
+	st.Hz += (hz - st.Hz) * min(1, dt * 4)
+	if B > 0.02 then
+		st.Phase += TAU * st.Hz * dt
+	end
+	local ph = st.Phase
+	local s = abs(sin(ph))
+	-- talp-leérkezés (fél ciklusonként): enyhe összenyomódás
+	local idx = floor(ph / math.pi)
+	if idx ~= st.StepIdx then
+		st.StepIdx = idx
+		if B > 0.35 then
+			kick(st, pf.StepSq * B)
+		end
+	end
+	local idle = 1 - B
+	local bob, pitch, roll, sway, stretch = 0, 0, 0, 0, 0
+	if gait == "Hop" then
+		bob = s * H * pf.Bob * B
+		stretch = s * 0.08 * B -- levegőben megnyúlik
+		pitch = -pf.Pitch * B + cos(2 * ph) * rad(4) * B
+		roll = sin(ph) * pf.Roll * B
+		sway = sin(ph) * pf.Sway * B
+	elseif gait == "Bird" then
+		local flap = sin(t * TAU * 3.2)
+		bob = (H * 0.1 + flap * H * 0.02) * B
+		pitch = -pf.Pitch * B + flap * rad(2) * B
+		roll = sin(t * 1.3 + st.Seed) * rad(3) * B
+		stretch = flap * 0.02 * B
+		-- állva: időnkénti csipegetés
+		local cyc = (t + st.Seed) % 4.5
+		if cyc < 0.6 then
+			pitch -= sin(cyc / 0.6 * math.pi) * rad(16) * idle
+		end
+	else -- Stomp / March
+		bob = s ^ pf.BobPow * H * pf.Bob * B -- gyors emelkedés, kemény leérkezés
+		roll = sin(ph) * pf.Roll * B -- súlypont-áthelyezés oldalra
+		sway = sin(ph) * pf.Sway * B -- vállak elfordulása
+		pitch = -pf.Pitch * B * clamp(0.5 + fwd / (H * 2), 0.5, 1.2) + sin(2 * ph) * rad(1.2) * B
+	end
+	-- állva: lassú súlypont-áthelyezés, körbenézés
+	roll += sin(t * 0.5 + st.Seed) * rad(1.2) * idle
+	sway += sin(t * 0.3 + st.Seed * 1.7) * rad(5) * idle
+	if gait == "March" then
+		roll += ((floor(t * 1.5 + st.Seed) % 2) * 2 - 1) * rad(0.8) * idle -- óramű tik-tak
+	end
+	pitch += apitch + ahead * 0.35 + br * rad(0.8) * idle
+	roll += bank * (gait == "Bird" and 2 or 1) + lean * B
+	-- légzés / nyúlás / összenyomás: Size skálázás (csak közelről, küszöbbel)
+	local breath = br * pf.Breath * (0.4 + 0.6 * idle)
+	local sq = st.Sq
+	local ky = clamp(1 + breath - sq + stretch, 0.6, 1.4)
+	local kh = clamp(1 + breath * 0.45 + sq * 0.5 - stretch * 0.5, 0.75, 1.3)
+	if near and (abs(ky - st.LKy) + abs(kh - st.LKh)) > 0.004 then
+		st.LKy, st.LKh = ky, kh
+		local kh2, ky2 = kh * kh, ky * ky
+		for _, e in ipairs(rig.All) do
+			local sz = e.Size
+			e.P.Size = Vector3.new(
+				sz.X * sqrt((1 - e.A1) * kh2 + e.A1 * ky2),
+				sz.Y * sqrt((1 - e.A2) * kh2 + e.A2 * ky2),
+				sz.Z * sqrt((1 - e.A3) * kh2 + e.A3 * ky2)
+			)
+		end
+	end
+	local sc = Vector3.new(st.LKh, st.LKy, st.LKh)
+	local pose = rig.PivotCF * CFrame.new(0, bob + rise * H, lunge * H) * CFrame.fromEulerAnglesYXZ(pitch, off + sway + shake, roll)
+	local pv = rig.Pivot
+	for _, e in ipairs(rig.All) do
+		local w = e.W
+		if w then
+			w.C0 = pose * CFrame.new((e.RelPos - pv) * sc) * e.RelRot
+		end
+	end
+end
+
+-- csontozott modell (lábak, fej, farok...): járás / futás
+local function stepRigged(st, dt, t, rcf, myPos, speed, fwd, B, off, bank, lean, br, rise, apitch, lunge, ahead, shake)
+	local rig, H = st.Rig, st.H
+	local hz = clamp(speed / (H * 1.1), 0.8, 3.0) -- lépésfrekvencia a sebességgel nő
+	st.Hz += (hz - st.Hz) * min(1, dt * 4)
+	if B > 0.01 then
+		st.Phase += TAU * st.Hz * dt
+	end
+	local ph = st.Phase
+	local idle = 1 - B
+	local amp = B * clamp(speed / (H * 1.2) + 0.45, 0.45, 1)
+	local chase = st.State == "Chase"
+	local bob = (cos(2 * ph) * 0.5 + 0.5) * H * 0.045 * amp + br * H * 0.008 * idle
+	local pitch = -(rad(3) + rad(7) * clamp(fwd / (H * 4), 0, 1)) * B + sin(2 * ph) * rad(1.5) * amp + apitch + br * rad(0.6) * idle
+	local roll = bank + lean * B + sin(ph) * rad(rig.Quad and 2 or 5) * amp
+	local body = rig.PivotCF
+		* CFrame.new(0, bob + (rise - st.Sq * 0.12) * H, lunge * H)
+		* CFrame.fromEulerAnglesYXZ(pitch, off + shake, roll)
+		* rig.NegPivotCF
+	-- fej: körbenézés, a közeli játékos követése, bólintás a lépésekre
+	local wantYaw = sin(t * 0.45 + st.Seed) * rad(22) * idle
+	local wantPitch = 0
+	local head = rig.Head
+	if myPos and head then
+		local lp = rcf:PointToObjectSpace(myPos) - head.Joint
+		if lp.Magnitude < (chase and 140 or 45) then
+			local ang = atan2(-lp.X, -lp.Z)
+			if abs(ang) < rad(115) then
+				wantYaw = clamp(wrap(ang - off), -rad(55), rad(55))
+				wantPitch = clamp(atan2(lp.Y, sqrt(lp.X * lp.X + lp.Z * lp.Z)), -rad(25), rad(25))
+			end
+		end
+	end
+	local k = min(1, dt * 5)
+	st.LookYaw += (wantYaw - st.LookYaw) * k
+	st.LookPitch += (wantPitch - st.LookPitch) * k
+	local P = PP
+	P.Ky = 1 - st.Sq * 0.6
+	P.T = t
+	P.Ph = ph
+	P.LegAmp = rad(26 + 10 * clamp((speed / H - 2) / 3, 0, 1)) * amp
+	P.Lift = H * 0.05 * amp
+	P.LegDrop = bob * 0.5 -- a talpak a földön maradnak a test rugózása közben
+	P.LegComp = -pitch * 0.8 -- a lábak függőlegesek maradnak dőléskor
+	P.ArmAmp = rad(30) * amp
+	P.HeadYaw = st.LookYaw
+	P.HeadPitch = st.LookPitch - cos(2 * ph) * rad(4) * amp + br * rad(2) * idle + ahead + (chase and -rad(8) * B or 0) - pitch * 0.5
+	P.HeadRoll = sin(t * 0.5 + st.Seed * 2) * rad(5) * idle
+	P.EarWig = rad(8) * amp
+	P.WagHz = chase and 14 or (4 + 8 * B)
+	P.WagAmp = rad(10) + rad(14) * amp
+	P.TailLift = -rad(15) * B + sin(2 * ph - 0.8) * rad(6) * amp
+	P.Flap = B > 0.2 and sin(t * TAU * 3) * rad(35) * B or sin(t * 1.5 + st.Seed) * rad(6)
+	P.WingPitch = 0
+	poseRig(st, rig, body)
+	blink(st, t)
+end
+
+local function stepWalker(st, dt: number, t: number, now: number, myPos: Vector3?, near: boolean)
+	local rcf = st.Root.CFrame
+	local pos = rcf.Position
+	-- sebesség a képkockák közti elmozdulásból (simítva)
+	local dp = pos - st.LastPos
+	st.LastPos = pos
+	if dp.Magnitude > 80 then
+		dp = Vector3.zero -- teleport
+	end
+	st.Vel += (dp / max(dt, 1 / 240) - st.Vel) * min(1, dt * 10)
+	local v = st.Vel
+	local lv = rcf:VectorToObjectSpace(v)
+	local fwd, side = -lv.Z, lv.X
+	local speed = sqrt(lv.X * lv.X + lv.Z * lv.Z)
+	-- leérkezés (gyors esés megállása): összenyomódás
+	if st.VY < -12 and v.Y > -3 then
+		kick(st, min(0.35, -st.VY / 80))
+	end
+	st.VY = v.Y
+	local H = st.H
+	local moving = speed > max(1.2, H * 0.08)
+	st.Blend += ((moving and 1 or 0) - st.Blend) * min(1, dt * 6)
+	local B = st.Blend
+	-- fordulás: a látható test simán, kis késéssel fordul a mozgás / cél irányába
+	local look = rcf.LookVector
+	local yaw = atan2(-look.X, -look.Z)
+	local turn = st.Prof and st.Prof.Turn or 8
+	local prevVis = st.VisYaw or yaw
+	local vis = prevVis + wrap(yaw - prevVis) * min(1, dt * turn)
+	local off = clamp(wrap(vis - yaw), -1.1, 1.1)
+	vis = yaw + off
+	st.VisYaw = vis
+	st.YawRate += (wrap(vis - prevVis) / max(dt, 1 / 240) - st.YawRate) * min(1, dt * 5)
+	local bank = clamp(st.YawRate * 0.09, -rad(14), rad(14)) * B -- bedőlés a kanyarba
+	local lean = -clamp(side / (H * 3), -1, 1) * rad(6) -- dőlés az oldalirányú mozgás felé
+	spring(st, dt)
+	local rise, apitch, lunge, ahead, shake = attackPose(st, now)
+	local pf = st.Prof
+	local br = sin(t * TAU * (pf and pf.BreathHz or 0.3) + st.Seed)
+	if st.Rig.Mono then
+		stepMono(st, dt, t, speed, fwd, B, off, bank, lean, br, rise, apitch, lunge, ahead, shake, near)
+	else
+		stepRigged(st, dt, t, rcf, myPos, speed, fwd, B, off, bank, lean, br, rise, apitch, lunge, ahead, shake)
+	end
+end
+
+-- Tojások ----------------------------------------------------------------------------------------------------
 local function addStatic(m: Model, kind: string, tries: number?)
 	if statics[m] or not m.Parent then
 		return
@@ -94,25 +625,20 @@ local function addBelt(a: BasePart)
 	belts[a] = { Anchor = a, Folder = folder, Slats = slats, Off = 0, Speed = 3 }
 end
 
--- Petek: testrészenkénti procedurális animáció ---------------------------------------------------------------
--- Fajta a részek nevéből: szárny → "Fly" (bagoly, sárkány), uszony → "Waddle" (pingvin), különben "Walk" (négylábú).
--- Állapotgép: Idle (lélegzés, fejforgatás, fülrezgés, pislogás) → Walk (kis séta a helyén, lábak felváltva)
--- → Hop (örömugrás pörgéssel). A Root nem mozog (a szerver azt helyezi át), a látható részeket a kliens rakja.
-local HEADSET = { Head = 1, Muzzle = 1, Nose = 1, EyeL = 1, EyeR = 1, AntlerL = 1, AntlerForkL = 1, AntlerR = 1, AntlerForkR = 1, Beak = 1, HornL = 1, HornR = 1, EyePatchL = 1, EyePatchR = 1, EarL = 1, EarR = 1 }
-local pets = {} -- model -> state
-
-local function J(joint: Vector3, r: CFrame)
-	return CFrame.new(joint) * r * CFrame.new(-joint)
-end
-
+-- Petek: rig + kis állapotgép ---------------------------------------------------------------------------------
+-- Fajta: szárny → "Fly" (bagoly, sárkány), uszony → "Waddle" (pingvin), különben "Walk" (négylábú).
+-- Állapotgép: Idle (lélegzés, fejforgatás / a közeli játékos követése, fülrezgés, pislogás)
+-- → Walk (kis séta a helyén, átlós lábpárok) → Hop (örömugrás pörgéssel, összenyomás felugráskor és érkezéskor).
+-- A Root nem mozog (a szerver azt helyezi át), a látható részeket a kliens rakja (BulkMoveTo).
 local function addPet(m: Model, tries: number?)
 	if pets[m] or not m.Parent then
 		return
 	end
+	local n0 = tries or 0
 	local root = m.PrimaryPart
 	local function retry()
-		if (tries or 0) < 4 then
-			task.delay(1, addPet, m, (tries or 0) + 1)
+		if n0 < 6 then
+			task.delay(0.5, addPet, m, n0 + 1)
 		end
 	end
 	if not root then
@@ -122,61 +648,27 @@ local function addPet(m: Model, tries: number?)
 		return
 	end
 	local base = root.CFrame
-	local parts, head, wing, flip = {}, nil, false, false
-	for _, d in ipairs(m:GetDescendants()) do
-		if d:IsA("BasePart") and d ~= root then
-			local e = { P = d, Rel = base:ToObjectSpace(d.CFrame), N = d.Name, Sz = d.Size }
-			if d.Name == "Head" then
-				head = e
-			elseif d.Name:find("^Wing") then
-				wing = true
-			elseif d.Name:find("^Flipper") then
-				flip = true
-			end
-			table.insert(parts, e)
-		end
-	end
-	if #parts == 0 then
+	local rig = Rig.Build(m, root, function(p)
+		return base:ToObjectSpace(p.CFrame)
+	end)
+	if not rig or (#rig.All < 2 and n0 < 6) then
 		return retry()
 	end
-	local _, size = m:GetBoundingBox()
-	local H = math.max(1, size.Y)
-	local neck = head and (head.Rel.Position + Vector3.new(0, -head.Sz.Y * 0.45, head.Sz.Z * 0.35)) or Vector3.new(0, H * 0.6, 0)
-	local eyes = {}
-	for _, e in ipairs(parts) do
-		local n, pos, sz = e.N, e.Rel.Position, e.Sz
-		e.Side = pos.X < 0 and -1 or 1
-		if n:find("^Foot%d") then
-			e.K = "Foot"
-			e.Joint = pos + Vector3.new(0, sz.Y * 1.1, 0)
-			e.Ph = ((pos.X < 0) == (pos.Z < 0)) and 0 or math.pi -- átlós lábpárok
-		elseif n == "EarL" or n == "EarR" then
-			e.K = "Ear"
-			e.Joint = pos - Vector3.new(0, sz.Y * 0.45, 0)
-		elseif HEADSET[n] then
-			e.K = "Head"
-			if n == "EyeL" or n == "EyeR" then
-				table.insert(eyes, e)
-			end
-		elseif n == "Tail" then
-			e.K = "Tail"
-			e.Vertical = sz.Y > sz.Z
-			local zs = pos.Z >= 0 and 1 or -1
-			e.Joint = e.Vertical and (pos - Vector3.new(0, sz.Y * 0.42, 0)) or (pos - Vector3.new(0, 0, zs * sz.Z * 0.42))
-		elseif n:find("^Wing") or n:find("^Flipper") then
-			e.K = "Wing"
-			e.Joint = pos + Vector3.new(-e.Side * sz.X * 0.5, sz.Y > sz.X and sz.Y * 0.4 or 0, 0)
+	local fly, flip = false, false
+	for _, g in ipairs(rig.Wings) do
+		if string.find(g.Name, "flipper", 1, true) then
+			flip = true
 		else
-			e.K = "Body"
+			fly = true
 		end
 	end
 	pets[m] = {
 		Root = root,
-		Parts = parts,
-		Eyes = eyes,
-		Neck = neck,
-		H = H,
-		Kind = wing and "Fly" or (flip and "Waddle" or "Walk"),
+		Rig = rig,
+		Anchored = true,
+		World = base,
+		H = rig.H,
+		Kind = fly and "Fly" or (flip and "Waddle" or "Walk"),
 		Seed = math.random() * 10,
 		State = "Idle",
 		Until = os.clock() + 1 + math.random() * 3,
@@ -187,6 +679,12 @@ local function addPet(m: Model, tries: number?)
 		Walk = 0, -- 0..1 járás-keverés
 		Air = 0, -- repülők lebegési magassága
 		HopT = 0,
+		Sq = 0,
+		SqV = 0,
+		LookYaw = 0,
+		LookPitch = 0,
+		Odd = math.random(0, 1),
+		Acc = 0,
 		BlinkAt = os.clock() + 1 + math.random() * 4,
 	}
 end
@@ -207,128 +705,142 @@ local function petNextState(st, t)
 		st.State = "Hop"
 		st.HopT = 0
 		st.Until = t + 0.7
+		kick(st, 0.18) -- felugrás előtti guggolás
 	end
 end
 
-local petParts, petCFs = {}, {}
-local function stepPets(dt: number, cp: Vector3)
-	local t = os.clock()
-	table.clear(petParts)
-	table.clear(petCFs)
+local function stepPet(st, dt: number, t: number, myPos: Vector3?)
+	local base = st.Root.CFrame
+	st.World = base
+	local rig, H = st.Rig, st.H
+	if t >= st.Until then
+		petNextState(st, t)
+	end
+	-- mozgás a cél felé
+	local walking = false
+	if st.State == "Walk" then
+		local d = st.Goal - st.Pos
+		local dist = d.Magnitude
+		if dist < 0.05 then
+			st.Until = t
+		else
+			local step = min(dist, H * 0.55 * dt)
+			st.Pos += d.Unit * step
+			local want = atan2(-d.X, -d.Z)
+			st.Yaw += wrap(want - st.Yaw) * min(1, dt * 6)
+			walking = true
+		end
+	end
+	st.Walk += ((walking and 1 or 0) - st.Walk) * min(1, dt * 6)
+	st.Phase += dt * (walking and 10 or 0)
+	spring(st, dt)
+	local w = st.Walk
+	local ph = st.Phase
+	local s = st.Seed
+	local idle = 1 - w
+	-- test
+	local lift, pitch, roll, spin = 0, 0, 0, 0
+	local breathe = sin(t * 2.2 + s) * H * 0.012
+	local airK = 0
+	if st.Kind == "Fly" then
+		local wantAir = (walking or st.State == "Hop") and H * 0.35 or H * 0.08
+		st.Air += (wantAir - st.Air) * min(1, dt * 3)
+		lift = st.Air + sin(t * 3 + s) * H * 0.04
+		pitch = -rad(10) * w
+		airK = clamp(st.Air / (H * 0.2), 0, 1)
+	elseif st.Kind == "Waddle" then
+		lift = abs(sin(ph)) * H * 0.04 * w + breathe
+		roll = sin(ph) * rad(12) * w
+	else
+		lift = (cos(2 * ph) * 0.5 + 0.5) * H * 0.05 * w + breathe
+		pitch = sin(ph * 2) * rad(3) * w - rad(4) * w
+		roll = sin(ph) * rad(2) * w
+	end
+	if st.State == "Hop" then
+		local prev = st.HopT
+		st.HopT += dt
+		local k = clamp(st.HopT / 0.6, 0, 1)
+		lift += sin(k * math.pi) * H * 0.35
+		spin = k * TAU
+		if prev < 0.6 and st.HopT >= 0.6 then
+			kick(st, 0.3) -- érkezés
+		end
+	end
+	local body = CFrame.new(st.Pos.X, lift, st.Pos.Z)
+		* CFrame.Angles(0, st.Yaw + spin, 0)
+		* rig.PivotCF
+		* CFrame.Angles(pitch, 0, roll)
+		* rig.NegPivotCF
+	-- fej: körbenézés; ha a játékos közel van, felé fordul
+	local wantYaw = idle * sin(t * 0.8 + s) * rad(25)
+	local wantPitch = 0
+	if myPos and rig.Head then
+		local lp = base:PointToObjectSpace(myPos) - (st.Pos + rig.Head.Joint)
+		if lp.Magnitude < 24 then
+			local ang = wrap(atan2(-lp.X, -lp.Z) - st.Yaw - spin)
+			if abs(ang) < rad(120) then
+				wantYaw = clamp(ang, -rad(60), rad(60))
+				wantPitch = clamp(atan2(lp.Y, sqrt(lp.X * lp.X + lp.Z * lp.Z)), -rad(20), rad(30))
+			end
+		end
+	end
+	local k = min(1, dt * 4)
+	st.LookYaw += (wantYaw - st.LookYaw) * k
+	st.LookPitch += (wantPitch - st.LookPitch) * k
+	local happy = (st.State == "Hop" or walking) and 1 or 0.35
+	local P = PP
+	P.Ky = 1 - st.Sq * 0.8
+	P.T = t
+	if st.Kind == "Fly" then
+		P.Ph = t * 2 -- lógó lábak lebegés közben
+		P.LegAmp = rad(10) * airK
+		P.Lift = 0
+		P.Flap = sin(t * 16 + s) * rad(40) * clamp(airK, 0.25, 1)
+	else
+		P.Ph = ph
+		P.LegAmp = rad(35) * w
+		P.Lift = H * 0.05 * w
+		P.Flap = st.Kind == "Waddle" and (rad(15) + sin(ph) * rad(25) * w + sin(t * 2 + s) * rad(4)) or 0
+	end
+	P.LegDrop = 0
+	P.LegComp = -pitch * 0.8
+	P.ArmAmp = rad(25) * w
+	P.HeadYaw = st.LookYaw
+	P.HeadPitch = st.LookPitch + w * sin(ph * 2) * rad(5) + idle * sin(t * 1.3 + s) * rad(4) - pitch * 0.5
+	P.HeadRoll = idle * sin(t * 0.5 + s * 2) * rad(8)
+	P.EarWig = rad(10) * w
+	P.WagHz = 6 + 8 * happy
+	P.WagAmp = rad(28) * happy
+	P.TailLift = -rad(10) * happy
+	P.WingPitch = 0
+	poseRig(st, rig, body)
+	blink(st, t)
+end
+
+local function stepPets(dt: number, t: number, cp: Vector3, myPos: Vector3?)
+	table.clear(outParts)
+	table.clear(outCFs)
+	nOut = 0
 	for m, st in pairs(pets) do
 		if not m.Parent or not st.Root.Parent then
 			pets[m] = nil
 			continue
 		end
-		local base = st.Root.CFrame
-		if (base.Position - cp).Magnitude > CULL then
+		local d = (st.Root.Position - cp).Magnitude
+		if d > CULL then
+			st.Acc = 0
 			continue
 		end
-		local H = st.H
-		if t >= st.Until then
-			petNextState(st, t)
+		if d > NEAR and (frameN + st.Odd) % 2 == 1 then
+			st.Acc += dt
+			continue
 		end
-		-- mozgás a cél felé
-		local walking = false
-		if st.State == "Walk" then
-			local d = st.Goal - st.Pos
-			local dist = d.Magnitude
-			if dist < 0.05 then
-				st.Until = t
-			else
-				local step = math.min(dist, H * 0.55 * dt)
-				st.Pos += d.Unit * step
-				local want = math.atan2(-d.X, -d.Z)
-				local diff = (want - st.Yaw + math.pi) % (2 * math.pi) - math.pi
-				st.Yaw += diff * math.min(1, dt * 6)
-				walking = true
-			end
-		end
-		st.Walk += ((walking and 1 or 0) - st.Walk) * math.min(1, dt * 6)
-		st.Phase += dt * (walking and 10 or 0)
-		local w = st.Walk
-		local ph = st.Phase
-		local s = st.Seed
-		-- test
-		local lift, pitch, roll, spin = 0, 0, 0, 0
-		local breathe = math.sin(t * 2.2 + s) * H * 0.012
-		if st.Kind == "Fly" then
-			local wantAir = (walking or st.State == "Hop") and H * 0.35 or H * 0.08
-			st.Air += (wantAir - st.Air) * math.min(1, dt * 3)
-			lift = st.Air + math.sin(t * 3 + s) * H * 0.04
-			pitch = -math.rad(10) * w
-		elseif st.Kind == "Waddle" then
-			lift = math.abs(math.sin(ph)) * H * 0.04 * w + breathe
-			roll = math.sin(ph) * math.rad(12) * w
-		else
-			lift = math.abs(math.sin(ph)) * H * 0.05 * w + breathe
-			pitch = math.sin(ph * 2) * math.rad(3) * w
-		end
-		if st.State == "Hop" then
-			st.HopT += dt
-			local k = math.clamp(st.HopT / 0.6, 0, 1)
-			lift += math.sin(k * math.pi) * H * 0.35
-			spin = k * math.pi * 2
-		end
-		local body = base * CFrame.new(st.Pos.X, lift, st.Pos.Z) * CFrame.Angles(0, st.Yaw + spin, 0) * CFrame.Angles(pitch, 0, roll)
-		-- fej: körbenézés állva, bólogatás járás közben
-		local look = (1 - w) * math.sin(t * 0.8 + s) * math.rad(25)
-		local nod = w * math.sin(ph * 2) * math.rad(5) + (1 - w) * math.sin(t * 1.3 + s) * math.rad(4)
-		local tilt = (1 - w) * math.sin(t * 0.5 + s * 2) * math.rad(8)
-		local headCF = body * J(st.Neck, CFrame.Angles(nod, look, tilt))
-		-- pislogás
-		if t >= st.BlinkAt then
-			st.BlinkAt = t + 2.5 + math.random() * 4
-			st.BlinkEnd = t + 0.13
-			for _, e in ipairs(st.Eyes) do
-				e.P.Size = Vector3.new(e.Sz.X, e.Sz.Y * 0.15, e.Sz.Z)
-			end
-		elseif st.BlinkEnd and t >= st.BlinkEnd then
-			st.BlinkEnd = nil
-			for _, e in ipairs(st.Eyes) do
-				e.P.Size = e.Sz
-			end
-		end
-		local happy = (st.State == "Hop" or walking) and 1 or 0.35
-		local wag = math.sin(t * (6 + 8 * happy) + s) * math.rad(28) * happy
-		local flap
-		if st.Kind == "Fly" then
-			flap = math.sin(t * 16 + s) * math.rad(40) * math.clamp(st.Air / (H * 0.2), 0.25, 1)
-		elseif st.Kind == "Waddle" then
-			flap = math.rad(15) + math.sin(ph) * math.rad(25) * w + math.sin(t * 2 + s) * math.rad(4)
-		else
-			flap = 0
-		end
-		for _, e in ipairs(st.Parts) do
-			local cf
-			local k = e.K
-			if k == "Body" then
-				cf = body * e.Rel
-			elseif k == "Head" then
-				cf = headCF * e.Rel
-			elseif k == "Ear" then
-				local twitch = math.max(0, math.sin(t * 1.7 + s + e.Side)) ^ 8 * math.rad(25)
-				cf = headCF * J(e.Joint, CFrame.Angles(0, 0, e.Side * (twitch + w * math.sin(ph) * math.rad(10)))) * e.Rel
-			elseif k == "Foot" then
-				local fp = ph + e.Ph
-				local swing = math.sin(fp) * math.rad(35) * w
-				local up = math.max(0, -math.cos(fp)) * H * 0.05 * w
-				if st.Kind == "Fly" then
-					swing = math.sin(t * 2 + e.Ph) * math.rad(10) * math.clamp(st.Air / (H * 0.2), 0, 1)
-					up = 0
-				end
-				cf = body * CFrame.new(0, up, 0) * J(e.Joint, CFrame.Angles(swing, 0, 0)) * e.Rel
-			elseif k == "Tail" then
-				cf = body * J(e.Joint, e.Vertical and CFrame.Angles(0, 0, wag) or CFrame.Angles(0, wag, 0)) * e.Rel
-			elseif k == "Wing" then
-				cf = body * J(e.Joint, CFrame.Angles(0, 0, e.Side * flap)) * e.Rel
-			end
-			table.insert(petParts, e.P)
-			table.insert(petCFs, cf)
-		end
+		local edt = min(dt + st.Acc, 0.1)
+		st.Acc = 0
+		stepPet(st, edt, t, myPos)
 	end
-	if #petParts > 0 then
-		workspace:BulkMoveTo(petParts, petCFs, Enum.BulkMoveMode.FireCFrameChanged)
+	if nOut > 0 then
+		workspace:BulkMoveTo(outParts, outCFs, Enum.BulkMoveMode.FireCFrameChanged)
 	end
 end
 
@@ -363,32 +875,36 @@ local function scan(inst: Instance)
 	end
 end
 
+local charsBuf = {} -- újrahasznált lista (futópadok)
+
 local function step(dt: number)
+	frameN += 1
 	local cp = camPos()
 	local t = os.clock()
-	-- járók
+	local now = workspace:GetServerTimeNow()
+	local myRoot = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+	local myPos = myRoot and myRoot.Position or nil
+	-- járók (őrök, minibossok, Krampus, minionok)
 	for m, st in pairs(walkers) do
-		if not m.Parent or not st.Root.Parent then
-			walkers[m] = nil
-		elseif (st.Root.Position - cp).Magnitude < CULL * 1.5 then
-			local v = st.Root.AssemblyLinearVelocity
-			local speed = Vector3.new(v.X, 0, v.Z).Magnitude
-			local moving = speed > 1.5
-			st.Blend += ((moving and 1 or 0) - st.Blend) * math.min(1, dt * 8)
-			st.Phase += dt * (moving and (7 + math.min(speed, 40) * 0.12) or 2.2)
-			local h = st.H
-			local hop = math.abs(math.sin(st.Phase)) * h * 0.07 * st.Blend + (math.sin(st.Phase) * 0.5 + 0.5) * h * 0.012 * (1 - st.Blend)
-			local roll = math.sin(st.Phase) * math.rad(8) * st.Blend
-			local pitch = -math.rad(7) * st.Blend
-			local off = CFrame.new(0, hop, 0) * CFrame.Angles(pitch, 0, roll)
-			for _, w in ipairs(st.Welds) do
-				if w.W.Parent then
-					w.W.C0 = off * w.Base
-				end
+		local root = st.Root
+		if not m.Parent or not root.Parent then
+			dropWalker(m, st)
+		else
+			local pos = root.Position
+			local d = (pos - cp).Magnitude
+			if d > CULL then
+				st.LastPos = pos
+				st.Acc = 0
+			elseif d > NEAR and (frameN + st.Odd) % 2 == 1 then
+				st.Acc += dt
+			else
+				local edt = min(dt + st.Acc, 0.1)
+				st.Acc = 0
+				stepWalker(st, edt, t, now, myPos, d <= NEAR)
 			end
 		end
 	end
-	stepPets(dt, cp)
+	stepPets(dt, t, cp, myPos)
 	-- forgó pálya-elemek
 	for m, st in pairs(spinners) do
 		if not m.Parent then
@@ -399,7 +915,6 @@ local function step(dt: number)
 		end
 	end
 	-- ugrató padok (csak a saját karakter)
-	local myRoot = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
 	if myRoot and t >= bounceReady then
 		for p in pairs(bouncers) do
 			if not p.Parent then
@@ -444,11 +959,11 @@ local function step(dt: number)
 		end
 	end
 	-- futópad szalagok
-	local chars = {}
+	table.clear(charsBuf)
 	for _, p in ipairs(Players:GetPlayers()) do
 		local hrp = p.Character and p.Character:FindFirstChild("HumanoidRootPart")
 		if hrp then
-			table.insert(chars, hrp.Position)
+			table.insert(charsBuf, hrp.Position)
 		end
 	end
 	for a, st in pairs(belts) do
@@ -457,7 +972,7 @@ local function step(dt: number)
 			belts[a] = nil
 		elseif (a.Position - cp).Magnitude < CULL then
 			local busy = false
-			for _, pos in ipairs(chars) do
+			for _, pos in ipairs(charsBuf) do
 				local lp = a.CFrame:PointToObjectSpace(pos)
 				if math.abs(lp.X) < a.Size.X and math.abs(lp.Z) < a.Size.Z * 0.7 and lp.Y > 0 and lp.Y < 6 then
 					busy = true
@@ -485,7 +1000,14 @@ function Anim.Init()
 		scan(d)
 	end
 	world.DescendantAdded:Connect(scan)
-	RunService.RenderStepped:Connect(step)
+	local warnAt = 0
+	RunService.RenderStepped:Connect(function(dt)
+		local ok, err = pcall(step, dt)
+		if not ok and os.clock() > warnAt then
+			warnAt = os.clock() + 5
+			warn("[STXv2] ClientAnim", err)
+		end
+	end)
 end
 
 return Anim

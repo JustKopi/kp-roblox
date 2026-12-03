@@ -53,6 +53,7 @@ local function catch(g, player: Player)
 	end
 	Core.Toast(player, g.Def.Name .. " caught you and took the ornament back!", "Bad")
 	Core.Effect("Caught", { Pos = root and root.Position })
+	g.Npc:SignalAttack("Pounce", 0.12) -- kliens: elkapó ugrás
 	g.State = "Return"
 	g.Target = nil
 end
@@ -87,6 +88,7 @@ local function tick(dt)
 				g.Npc:Face(g.Nest.Position)
 			end
 		end
+		g.Npc:SetAnimState(g.State) -- csak változáskor ír attribútumot
 		local txt = g.State == "Chase" and "!! CHASING !!" or ""
 		if g.Status.Text ~= txt then
 			g.Status.Text = txt
@@ -115,6 +117,8 @@ local function onPicked(player: Player, E, nest)
 			g.Egg = E
 			g.ChaseStart = os.clock()
 			g.PursueAt = os.clock() + g.Def.PursuitDelaySeconds
+			g.Npc:SignalAttack("Alert", math.min(g.Def.PursuitDelaySeconds or 1, 1.2)) -- kliens: felágaskodás / üvöltés
+			g.Npc:SetAnimState("Chase")
 			Core.Toast(player, g.Def.Name .. " spotted your ornament! RUN!", "Bad")
 			Core.NotifyRemote:FireClient(player, "Chase", { Name = g.Def.Name })
 		end

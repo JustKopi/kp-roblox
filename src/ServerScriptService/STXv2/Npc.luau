@@ -68,6 +68,27 @@ function Npc:Face(point: Vector3)
 	end
 end
 
+-- Animációs jelzések a kliensnek (ClientAnim) – csak attribútumok, a szerverlogikát nem érintik.
+-- kind: "Slam" | "Lunge" | "Pounce" | "Roar" | "Summon" | "Alert"; windup: felhúzás (telegraph) hossza mp-ben.
+-- Az időbélyeg szerveridő (GetServerTimeNow), mert az os.clock() gépenként más.
+function Npc:SignalAttack(kind: string, windup: number?)
+	local m = self.Model
+	if not m or not m.Parent then
+		return
+	end
+	m:SetAttribute("AttackKind", kind)
+	m:SetAttribute("AttackWind", windup or 0)
+	m:SetAttribute("Attack", workspace:GetServerTimeNow())
+end
+
+-- állapot (pl. őr: "Idle" / "Chase" / "Return") – a kliens a testtartáshoz használja
+function Npc:SetAnimState(state: string?)
+	local m = self.Model
+	if m and m:GetAttribute("State") ~= state then
+		m:SetAttribute("State", state)
+	end
+end
+
 function Npc:Teleport(cf: CFrame)
 	self.Model:PivotTo(cf)
 	self.AP.Position = cf.Position

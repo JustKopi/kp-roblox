@@ -152,6 +152,7 @@ end
 
 local function slam(e, atk)
 	local c = e.Npc:Position()
+	e.Npc:SignalAttack("Slam", atk.TelegraphSeconds) -- kliens-animáció (attribútum)
 	telegraphDisc(c, atk.Radius, atk.TelegraphSeconds)
 	task.wait(atk.TelegraphSeconds)
 	if e.Dead then
@@ -175,6 +176,7 @@ local function lineAttack(e, atk, target: Player?)
 	end
 	dir = dir.Unit
 	e.Npc:Face(c + dir)
+	e.Npc:SignalAttack("Lunge", atk.TelegraphSeconds) -- kliens-animáció (attribútum)
 	telegraphLine(c, dir, atk.Length, atk.Width, atk.TelegraphSeconds)
 	task.wait(atk.TelegraphSeconds)
 	if e.Dead then
@@ -205,6 +207,7 @@ local function volley(e, atk)
 	local c = e.Npc:Position() + Vector3.new(0, e.Height * 0.6, 0)
 	local targets = playersNear(e.Npc:Position(), 130, inArena)
 	Core.Effect("Roar", { Pos = c })
+	e.Npc:SignalAttack("Roar", atk.TelegraphSeconds) -- kliens-animáció (attribútum)
 	task.wait(atk.TelegraphSeconds)
 	for shot = 1, atk.Shots do
 		if e.Dead then
@@ -228,6 +231,7 @@ end
 -- Minions -----------------------------------------------------------------------------------------------
 local function summon(e, atk)
 	local c = e.Npc:Position()
+	e.Npc:SignalAttack("Summon", atk.TelegraphSeconds) -- kliens-animáció (attribútum)
 	telegraphDisc(c, atk.SpawnRadius, atk.TelegraphSeconds)
 	task.wait(atk.TelegraphSeconds)
 	local alive = 0
@@ -276,6 +280,7 @@ local function minionTick()
 					m.Npc:MoveTo(r.Position, m.Speed, 0)
 					if bd < 5 and t - (m.Touch[best] or 0) > BOSS.Minion.ContactCooldownSeconds then
 						m.Touch[best] = t
+						m.Npc:SignalAttack("Pounce", 0.1) -- kliens-animáció (attribútum)
 						hurt(best, BOSS.Minion.ContactDamage, pos, 3)
 					end
 				end
