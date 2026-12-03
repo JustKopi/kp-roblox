@@ -147,8 +147,10 @@ local function tick(dt: number)
 				local per = Config.PassiveSpeedPerTick(Speed.Rate(s), Data.Level(p.XP))
 				p.Speed = math.min(SP.Cap, p.Speed + n * per)
 			end
+			local changed = false
 			if player:GetAttribute("Training") ~= training then
 				player:SetAttribute("Training", training)
+				changed = true
 			end
 			local shown = math.floor(p.Speed)
 			if player:GetAttribute("Speed") ~= shown then
@@ -157,9 +159,14 @@ local function tick(dt: number)
 				if ls and ls:FindFirstChild("Speed") then
 					ls.Speed.Value = shown
 				end
+				changed = true
 			end
 			Speed.ApplyWalk(player, s)
-			s.dirty = true
+			-- optimalizálás: csak akkor küldünk új állapotot, ha a látható érték változott
+			-- (korábban minden 0.25 mp-es tick teljes snapshotot kényszerített ki minden játékosnak)
+			if changed or (training and (p.BoostSeconds or 0) > 0) then
+				s.dirty = true
+			end
 		end
 	end
 	RunLoop.SetRunners(loopRunners)
