@@ -14,6 +14,12 @@ Roblox place: `Steal the XMAS.rbxl` (models, meshes, lighting) + scripts in `src
 
 File naming: `*.server.luau` = Script, `*.client.luau` = LocalScript, `*.luau` = ModuleScript.
 
+`GameConfig` is a folder module: `GameConfig/init.luau` holds the small sections and the helper
+functions, while the big sections are child modules (`Map`, `Eggs`, `Guardians`, `Launchers`, `Boss`,
+`MiniBosses`, `Levels`, `UI`, `Models`). `GameConfig/Pets/` has one file per pet (`P01.luau` …),
+listed in order in `Pets/init.luau`. Code still uses `require(GameConfig)` and gets the same table.
+To add a pet: add `Pets/<Id>.luau` and a `require(script["<Id>"])` line in `Pets/init.luau`.
+
 ## Working with Rojo
 
 1. Open `Steal the XMAS.rbxl` in Roblox Studio and install the Rojo Studio plugin.

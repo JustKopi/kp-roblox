@@ -1,0 +1,1247 @@
+--!nonstrict
+-- Tuning data. Big sections live in child ModuleScripts (script.Pets, script.Eggs, ...); helpers below.
+local Config = {
+    ["Version"] = 2,
+    ["GameName"] = "Steal The XMas",
+    ["WorldName"] = "Jinglewild Run",
+    ["ResearchDate"] = "2026-12-02",
+    ["Starting"] = {
+        ["Cash"] = 50,
+        ["Uncollected"] = 0,
+        ["XP"] = 0,
+        ["Speed"] = 0,
+        ["Rebirths"] = 0,
+        ["TreadmillTier"] = 1,
+        ["Slots"] = 3,
+        ["Hatchers"] = 1,
+        ["HouseTier"] = 1,
+        ["LauncherTier"] = 1,
+        ["TutorialStep"] = 1,
+        ["BoostSeconds"] = 0,
+    },
+    ["Palette"] = {
+        ["Snow"] = { 238, 247, 255 },
+        ["Ice"] = { 100, 207, 239 },
+        ["Night"] = { 15, 29, 47 },
+        ["Panel"] = { 24, 43, 62 },
+        ["Pine"] = { 36, 127, 95 },
+        ["Red"] = { 211, 64, 82 },
+        ["Gold"] = { 255, 202, 91 },
+        ["Cream"] = { 255, 235, 201 },
+        ["Cocoa"] = { 133, 80, 54 },
+        ["Mint"] = { 133, 235, 191 },
+        ["Lilac"] = { 180, 155, 242 },
+        ["Ink"] = { 23, 31, 45 },
+    },
+    ["Server"] = {
+        ["MaxPlayers"] = 8,
+        ["IncomeTickSeconds"] = 1,
+        ["AITickSeconds"] = 0.1,
+        ["StateTickSeconds"] = 0.25,
+        ["RemoteBurst"] = 12,
+        ["RemoteRefillPerSecond"] = 6,
+        ["MaxStringLength"] = 64,
+        ["MaxPayloadFields"] = 6,
+        ["InteractionDistance"] = 8,
+        ["ChannelCheckSeconds"] = 0.1,
+        ["MovementSampleSeconds"] = 0.1,
+        ["MovementWindowSeconds"] = 2,
+        ["MovementToleranceStuds"] = 6,
+        ["MaxCash"] = 1000000000000,
+        ["MaxXP"] = 10000000,
+        ["MaxUncollected"] = 1000000000000,
+        ["MaxRewardQueue"] = 32,
+        ["MaxActiveTutorialGuardians"] = 8,
+    },
+    ["Speed"] = {
+        ["Start"] = 0,
+        ["Cap"] = 20000,
+        ["BaseWalkSpeed"] = 22,
+        ["SqrtFactor"] = 1.3,
+        ["MaxWalkBonus"] = 130,
+        ["CarryMultiplier"] = 0.85,
+        ["TrainingTickSeconds"] = 1,
+        ["RunTrainingPerSecond"] = 0.2,
+        ["MinRunDisplacementPerSecond"] = 8,
+        ["MaxRunTrainingPerSessionSecond"] = 0.2,
+        ["ArenaWalkSpeed"] = 32,
+        ["JumpHeight"] = 5,
+        ["PaidMultiplierCap"] = 2,
+        ["TrainingXPEverySeconds"] = 15,
+        ["TrainingXP"] = 3,
+        ["GateEjectZOffset"] = -8,
+        ["GateCheckSeconds"] = 0.1,
+        ["PrecisionMaxWalkSpeed"] = 32,
+        ["TrainingTickMaxElapsedSeconds"] = 2,
+    },
+    ["Treadmills"] = {
+        {
+            ["Id"] = "T1",
+            ["Name"] = "Wool Runner",
+            ["Price"] = 0,
+            ["SpeedPerSecond"] = 1,
+            ["RequiredLevel"] = 1,
+            ["Model"] = "Treadmill1",
+            ["PreservedOnRebirth"] = true,
+        },
+        {
+            ["Id"] = "T2",
+            ["Name"] = "Ribbon Runner",
+            ["Price"] = 300,
+            ["SpeedPerSecond"] = 3,
+            ["RequiredLevel"] = 3,
+            ["Model"] = "Treadmill2",
+            ["PreservedOnRebirth"] = true,
+        },
+        {
+            ["Id"] = "T3",
+            ["Name"] = "Peppermint Drive",
+            ["Price"] = 2500,
+            ["SpeedPerSecond"] = 8,
+            ["RequiredLevel"] = 8,
+            ["Model"] = "Treadmill3",
+            ["PreservedOnRebirth"] = true,
+        },
+        {
+            ["Id"] = "T4",
+            ["Name"] = "Glacier Belt",
+            ["Price"] = 18000,
+            ["SpeedPerSecond"] = 20,
+            ["RequiredLevel"] = 15,
+            ["Model"] = "Treadmill4",
+            ["PreservedOnRebirth"] = true,
+        },
+        {
+            ["Id"] = "T5",
+            ["Name"] = "Aurora Motor",
+            ["Price"] = 120000,
+            ["SpeedPerSecond"] = 45,
+            ["RequiredLevel"] = 25,
+            ["Model"] = "Treadmill5",
+            ["PreservedOnRebirth"] = true,
+        },
+        {
+            ["Id"] = "T6",
+            ["Name"] = "Northstar Engine",
+            ["Price"] = 750000,
+            ["SpeedPerSecond"] = 90,
+            ["RequiredLevel"] = 35,
+            ["Model"] = "Treadmill6",
+            ["PreservedOnRebirth"] = true,
+        },
+    },
+    ["Map"] = require(script.Map),
+    ["Biomes"] = {
+        {
+            ["Id"] = "B1",
+            ["Name"] = "Tinsel Meadow",
+            ["Index"] = 1,
+            ["ZMin"] = 200,
+            ["ZMax"] = 800,
+            ["Position"] = { 0, -1, 500.0 },
+            ["Size"] = { 480, 2, 600 },
+            ["RequiredSpeed"] = 0,
+            ["GatePosition"] = { 0, 10, 200 },
+            ["GateSize"] = { 480, 20, 2 },
+            ["Nests"] = {
+                { -128, 0, 410.0 },
+                { 128, 0, 410.0 },
+                { -176, 0, 620.0 },
+                { 176, 0, 620.0 },
+            },
+            ["NestRespawnSeconds"] = 12,
+            ["Guardian"] = "G1",
+            ["AmbientRGB"] = { 36, 127, 95 },
+            ["GroundMaterial"] = "Snow",
+            ["RecoveryNestsPerPlayer"] = 1,
+        },
+        {
+            ["Id"] = "B2",
+            ["Name"] = "Peppermint Pass",
+            ["Index"] = 2,
+            ["ZMin"] = 800,
+            ["ZMax"] = 1600,
+            ["Position"] = { 0, -1, 1200.0 },
+            ["Size"] = { 480, 2, 800 },
+            ["RequiredSpeed"] = 400,
+            ["GatePosition"] = { 0, 10, 800 },
+            ["GateSize"] = { 480, 20, 2 },
+            ["Nests"] = {
+                { -128, 0, 1080.0 },
+                { 128, 0, 1080.0 },
+                { -176, 0, 1360.0 },
+                { 176, 0, 1360.0 },
+            },
+            ["NestRespawnSeconds"] = 18,
+            ["Guardian"] = "G2",
+            ["AmbientRGB"] = { 211, 64, 82 },
+            ["GroundMaterial"] = "Snow",
+            ["RecoveryNestsPerPlayer"] = 1,
+        },
+        {
+            ["Id"] = "B3",
+            ["Name"] = "Glacier Lanterns",
+            ["Index"] = 3,
+            ["ZMin"] = 1600,
+            ["ZMax"] = 2600,
+            ["Position"] = { 0, -1, 2100.0 },
+            ["Size"] = { 480, 2, 1000 },
+            ["RequiredSpeed"] = 2000,
+            ["GatePosition"] = { 0, 10, 1600 },
+            ["GateSize"] = { 480, 20, 2 },
+            ["Nests"] = {
+                { -128, 0, 1950.0 },
+                { 128, 0, 1950.0 },
+                { -176, 0, 2300.0 },
+                { 176, 0, 2300.0 },
+            },
+            ["NestRespawnSeconds"] = 25,
+            ["Guardian"] = "G3",
+            ["AmbientRGB"] = { 100, 207, 239 },
+            ["GroundMaterial"] = "Ice",
+            ["RecoveryNestsPerPlayer"] = 1,
+        },
+        {
+            ["Id"] = "B4",
+            ["Name"] = "Gingerclock Ridge",
+            ["Index"] = 4,
+            ["ZMin"] = 2600,
+            ["ZMax"] = 3800,
+            ["Position"] = { 0, -1, 3200.0 },
+            ["Size"] = { 480, 2, 1200 },
+            ["RequiredSpeed"] = 6000,
+            ["GatePosition"] = { 0, 10, 2600 },
+            ["GateSize"] = { 480, 20, 2 },
+            ["Nests"] = {
+                { -128, 0, 3020.0 },
+                { 128, 0, 3020.0 },
+                { -176, 0, 3440.0 },
+                { 176, 0, 3440.0 },
+            },
+            ["NestRespawnSeconds"] = 35,
+            ["Guardian"] = "G4",
+            ["AmbientRGB"] = { 133, 80, 54 },
+            ["GroundMaterial"] = "Snow",
+            ["RecoveryNestsPerPlayer"] = 1,
+        },
+        {
+            ["Id"] = "B5",
+            ["Name"] = "Aurora Crown",
+            ["Index"] = 5,
+            ["ZMin"] = 3800,
+            ["ZMax"] = 5200,
+            ["Position"] = { 0, -1, 4500.0 },
+            ["Size"] = { 480, 2, 1400 },
+            ["RequiredSpeed"] = 14000,
+            ["GatePosition"] = { 0, 10, 3800 },
+            ["GateSize"] = { 480, 20, 2 },
+            ["Nests"] = {
+                { -128, 0, 4290.0 },
+                { 128, 0, 4290.0 },
+                { -176, 0, 4780.0 },
+                { 176, 0, 4780.0 },
+            },
+            ["NestRespawnSeconds"] = 45,
+            ["Guardian"] = "G5",
+            ["AmbientRGB"] = { 180, 155, 242 },
+            ["GroundMaterial"] = "Snow",
+            ["RecoveryNestsPerPlayer"] = 1,
+        },
+    },
+    ["Pets"] = require(script.Pets),
+    ["Rarities"] = {
+        {
+            ["Id"] = "Common",
+            ["RGB"] = { 238, 247, 255 },
+        },
+        {
+            ["Id"] = "Uncommon",
+            ["RGB"] = { 133, 235, 191 },
+        },
+        {
+            ["Id"] = "Rare",
+            ["RGB"] = { 100, 207, 239 },
+        },
+        {
+            ["Id"] = "Epic",
+            ["RGB"] = { 180, 155, 242 },
+        },
+        {
+            ["Id"] = "Legendary",
+            ["RGB"] = { 255, 202, 91 },
+        },
+        {
+            ["Id"] = "Mythic",
+            ["RGB"] = { 255, 133, 156 },
+        },
+        {
+            ["Id"] = "Secret",
+            ["RGB"] = { 225, 230, 255 },
+        },
+    },
+    ["Eggs"] = require(script.Eggs),
+    ["EggRules"] = {
+        ["PoolWeightPerBiome"] = 1000,
+        ["PickupChannelSeconds"] = 0.65,
+        ["OneCarriedEgg"] = true,
+        ["CarryOffset"] = { 0, 2, -3.8 },
+        ["DropLifetimeSeconds"] = 30,
+        ["DropFormerOwnerPrioritySeconds"] = 1,
+        ["DropGraceSeconds"] = 1,
+        ["AutoDepositDistance"] = 7,
+        ["SpawnRevealPet"] = true,
+        ["ReserveSlotOnPickup"] = true,
+        ["NestCapacity"] = 1,
+        ["NestClaimCooldownSeconds"] = 1,
+        ["UnclaimedNestRerollSeconds"] = 90,
+        ["DisplayChanceDecimals"] = 4,
+        ["RewardQueueHatches"] = false,
+        ["HatchRequiresOnlineOwner"] = true,
+        ["EggCollision"] = false,
+        ["HomePickupOnlyWhenUnlocked"] = true,
+        ["PlacedHatchRate"] = 1,
+        ["BaseEggStealHoldSeconds"] = 2.5,
+        ["PlacedEggProtectedSeconds"] = 10,
+        ["RequireBiomeEligibilityOnAnyPickup"] = true,
+        ["BossRewardEligibilityExempt"] = true,
+        ["MaxGuardianChasesPerNest"] = 1,
+        ["HatchSpawnOffset"] = { 0, 1.2, 0 },
+    },
+    ["Mutations"] = {
+        {
+            ["Id"] = "Plain",
+            ["Name"] = "Plain",
+            ["Weight"] = 900,
+            ["IncomeMultiplier"] = 1,
+            ["RGB"] = { 238, 247, 255 },
+            ["Material"] = "SmoothPlastic",
+        },
+        {
+            ["Id"] = "Frosted",
+            ["Name"] = "Frosted",
+            ["Weight"] = 70,
+            ["IncomeMultiplier"] = 1.5,
+            ["RGB"] = { 100, 207, 239 },
+            ["Material"] = "Ice",
+        },
+        {
+            ["Id"] = "Gilded",
+            ["Name"] = "Gilded",
+            ["Weight"] = 25,
+            ["IncomeMultiplier"] = 2.5,
+            ["RGB"] = { 255, 202, 91 },
+            ["Material"] = "Metal",
+        },
+        {
+            ["Id"] = "Aurora",
+            ["Name"] = "Aurora",
+            ["Weight"] = 5,
+            ["IncomeMultiplier"] = 4,
+            ["RGB"] = { 180, 155, 242 },
+            ["Material"] = "Neon",
+        },
+    },
+    ["Sizes"] = {
+        {
+            ["Id"] = "Tiny",
+            ["Weight"] = 180,
+            ["ModelScale"] = 0.7,
+            ["IncomeMultiplier"] = 0.8,
+            ["CarryMultiplier"] = 1,
+        },
+        {
+            ["Id"] = "Regular",
+            ["Weight"] = 740,
+            ["ModelScale"] = 1,
+            ["IncomeMultiplier"] = 1,
+            ["CarryMultiplier"] = 1,
+        },
+        {
+            ["Id"] = "Large",
+            ["Weight"] = 75,
+            ["ModelScale"] = 1.25,
+            ["IncomeMultiplier"] = 1.4,
+            ["CarryMultiplier"] = 0.98,
+        },
+        {
+            ["Id"] = "Giant",
+            ["Weight"] = 5,
+            ["ModelScale"] = 1.6,
+            ["IncomeMultiplier"] = 2,
+            ["CarryMultiplier"] = 0.95,
+        },
+    },
+    ["Guardians"] = require(script.Guardians),
+    ["GuardianAI"] = {
+        ["States"] = { "Idle", "Warn", "Chase", "Return" },
+        ["TickSeconds"] = 0.1,
+        ["Target"] = "EggGUIDCarrier",
+        ["AbandonAtZ"] = 200,
+        ["ChaseOnPickupEvenOutsideAggro"] = true,
+        ["AggroWithoutEgg"] = false,
+        ["CaughtRagdollSeconds"] = 1.2,
+        ["CaughtInvulnerabilitySeconds"] = 4,
+        ["CaughtSpeedLoss"] = 0,
+        ["CaughtCashLoss"] = 0,
+        ["KnockbackStuds"] = 8,
+        ["RetargetOnTheft"] = true,
+        ["CatchVerticalTolerance"] = 6,
+        ["MinProgressStuds"] = 2,
+        ["StuckSeconds"] = 2,
+        ["StuckAction"] = "ReturnHomeNoTeleportCatch",
+    },
+    ["PvP"] = {
+        ["BonkRange"] = 7,
+        ["BonkArcDegrees"] = 90,
+        ["BonkCooldownSeconds"] = 4,
+        ["WindupSeconds"] = 0.3,
+        ["StunSeconds"] = 0.8,
+        ["VictimImmunitySeconds"] = 4,
+        ["LosRequired"] = true,
+        ["Damage"] = 0,
+        ["CarrierSpeedFactor"] = 0.85,
+        ["PlayerCollision"] = false,
+        ["NoPvPZones"] = { "Training", "BossArena" },
+        ["TutorialProtectionSeconds"] = 300,
+        ["TutorialProtectionEndsAfterFirstDelivery"] = true,
+        ["ProtectedPlayersCanAttack"] = false,
+        ["SpawnImmunitySeconds"] = 8,
+        ["PetStealingEnabled"] = false,
+        ["RaidTarget"] = "UnhatchedPlacedEggs",
+        ["RaidHoldSeconds"] = 2.5,
+        ["RaidCancellationDistance"] = 8,
+        ["RaidIncomingLockCancels"] = true,
+        ["AttackingRequiresEmptyHands"] = true,
+        ["QuitCarriedWildEgg"] = "ReturnToNest",
+        ["QuitRaidedEgg"] = "ReturnToSourceSlot",
+        ["HomeZoneSafeWhenUnlocked"] = false,
+        ["RivalSamePairCooldownSeconds"] = 1200,
+        ["RaidCancelDisplacementStuds"] = 2,
+        ["LoanEggThirdPartyTheftEnabled"] = false,
+        ["LoanEggDropAction"] = "ReturnToOriginalOwner",
+        ["BaseRaidTransferProtocol"] = "PreparedIncomingCommittedOutgoingAppliedIncoming",
+        ["QuitBeforeTransferCommit"] = "ReturnToOriginalOwner",
+        ["QuitAfterTransferCommit"] = "RecipientRecoveryFromJournal",
+    },
+    ["Base"] = {
+        ["StartingSlots"] = 3,
+        ["MaxSlots"] = 12,
+        ["StartingHatchers"] = 1,
+        ["MaxHatchers"] = 3,
+        ["ProtectedSlots"] = { 1 },
+        ["LockDurationSeconds"] = 45,
+        ["LockCooldownAfterEndSeconds"] = 60,
+        ["LockActivationHoldSeconds"] = 0.5,
+        ["LockActivationRequiresInside"] = true,
+        ["LockHasRobuxUpgrade"] = false,
+        ["SlotUpgrades"] = {
+            {
+                ["Slot"] = 4,
+                ["Price"] = 200,
+            },
+            {
+                ["Slot"] = 5,
+                ["Price"] = 600,
+            },
+            {
+                ["Slot"] = 6,
+                ["Price"] = 1800,
+            },
+            {
+                ["Slot"] = 7,
+                ["Price"] = 6000,
+            },
+            {
+                ["Slot"] = 8,
+                ["Price"] = 18000,
+            },
+            {
+                ["Slot"] = 9,
+                ["Price"] = 60000,
+            },
+            {
+                ["Slot"] = 10,
+                ["Price"] = 180000,
+            },
+            {
+                ["Slot"] = 11,
+                ["Price"] = 600000,
+            },
+            {
+                ["Slot"] = 12,
+                ["Price"] = 1800000,
+            },
+        },
+        ["HatcherUpgrades"] = {
+            {
+                ["Hatchers"] = 2,
+                ["Price"] = 5000,
+            },
+            {
+                ["Hatchers"] = 3,
+                ["Price"] = 100000,
+            },
+        },
+        ["HouseUpgrades"] = {
+            {
+                ["Tier"] = 1,
+                ["Name"] = "Snow Pen",
+                ["Price"] = 0,
+                ["IncomeMultiplier"] = 1,
+            },
+            {
+                ["Tier"] = 2,
+                ["Name"] = "Holly Lodge",
+                ["Price"] = 25000,
+                ["IncomeMultiplier"] = 1.1,
+            },
+            {
+                ["Tier"] = 3,
+                ["Name"] = "Aurora Lodge",
+                ["Price"] = 500000,
+                ["IncomeMultiplier"] = 1.25,
+            },
+        },
+        ["SlotPositions"] = {
+            { -33, 0, -9 },
+            { -11, 0, -9 },
+            { 11, 0, -9 },
+            { 33, 0, -9 },
+            { -33, 0, 9 },
+            { -11, 0, 9 },
+            { 11, 0, 9 },
+            { 33, 0, 9 },
+            { -33, 0, 27 },
+            { -11, 0, 27 },
+            { 11, 0, 27 },
+            { 33, 0, 27 },
+        },
+        ["DeliveryOffset"] = { 0, 0, -28 },
+        ["LockButtonOffset"] = { -20, 0, -28 },
+        ["CollectPadOffset"] = { 20, 0, -28 },
+        ["TreadmillOffset"] = { 0, 0, -65 },
+        ["SlotSize"] = { 8, 1, 8 },
+        ["QueueLimit"] = 32,
+        ["SellIncomeSeconds"] = 30,
+        ["SellConfirmSeconds"] = 2,
+        ["EarnOnlyPlacedPets"] = true,
+        ["OfflineIncomeEnabled"] = true,
+        ["OfflineIncomeRate"] = 0.3,
+        ["OfflineIncomeMaxHours"] = 8,
+        ["HatchSelection"] = "OldestDepositFirst",
+        ["PetDisplayScale"] = 0.8,
+        ["LockVolumeHeight"] = 40,
+    },
+    ["Launchers"] = require(script.Launchers),
+    ["Combat"] = {
+        ["PlayerHP"] = 100,
+        ["BossOnlyLaunchers"] = true,
+        ["ProjectileRadius"] = 0.6,
+        ["SimStepSeconds"] = 0.03333333333333333,
+        ["MaxProjectilesPerPlayer"] = 8,
+        ["HitRegistration"] = "ServerSweptSphere",
+        ["AimOriginTolerance"] = 5,
+        ["ArenaEntrySeconds"] = 1,
+        ["ArenaReturnSeconds"] = 2,
+        ["DefeatRespawnSeconds"] = 3,
+        ["RespawnInvulnerabilitySeconds"] = 4,
+        ["BossResetDamageOnRespawn"] = false,
+        ["BonkAllowedOnNPC"] = false,
+        ["FireRequiresArenaOrMiniBossZone"] = true,
+        ["MiniBossCombatRadius"] = 90,
+        ["PlayerRegenDelaySeconds"] = 8,
+        ["PlayerRegenPerSecond"] = 10,
+        ["MobileAimAssistRange"] = 120,
+        ["MobileAimAssistConeDegrees"] = 20,
+    },
+    ["Boss"] = require(script.Boss),
+    ["MiniBosses"] = require(script.MiniBosses),
+    ["EventScheduler"] = {
+        ["IntervalSeconds"] = 360,
+        ["FirstRollSeconds"] = 180,
+        ["AnnouncementSeconds"] = 15,
+        ["NoRepeatCount"] = 2,
+        ["MaxConcurrentRandomEvents"] = 1,
+        ["BossExclusionBeforeSeconds"] = 60,
+        ["BossExclusionAfterSeconds"] = 300,
+        ["DeferSeconds"] = 30,
+        ["Clock"] = "ServerMonotonic",
+        ["HourlyEventUsesUnix"] = true,
+        ["SuspendRandomDuringHourlyCash"] = true,
+        ["PreventEventsOverlappingBossWindow"] = true,
+        ["RerollIfNoEligiblePair"] = true,
+    },
+    ["Events"] = {
+        {
+            ["Id"] = "Rivalry",
+            ["Name"] = "Neighbor Rivalry",
+            ["Weight"] = 25,
+            ["DurationSeconds"] = 120,
+            ["MinPlayers"] = 2,
+            ["OptInSeconds"] = 10,
+            ["Pairing"] = "AdjacentOccupiedPlotRing",
+            ["ScoreWildDelivery"] = 1,
+            ["ScorePvPDelivery"] = 2,
+            ["UniqueGUIDScoreOnce"] = true,
+            ["RepeatSourceOwnerScoreOnce"] = true,
+            ["WinnerEgg"] = "E01",
+            ["WinnerPet"] = "P03",
+            ["WinnerCash"] = 300,
+            ["ParticipationCash"] = 75,
+            ["ParticipationMinScore"] = 1,
+            ["TieCash"] = 150,
+            ["WinnerXP"] = 40,
+            ["TitleText"] = "Neighbor Rivalry",
+            ["BodyText"] = "Deliver ornaments! Nest +1 | Steal +2",
+            ["EndText"] = "Rivalry complete!",
+            ["PairingCooldownSeconds"] = 1200,
+        },
+        {
+            ["Id"] = "Snowstorm",
+            ["Name"] = "Aurora Snowstorm",
+            ["Weight"] = 25,
+            ["DurationSeconds"] = 120,
+            ["MinPlayers"] = 1,
+            ["NewEggMutationWeights"] = { 650, 250, 90, 10 },
+            ["ExistingEggsChange"] = false,
+            ["CompletionMinDeliveries"] = 1,
+            ["CompletionCash"] = 150,
+            ["CompletionXP"] = 25,
+            ["TitleText"] = "Aurora Snowstorm",
+            ["BodyText"] = "New nests have more Frosted ornaments!",
+            ["EndText"] = "The sky is clear.",
+            ["CompletionRequiresSpawnedDuringEvent"] = true,
+        },
+        {
+            ["Id"] = "GoldRain",
+            ["Name"] = "Golden Bauble Rain",
+            ["Weight"] = 20,
+            ["DurationSeconds"] = 90,
+            ["MinPlayers"] = 1,
+            ["DropEverySeconds"] = 15,
+            ["DropsPerWave"] = 2,
+            ["DropTTLSeconds"] = 25,
+            ["MaxLiveDrops"] = 4,
+            ["ZMin"] = 240,
+            ["ZMax"] = 680,
+            ["XChoices"] = { -32, 32 },
+            ["Egg"] = "E01",
+            ["Mutation"] = "Gilded",
+            ["Pet"] = "P02",
+            ["Size"] = "Regular",
+            ["NoGuardian"] = true,
+            ["PvPEnabled"] = true,
+            ["TitleText"] = "Golden Bauble Rain",
+            ["BodyText"] = "Golden baubles land in Tinsel Meadow!",
+            ["EndText"] = "All baubles have landed.",
+            ["FallSeconds"] = 2,
+            ["WaveTimesSeconds"] = { 0, 15, 30, 45, 60, 75 },
+        },
+        {
+            ["Id"] = "Stampede",
+            ["Name"] = "Jinglehoof Dash",
+            ["Weight"] = 20,
+            ["DurationSeconds"] = 90,
+            ["MinPlayers"] = 1,
+            ["WaveEverySeconds"] = 15,
+            ["ReindeerPerWave"] = 3,
+            ["StartZ"] = 740,
+            ["EndZ"] = 220,
+            ["LaneX"] = { -24, 0, 24 },
+            ["Speed"] = 48,
+            ["TelegraphSeconds"] = 2,
+            ["HitRadius"] = 4,
+            ["HitStunSeconds"] = 0.6,
+            ["DropsEgg"] = false,
+            ["SurvivalCrossingFromZ"] = 700,
+            ["SurvivalCrossingToZ"] = 220,
+            ["RewardOncePerPlayer"] = true,
+            ["RewardCash"] = 250,
+            ["RewardXP"] = 30,
+            ["Model"] = "StampedeDeer",
+            ["TitleText"] = "Jinglehoof Dash",
+            ["BodyText"] = "Dodge the glowing lanes and finish a return run!",
+            ["EndText"] = "The herd has passed.",
+            ["WaveTimesSeconds"] = { 0, 15, 30, 45, 60, 75 },
+            ["LaneTelegraphSize"] = { 8, 0.15, 520 },
+        },
+        {
+            ["Id"] = "TrainParty",
+            ["Name"] = "Carol Training Party",
+            ["Weight"] = 10,
+            ["DurationSeconds"] = 120,
+            ["MinPlayers"] = 1,
+            ["TrainingMultiplier"] = 1.25,
+            ["MaxTrainingMultiplierWithPaid"] = 2.5,
+            ["ParticipationTrainingSeconds"] = 30,
+            ["RewardXP"] = 25,
+            ["TitleText"] = "Carol Training Party",
+            ["BodyText"] = "All treadmills train 25% faster!",
+            ["EndText"] = "Great training!",
+        },
+        {
+            ["Id"] = "DoubleCash",
+            ["Name"] = "Double Cash Hour",
+            ["Weight"] = 0,
+            ["DurationSeconds"] = 300,
+            ["MinPlayers"] = 1,
+            ["UnixPeriodSeconds"] = 3600,
+            ["UnixOffsetSeconds"] = 0,
+            ["IncomeMultiplier"] = 2,
+            ["MultiplierAtEarnTime"] = true,
+            ["TitleText"] = "Double Cash Hour",
+            ["BodyText"] = "2x pet income for 5 minutes!",
+            ["EndText"] = "Pet income is back to normal.",
+        },
+    },
+    ["Economy"] = {
+        ["StartingCash"] = 50,
+        ["CashName"] = "Cash",
+        ["IncomeRounding"] = "FloorAtCollectKeepFraction",
+        ["CashCap"] = 1000000000000,
+        ["NestEggPrice"] = 0,
+        ["DeliveryCash"] = 0,
+        ["DeliveryXPByBiome"] = { 20, 30, 45, 65, 90 },
+        ["HatchXPByRarity"] = {
+            ["Common"] = 15,
+            ["Uncommon"] = 20,
+            ["Rare"] = 30,
+            ["Epic"] = 45,
+            ["Legendary"] = 65,
+            ["Mythic"] = 90,
+            ["Secret"] = 150,
+        },
+        ["DeliveryXPPerGUIDOnce"] = true,
+        ["HatchXPPerGUIDOnce"] = true,
+        ["BonkXP"] = 0,
+        ["RaidXP"] = 0,
+        ["TutorialCashRewards"] = { 0, 0, 0, 100, 150 },
+        ["TutorialSpeedGift"] = 0,
+        ["TutorialForcedEgg"] = "E01",
+        ["TutorialForcedPet"] = "P01",
+        ["StarterPetUnstealable"] = true,
+        ["CollectRequiresOwner"] = true,
+        ["RewardCashAffectedByDoubleCash"] = false,
+        ["Sinks"] = { "Treadmills", "Slots", "Hatchers", "House", "Launchers", "Rebirth" },
+        ["IncomeFormula"] = "PetBase * Mutation * Size * House * (1 + 0.15 * Rebirths) * Event",
+        ["RewardQueueOverflow"] = "CashFallback",
+        ["RewardOverflowCash"] = 500,
+        ["RewardGrantIdempotent"] = true,
+        ["TutorialLastUpgrade"] = "Slot4",
+        ["RunTrainingXPEverySeconds"] = 15,
+        ["RunTrainingXP"] = 3,
+    },
+    ["Levels"] = require(script.Levels),
+    ["Rebirth"] = {
+        ["Max"] = 5,
+        ["RequiredLevel"] = 50,
+        ["Costs"] = { 250000, 750000, 2000000, 6000000, 18000000 },
+        ["IncomeAddPerRebirth"] = 0.15,
+        ["TrainingAddPerRebirth"] = 0.2,
+        ["ResetCashTo"] = 50,
+        ["ResetSpeedTo"] = 0,
+        ["ResetXPTo"] = 0,
+        ["Preserve"] = { "Pets", "PlacedEggs", "HatchProgress", "Slots", "Hatchers", "House", "Treadmills", "Launchers", "Titles", "Collection", "Receipts", "Tutorial", "Passes", "RewardQueue" },
+        ["RequireEmptyHands"] = true,
+        ["RequireNoOutgoingRaid"] = true,
+        ["RequireNoActiveBossCombat"] = true,
+        ["BonusSlotCapUnchanged"] = true,
+    },
+    ["Monetization"] = {
+        ["LivePurchasesEnabled"] = false,
+        ["RequireRealIdBeforeEnable"] = true,
+        ["UnknownProductReject"] = true,
+        ["PaidEggsEnabled"] = false,
+        ["CashProductsEnabled"] = false,
+        ["PaidProtectionEnabled"] = false,
+        ["TrainingMultiplierMode"] = "MaxOfPassAndActiveBoost",
+        ["PaidRandomRewardsEnabled"] = false,
+        ["Entries"] = {
+            {
+                ["Id"] = "HollyMotorPass",
+                ["Type"] = "GamePass",
+                ["Name"] = "Holly Motor",
+                ["SuggestedRobux"] = 149,
+                ["MarketplaceId"] = 0,
+                ["TrainingMultiplier"] = 1.5,
+                ["Model"] = "PaidTreadmill",
+                ["Tier"] = 1,
+                ["Color"] = { 255, 200, 60 },
+                ["Description"] = "Train 50% faster. Same speed cap and gates.",
+            },
+            {
+                ["Id"] = "RubyMotorPass",
+                ["Type"] = "GamePass",
+                ["Name"] = "Ruby Motor",
+                ["SuggestedRobux"] = 299,
+                ["MarketplaceId"] = 0,
+                ["TrainingMultiplier"] = 2,
+                ["Model"] = "PaidTreadmill",
+                ["Tier"] = 2,
+                ["Color"] = { 230, 50, 70 },
+                ["Description"] = "Train 2x faster. Same speed cap and gates.",
+            },
+            {
+                ["Id"] = "AuroraMotorPass",
+                ["Type"] = "GamePass",
+                ["Name"] = "Aurora Motor",
+                ["SuggestedRobux"] = 599,
+                ["MarketplaceId"] = 0,
+                ["TrainingMultiplier"] = 3,
+                ["Model"] = "PaidTreadmill",
+                ["Tier"] = 3,
+                ["Color"] = { 120, 90, 255 },
+                ["Description"] = "Train 3x faster. Same speed cap and gates.",
+            },
+            {
+                ["Id"] = "CarolBoost10",
+                ["Type"] = "DeveloperProduct",
+                ["Name"] = "Carol Boost - 10 minutes",
+                ["SuggestedRobux"] = 29,
+                ["MarketplaceId"] = 0,
+                ["TrainingMultiplier"] = 2,
+                ["DurationSeconds"] = 600,
+                ["MaxBankedSeconds"] = 3600,
+                ["Description"] = "2x training for 10 online training minutes. Does not stack with Holly Motor.",
+            },
+            {
+                ["Id"] = "GoldRunnerStyle",
+                ["Type"] = "GamePass",
+                ["Name"] = "Gilded Runner Style",
+                ["SuggestedRobux"] = 79,
+                ["MarketplaceId"] = 0,
+                ["Cosmetic"] = "GoldTrail",
+                ["Description"] = "Golden trail. No stat bonus.",
+            },
+            {
+                ["Id"] = "LanternLodgeStyle",
+                ["Type"] = "GamePass",
+                ["Name"] = "Lantern Lodge Style",
+                ["SuggestedRobux"] = 99,
+                ["MarketplaceId"] = 0,
+                ["Cosmetic"] = "LanternLodge",
+                ["Description"] = "Extra lanterns and gold fence colors. No stat bonus.",
+            },
+            {
+                ["Id"] = "CocoaTip",
+                ["Type"] = "DeveloperProduct",
+                ["Name"] = "Cocoa Cheer",
+                ["SuggestedRobux"] = 10,
+                ["MarketplaceId"] = 0,
+                ["Cosmetic"] = "ThankYouMessage",
+                ["Description"] = "A thank-you message. No gameplay bonus.",
+            },
+        },
+        ["BoostOverflowAsCredit"] = true,
+    },
+    ["Persistence"] = {
+        ["StoreName"] = "STX_Profile_v2_beta",
+        ["KeyPrefix"] = "u:",
+        ["SchemaVersion"] = 2,
+        ["AutosaveSeconds"] = 60,
+        ["SessionLeaseSeconds"] = 180,
+        ["RenewLeaseSeconds"] = 60,
+        ["LoadTimeoutSeconds"] = 20,
+        ["MaxSaveRetries"] = 5,
+        ["RetrySeconds"] = { 1, 2, 4, 8, 16 },
+        ["BudgetMinBeforeSave"] = 1,
+        ["BindToCloseBudgetSeconds"] = 25,
+        ["MigrateV1"] = false,
+        ["SaveOnLeave"] = true,
+        ["ProfileSessionLock"] = true,
+        ["SerializeVectorsAsArrays"] = true,
+        ["OfflineCash"] = false,
+        ["OfflineHatching"] = false,
+        ["SaveFractions"] = true,
+        ["ReceiptIdsMax"] = 4096,
+        ["ReceiptCapacityAction"] = "NotProcessedYetDisableNewProductPrompts",
+        ["RaidTransferMode"] = "EphemeralLoanThenDurableJournalCommit",
+        ["SaveEggOriginOwner"] = true,
+        ["ProfileFields"] = { "SchemaVersion", "Cash", "Uncollected", "XP", "ClaimedLevelRewards", "Speed", "Rebirths", "TreadmillTier", "Slots", "Hatchers", "HouseTier", "LauncherTier", "Pets", "Eggs", "RewardQueue", "Collection", "Titles", "TutorialStep", "ProcessedReceipts", "BoostSeconds", "SavedAt", "SessionLock", "TutorialClaims", "BoostOverflowSeconds", "UniqueXPClaims", "IncomingTransfers", "OutgoingTransfers", "AppliedTransferIds", "CancelledTransferIds" },
+        ["EggFields"] = { "GUID", "EggId", "PetId", "MutationId", "SizeId", "HatchRemaining", "Slot", "OriginalOwnerId", "OriginSlot", "TransferId", "DeliveryXPClaimed", "HatchXPClaimed" },
+        ["PetFields"] = { "GUID", "PetId", "MutationId", "SizeId", "Slot" },
+        ["FreezeAfterUnsavedSeconds"] = 120,
+        ["RetryJitterSeconds"] = 0.25,
+        ["TransferRecordCap"] = 4096,
+        ["TransferPollSeconds"] = 30,
+        ["TransferRecordPruning"] = false,
+        ["ReceiptFields"] = { "PurchaseId", "ProductId", "GrantedAt" },
+        ["TransferFields"] = { "TransferId", "DonorUserId", "RecipientUserId", "EggGUID", "PetPayload", "State", "PreparedAt" },
+        ["FreezeOnUncertainTransfer"] = true,
+        ["LeaseRequiredBeforeTransferCancellation"] = true,
+        ["CrossProfileWritesRequireNoForeignLease"] = true,
+    },
+    ["UI"] = require(script.UI),
+    ["Tutorial"] = {
+        ["Steps"] = {
+            {
+                ["Id"] = 1,
+                ["StringKey"] = "Tutorial1",
+                ["Action"] = "Train",
+                ["Target"] = 10,
+            },
+            {
+                ["Id"] = 2,
+                ["StringKey"] = "Tutorial2",
+                ["Action"] = "ReachNest",
+                ["Target"] = 1,
+            },
+            {
+                ["Id"] = 3,
+                ["StringKey"] = "Tutorial3",
+                ["Action"] = "Pickup",
+                ["Target"] = 1,
+            },
+            {
+                ["Id"] = 4,
+                ["StringKey"] = "Tutorial4",
+                ["Action"] = "Deposit",
+                ["Target"] = 1,
+            },
+            {
+                ["Id"] = 5,
+                ["StringKey"] = "Tutorial5",
+                ["Action"] = "HatchCollectBuySlot4",
+                ["Target"] = 1,
+            },
+        },
+        ["Nest"] = { -128, 0, 410 },
+        ["ForcedEgg"] = "E01",
+        ["ForcedPet"] = "P01",
+        ["ForcedMutation"] = "Plain",
+        ["ForcedSize"] = "Regular",
+        ["TargetFirstEggSeconds"] = 50,
+        ["TargetFirstHatchSeconds"] = 105,
+        ["ProtectedUntilStep"] = 5,
+        ["PrivatePrompt"] = true,
+        ["CashRewardStep4"] = 100,
+        ["CashRewardStep5"] = 150,
+        ["MaximumPrivateEggsPerServer"] = 8,
+        ["PrivateGuardianTargetRecords"] = true,
+    },
+    ["Remotes"] = {
+        {
+            ["Name"] = "TrainRequest",
+            ["Direction"] = "ClientToServer",
+            ["MaxPerSecond"] = 2,
+            ["Fields"] = { "RequestId", "PadId", "Start" },
+        },
+        {
+            ["Name"] = "TakeEggRequest",
+            ["Direction"] = "ClientToServer",
+            ["MaxPerSecond"] = 3,
+            ["Fields"] = { "RequestId", "EggGUID" },
+        },
+        {
+            ["Name"] = "DropRequest",
+            ["Direction"] = "ClientToServer",
+            ["MaxPerSecond"] = 2,
+            ["Fields"] = { "RequestId" },
+        },
+        {
+            ["Name"] = "RaidRequest",
+            ["Direction"] = "ClientToServer",
+            ["MaxPerSecond"] = 2,
+            ["Fields"] = { "RequestId", "PlotId", "EggGUID", "Start" },
+        },
+        {
+            ["Name"] = "BonkRequest",
+            ["Direction"] = "ClientToServer",
+            ["MaxPerSecond"] = 2,
+            ["Fields"] = { "RequestId", "TargetUserId" },
+        },
+        {
+            ["Name"] = "DepositRequest",
+            ["Direction"] = "ClientToServer",
+            ["MaxPerSecond"] = 2,
+            ["Fields"] = { "RequestId", "Slot" },
+        },
+        {
+            ["Name"] = "CollectRequest",
+            ["Direction"] = "ClientToServer",
+            ["MaxPerSecond"] = 2,
+            ["Fields"] = { "RequestId" },
+        },
+        {
+            ["Name"] = "UpgradeRequest",
+            ["Direction"] = "ClientToServer",
+            ["MaxPerSecond"] = 2,
+            ["Fields"] = { "RequestId", "Category", "Tier" },
+        },
+        {
+            ["Name"] = "SellRequest",
+            ["Direction"] = "ClientToServer",
+            ["MaxPerSecond"] = 1,
+            ["Fields"] = { "RequestId", "PetGUID" },
+        },
+        {
+            ["Name"] = "LockRequest",
+            ["Direction"] = "ClientToServer",
+            ["MaxPerSecond"] = 2,
+            ["Fields"] = { "RequestId" },
+        },
+        {
+            ["Name"] = "FireRequest",
+            ["Direction"] = "ClientToServer",
+            ["MaxPerSecond"] = 4,
+            ["Fields"] = { "RequestId", "AimDirection" },
+        },
+        {
+            ["Name"] = "ArenaRequest",
+            ["Direction"] = "ClientToServer",
+            ["MaxPerSecond"] = 1,
+            ["Fields"] = { "RequestId", "Enter" },
+        },
+        {
+            ["Name"] = "RebirthRequest",
+            ["Direction"] = "ClientToServer",
+            ["MaxPerSecond"] = 1,
+            ["Fields"] = { "RequestId" },
+        },
+        {
+            ["Name"] = "RivalReplyRequest",
+            ["Direction"] = "ClientToServer",
+            ["MaxPerSecond"] = 1,
+            ["Fields"] = { "RequestId", "Accept" },
+        },
+        {
+            ["Name"] = "InboxClaimRequest",
+            ["Direction"] = "ClientToServer",
+            ["MaxPerSecond"] = 1,
+            ["Fields"] = { "RequestId", "RewardId" },
+        },
+        {
+            ["Name"] = "StyleRequest",
+            ["Direction"] = "ClientToServer",
+            ["MaxPerSecond"] = 2,
+            ["Fields"] = { "RequestId", "StyleId" },
+        },
+        {
+            ["Name"] = "StateSnapshot",
+            ["Direction"] = "ServerToClient",
+            ["MaxPerSecond"] = 4,
+            ["Fields"] = { "Sequence", "ServerTime", "PublicState", "PrivateState" },
+        },
+        {
+            ["Name"] = "ActionResult",
+            ["Direction"] = "ServerToClient",
+            ["MaxPerSecond"] = 12,
+            ["Fields"] = { "RequestId", "Ok", "StringKey", "Args" },
+        },
+        {
+            ["Name"] = "EffectCue",
+            ["Direction"] = "ServerToClient",
+            ["MaxPerSecond"] = 20,
+            ["Fields"] = { "EffectId", "WorldPosition", "ServerTime" },
+        },
+    },
+    ["Architecture"] = {
+        ["Root"] = "STXv2",
+        ["Shared"] = { "GameConfig_v2", "RecipeBuilder", "Format" },
+        ["Server"] = { "Bootstrap", "ProfileService", "MapService", "SpeedService", "EggService", "BaseService", "GuardianService", "PvPService", "CombatService", "BossService", "EventService", "EconomyService", "PurchaseService", "RemoteRouter" },
+        ["Client"] = { "HUDController", "InputController", "EffectsController", "TutorialController" },
+        ["PrivateFields"] = { "Cash", "Uncollected", "Receipts", "RewardQueue" },
+        ["RequestCacheSeconds"] = 60,
+        ["RequestCacheCount"] = 64,
+        ["ServerNPCOwnership"] = true,
+        ["ServerEggOwnership"] = true,
+    },
+    ["Models"] = require(script.Models),
+    ["VFX"] = {
+        ["NoExternalTextures"] = true,
+        ["ParticlesTexture"] = "",
+        ["ParticlesDefaultEnabled"] = false,
+        ["LanternPointLight"] = {
+            ["Color"] = { 255, 202, 91 },
+            ["Brightness"] = 1.5,
+            ["Range"] = 16,
+            ["Shadows"] = false,
+        },
+        ["NeonPulseSeconds"] = 0.8,
+        ["PickupHighlightSeconds"] = 0.5,
+        ["PickupHighlightRGB"] = { 255, 202, 91 },
+        ["HatchBurst"] = {
+            ["Primitive"] = "Ball",
+            ["Count"] = 8,
+            ["Size"] = { 0.25, 0.25, 0.25 },
+            ["RGB"] = { 255, 202, 91 },
+            ["Material"] = "Neon",
+            ["Radius"] = 4,
+            ["LifetimeSeconds"] = 0.6,
+            ["SeedAnglesDegrees"] = { 0, 45, 90, 135, 180, 225, 270, 315 },
+        },
+        ["GoldTrail"] = {
+            ["Type"] = "Beam",
+            ["Width"] = 0.3,
+            ["Color"] = { 255, 202, 91 },
+            ["Texture"] = "",
+            ["LifetimeSeconds"] = 0.3,
+            ["AttachmentOffsets"] = {
+                { 0, 0.2, 0 },
+                { 0, 0.2, 2 },
+            },
+        },
+        ["Lighting"] = {
+            ["ClockTime"] = 17.5,
+            ["Brightness"] = 2,
+            ["Ambient"] = { 110, 130, 155 },
+            ["OutdoorAmbient"] = { 110, 130, 155 },
+            ["FogStart"] = 5500,
+            ["FogEnd"] = 7000,
+        },
+        ["CameraShakeMaxStuds"] = 0.15,
+        ["CameraShakeSeconds"] = 0.2,
+        ["FOVBase"] = 70,
+        ["FOVRun"] = 76,
+        ["FOVTweenSeconds"] = 0.3,
+        ["GUIBillboardSize"] = { 200, 64 },
+        ["GUIBillboardMaxDistance"] = 100,
+        ["SurfaceTextSize"] = 28,
+        ["FloatingIncomeIntervalSeconds"] = 3,
+        ["AudioEnabled"] = false,
+        ["MaxLocalBurstParts"] = 32,
+        ["MaxLocalPointLights"] = 12,
+        ["MaxHighlights"] = 8,
+        ["IncomeToastString"] = "IncomeToast",
+    },
+    ["Scope"] = {
+        ["Beta"] = { "8 players", "5 biomes", "26 ornaments", "30 pets", "5 guardians", "6 treadmill tiers", "2 paid training options", "4 launchers", "Krampus", "4 mini-bosses", "6 events", "12 slots", "3 hatchers", "50 levels", "5 rebirths", "Server-authoritative stealing", "Single-profile saves", "Primitive art" },
+        ["Later"] = { "Trading", "Global leaderboard", "Cross-server events", "Offline income", "More biomes", "Quest chapters" },
+        ["BetaPurchases"] = "Studio mock by default; live only after real marketplace IDs and receipt QA",
+    },
+}
+-- Pure helpers: arrays are 1-based; all time values are seconds.
+-- No Roblox globals or external require; directly usable by server and preview tools.
+function Config.WalkSpeed(speed, carrying, sizeId, precision)
+    local s = math.max(0, math.min(Config.Speed.Cap, speed))
+    local result = Config.Speed.BaseWalkSpeed + math.min(Config.Speed.MaxWalkBonus, Config.Speed.SqrtFactor * math.sqrt(s))
+    if precision then
+        result = math.min(result, 32)
+    end
+    if carrying then
+        result = result * Config.Speed.CarryMultiplier
+        for _, size in ipairs(Config.Sizes) do
+            if size.Id == sizeId then
+                result = result * size.CarryMultiplier
+            end
+        end
+    end
+    return result
+end
+
+-- Saját fejlődéssel növő passzív jövedelem-szorzó (szint + Speed): L1/0 Speed = x1, L50/20k Speed ≈ x3
+function Config.ProgressIncomeMult(level, speed)
+    local lv = math.max(1, math.min(50, math.floor(level or 1)))
+    local sp = math.max(0, math.min(Config.Speed.Cap, speed or 0))
+    return (1 + 0.03 * (lv - 1)) * (1 + 0.1 * math.log10(1 + sp / 100))
+end
+
+-- Online passzív Speed 5 mp-enként: a saját edzési rátával és szinttel nő (min. 1)
+function Config.PassiveSpeedPerTick(trainRate, level)
+    return math.max(1, math.floor((trainRate or 1) * 0.5 + (level or 1) * 0.2))
+end
+
+function Config.CanEnterBiome(speed, biomeId)
+    for _, biome in ipairs(Config.Biomes) do
+        if biome.Id == biomeId then
+            return speed >= biome.RequiredSpeed
+        end
+    end
+    return false
+end
+
+function Config.TrainingRate(tier, rebirths, passMultiplier, boostActive, partyActive)
+    local treadmill = Config.Treadmills[math.max(1, math.min(#Config.Treadmills, math.floor(tier)))]
+    local paid = math.min(3, math.max(1, passMultiplier, boostActive and 2 or 1))
+    local prestige = 1 + .2 * math.max(0, math.min(5, math.floor(rebirths)))
+    return treadmill.SpeedPerSecond * prestige * paid * (partyActive and 1.25 or 1)
+end
+
+function Config.LevelForXP(xp)
+    local level = 1
+    for _, row in ipairs(Config.Levels) do
+        if xp >= row.TotalXP then
+            level = row.Level
+        else
+            break
+        end
+    end
+    return level
+end
+
+function Config.XPToNextLevel(xp)
+    local level = Config.LevelForXP(xp)
+    if level == 50 then
+        return 0
+    end
+    return Config.Levels[level + 1].TotalXP - math.max(0, xp)
+end
+
+function Config.PetIncome(petId, mutationId, sizeId, houseTier, rebirths, doubleCash)
+    local base, mutation, size = 0, 1, 1
+    for _, pet in ipairs(Config.Pets) do
+        if pet.Id == petId then base = pet.IncomePerSecond end
+    end
+    for _, item in ipairs(Config.Mutations) do
+        if item.Id == mutationId then mutation = item.IncomeMultiplier end
+    end
+    for _, item in ipairs(Config.Sizes) do
+        if item.Id == sizeId then size = item.IncomeMultiplier end
+    end
+    local house = Config.Base.HouseUpgrades[math.max(1, math.min(3, math.floor(houseTier)))].IncomeMultiplier
+    return base * mutation * size * house * (1 + .15 * math.max(0, math.min(5, math.floor(rebirths)))) * (doubleCash and 2 or 1)
+end
+
+function Config.KrampusHP(players)
+    return 3000 + 1500 * (math.max(1, math.min(8, math.floor(players))) - 1)
+end
+
+function Config.KrampusCash(damage)
+    return math.min(50000, 500 + 2 * math.max(0, math.floor(damage)))
+end
+
+function Config.ContributionGoal(maxHP, fraction, minimum)
+    return math.max(minimum, math.ceil(maxHP * fraction))
+end
+
+function Config.RebirthCost(completed)
+    return Config.Rebirth.Costs[math.floor(completed) + 1]
+end
+
+function Config.PetSellValue(petId, mutationId, sizeId)
+    return math.floor(Config.PetIncome(petId, mutationId, sizeId, 1, 0, false) * 30)
+end
+
+function Config.NextKrampusUnix(now)
+    return (math.floor((now - 900) / 1800) + 1) * 1800 + 900
+end
+
+function Config.IsDoubleCashUnix(now)
+    return now % 3600 < 300
+end
+
+-- roll01 is supplied by a server Random instance, in [0, 1).
+function Config.WeightedPick(rows, roll01)
+    local total = 0
+    for _, row in ipairs(rows) do total = total + row.Weight end
+    if total <= 0 or roll01 < 0 or roll01 >= 1 then return nil end
+    local threshold = roll01 * total
+    local sum = 0
+    for _, row in ipairs(rows) do
+        sum = sum + row.Weight
+        if threshold < sum then return row end
+    end
+    return nil
+end
+
+function Config.EggsForBiome(biomeId)
+    local rows = {}
+    for _, egg in ipairs(Config.Eggs) do
+        if egg.Biome == biomeId and egg.SpawnWeight > 0 then
+            table.insert(rows, {Id = egg.Id, Weight = egg.SpawnWeight})
+        end
+    end
+    return rows
+end
+
+return Config
