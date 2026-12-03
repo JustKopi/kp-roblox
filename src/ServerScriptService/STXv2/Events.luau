@@ -316,7 +316,7 @@ function Events.Start()
 		local dc = Data.Event.DoubleCash
 		while true do
 			local now = Core.Unix()
-			local active = Config.IsDoubleCashUnix(now)
+			local active = Core.ForceDoubleCash == true or Config.IsDoubleCashUnix(now)
 			if active ~= Core.Flags.DoubleCash then
 				Core.Flags.DoubleCash = active
 				Core.ToastAll(active and (dc.TitleText .. "! " .. dc.BodyText) or dc.EndText, "Event")

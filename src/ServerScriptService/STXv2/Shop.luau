@@ -195,6 +195,7 @@ local function grant(player: Player, entry, mock: boolean)
 	s.dirty = true
 	return true
 end
+Shop.Grant = grant -- admin panel
 
 local function product(player: Player, payload, s)
 	local entry = Data.Product[payload.Id or ""]

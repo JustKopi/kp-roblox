@@ -502,6 +502,14 @@ local function bossFight()
 	end
 end
 
+-- admin: a következő Krampus `seconds` mp múlva (ha harc megy, hatástalan)
+function Combat.ForceBossIn(seconds: number)
+	if pub:GetAttribute("BossState") == "Fight" then
+		return
+	end
+	Combat.ForceAt = Core.Unix() + math.max(3, seconds)
+end
+
 local function bossScheduler()
 	while true do
 		local now = Core.Unix()
@@ -510,6 +518,13 @@ local function bossScheduler()
 		pub:SetAttribute("BossState", "Waiting")
 		local announced = false
 		while Core.Unix() < nextAt do
+			-- admin: Krampus előrehozása
+			if Combat.ForceAt and Combat.ForceAt < nextAt then
+				nextAt = Combat.ForceAt
+				pub:SetAttribute("BossNext", nextAt)
+				announced = false
+			end
+			Combat.ForceAt = nil
 			if not announced and nextAt - Core.Unix() <= BOSS.AnnouncementSeconds then
 				announced = true
 				pub:SetAttribute("BossState", "Soon")

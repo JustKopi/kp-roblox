@@ -35,6 +35,24 @@ The world (map, plots, treadmills, track, hub decor, market village) is built **
 | `Life.luau` | Server NPCs: vendors, shoppers, carolers, hub strollers and joggers on the loop. They use their own collision group, so they never block players. |
 | `Ambient.luau` (client) | Field of view and wind streaks scale with real running speed. Bird flocks fly over the map. |
 
+## Admin panel
+
+Admins see an **ADMIN (P)** button at the top centre of the screen; pressing **P** also opens the panel. The panel has five tabs:
+
+- **Player**: Cash, Speed, Level/XP, Rebirths and Boost; a walk-speed override; god mode; ignore gates; fly and noclip (local only); heal and respawn; max upgrades; unlock all styles; save the profile; reset the profile.
+- **Items**: give any ornament (egg), hatch everything now, collect income, and test-grant any Robux product for this session.
+- **World**: start Krampus in 60 s or 10 s, start any event, toggle Double Cash or Train Party, set the time of day, and send an announcement to everyone.
+- **Teleport**: your lodge, the plaza, the treadmills, the Jingle Loop, the Krampus Arena, every biome, the Christmas Market village and the mini-bosses.
+- **Players**: choose which player the Player and Items tabs act on; go to, bring or kick that player.
+
+Who counts as an admin:
+
+- In Studio, everyone.
+- In live servers, the game owner, or group members with rank 254 or higher if a group owns the game.
+- In live servers, the UserIds listed in `ADMIN_IDS` in `Admin.luau`.
+
+The server checks every command again before running it.
+
 ## Balance notes
 
 - Walk speed is `22 + 1.3·√Speed`, with the bonus capped at 130. At 400 Speed that is ≈48 studs/s, at 2,000 Speed ≈80, and at 6,000 Speed ≈123.

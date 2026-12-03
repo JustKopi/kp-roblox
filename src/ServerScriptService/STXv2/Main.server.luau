@@ -29,6 +29,7 @@ Combat.Start()
 Events.Start()
 Rewards.Start()
 TrackBuilder.Start()
+require(script.Parent.Admin).Start()
 
 -- Tutorial ------------------------------------------------------------------------------------------
 local TUT = Config.Tutorial

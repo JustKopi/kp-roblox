@@ -62,6 +62,9 @@ function Speed.ApplyWalk(player: Player, s)
 	if (s.boostUntil or 0) > t and not E then
 		ws *= s.boostMult or 1
 	end
+	if s.adminWalk then
+		ws = s.adminWalk -- admin panel felülírás
+	end
 	hum.WalkSpeed = ws
 	hum.UseJumpPower = false
 	hum.JumpHeight = SP.JumpHeight + 2.2
@@ -83,7 +86,7 @@ local function tick(dt: number)
 			end
 			-- gates
 			local b = Data.BiomeAtZ(pos.Z)
-			if b and p.Speed < b.RequiredSpeed and math.abs(pos.X) < 260 then
+			if b and p.Speed < b.RequiredSpeed and math.abs(pos.X) < 260 and not s.adminNoGates then
 				local back = Vector3.new(pos.X, pos.Y + 1, b.ZMin + SP.GateEjectZOffset)
 				root.CFrame = CFrame.new(back) * CFrame.Angles(0, math.pi, 0)
 				root.AssemblyLinearVelocity = Vector3.zero
