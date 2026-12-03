@@ -1,0 +1,39 @@
+# Minden main-re pusholt változásnál üzenet a Discord csatornába (commitok listája linkekkel).
+# A webhook URL a repó DISCORD_WEBHOOK secretjében van (Settings → Secrets and variables → Actions).
+name: Discord push notify
+
+on:
+  push:
+    branches: [main]
+
+jobs:
+  notify:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Post commits to Discord
+        env:
+          WEBHOOK: ${{ secrets.DISCORD_WEBHOOK }}
+        run: |
+          if [ -z "$WEBHOOK" ]; then
+            echo "DISCORD_WEBHOOK secret is not set - skipping."
+            exit 0
+          fi
+          if [ "$(jq '.commits | length' "$GITHUB_EVENT_PATH")" = "0" ]; then
+            echo "No commits in this push - skipping."
+            exit 0
+          fi
+          jq '{
+            username: "Steal The XMas",
+            embeds: [{
+              title: "\(.commits | length) new commit(s) on \(.ref | sub("refs/heads/"; "")) - pushed by \(.pusher.name)",
+              url: .compare,
+              color: 3066993,
+              description: (
+                [ .commits[]
+                  | "**[`\(.id[0:7])`](\(.url))** \(.message | gsub("\\n+Co-Authored-By:[^\\n]*"; ""; "i") | gsub("\\s+$"; ""))\n_by \(.author.name)_"
+                ] | join("\n\n") | .[0:4000]
+              ),
+              timestamp: .head_commit.timestamp
+            }]
+          }' "$GITHUB_EVENT_PATH" > payload.json
+          curl -sS --fail-with-body -H "Content-Type: application/json" -d @payload.json "$WEBHOOK"
