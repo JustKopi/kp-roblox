@@ -344,7 +344,8 @@ function Rewards.Start()
 							if not s.trailKnown[id] then
 								local T = require(ReplicatedStorage.STXv2.TrailConfig)
 								Core.Toast(plr, "New trail unlocked: " .. T.ById[id].Name .. "! Equip it in Styles.", "Good")
-								if (s.profile.Trail or "") == "" then
+								local cur = s.profile.Trail or ""
+								if cur == "" or (cur == "Snow" and not s.profile.TrailPicked) then
 									s.profile.Trail = id
 									Shop.ApplyStyles(plr)
 								end

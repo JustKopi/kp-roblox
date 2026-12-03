@@ -39,7 +39,8 @@ function Profiles.Default()
 		BoostSeconds = 0,
 		Daily = { SpinDay = -1, PlayDay = 0, PlaySeconds = 0, Claimed = {} },
 		MusicOff = false,
-		Trail = "",
+		Trail = "Snow",
+		TrailPicked = false,
 		Quests = {},
 		Seals = { LastDay = -1, Step = 0, Open = false, TitleDone = false },
 		ProcessedReceipts = {},
@@ -58,6 +59,10 @@ local function reconcile(data)
 		end
 	end
 	data.SchemaVersion = P.SchemaVersion
+	-- régi profilok: aki még sosem választott trailt, megkapja az ingyenes alapot
+	if data.Trail == "" and not data.TrailPicked then
+		data.Trail = "Snow"
+	end
 	-- slot sanity: drop entries pointing outside the pen
 	for guid, e in pairs(data.Eggs) do
 		if type(e) ~= "table" or type(e.Slot) ~= "number" or e.Slot < 1 or e.Slot > data.Slots then

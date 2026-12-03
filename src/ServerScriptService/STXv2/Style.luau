@@ -426,7 +426,8 @@ local function treadmillGuards(m: Model, beltY: number)
 			cMin, cMax = cMin and cMin:Min(a) or a, cMax and cMax:Max(b) or b
 		end
 	end
-	local top = math.max(beltY + 5.5, mx.Y)
+	-- olyan magas, hogy ugrással se lehessen átjutni (JumpHeight ~7 + lábhossz)
+	local top = math.max(beltY + 13, mx.Y + 5)
 	if cMin and (cMax.Z - cMin.Z) > (mx.Z - mn.Z) * 0.5 then
 		cMin = nil -- a "console" rész túl nagy (pl. a vázzal egyben): biztonságos alapeset
 	end

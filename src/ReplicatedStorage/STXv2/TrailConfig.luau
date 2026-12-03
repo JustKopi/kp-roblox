@@ -13,6 +13,17 @@ T.Tex = { Spark = SPARK, Fire = FIRE, Smoke = SMOKE }
 -- Colors: ColorSequence kulcspontok { idő, {r,g,b} }; Hue = true → folyamatosan szivárványosan forog
 T.List = {
 	{
+		-- ingyenes alap-trail: minden új (és még nem választott) profil ezzel indul
+		Id = "Snow",
+		Name = "Snowdrift Dash",
+		Desc = "Soft white snow streak – everyone's first trail.",
+		Unlock = { Kind = "Level", Value = 1 },
+		Core = { { 0, { 255, 255, 255 } }, { 1, { 210, 235, 255 } } },
+		Glow = { { 0, { 230, 245, 255 } }, { 1, { 150, 200, 255 } } },
+		Particle = { Tex = SPARK, Color = { 240, 250, 255 }, Rate = 16, Size = 0.55, Life = 0.9 },
+		Light = { 200, 230, 255 },
+	},
+	{
 		Id = "Frost",
 		Name = "Frost Streak",
 		Desc = "Icy ribbon with drifting snow sparkles.",

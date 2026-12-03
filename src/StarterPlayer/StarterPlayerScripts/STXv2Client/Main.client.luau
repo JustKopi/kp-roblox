@@ -24,6 +24,7 @@ end
 UI.Init(send)
 task.spawn(require(script.Parent:WaitForChild("ClientAnim")).Init)
 task.spawn(require(script.Parent:WaitForChild("Ambient")).Init) -- sebesség-érzet (FOV, szél) + madarak
+task.spawn(require(script.Parent:WaitForChild("TreadmillLock")).Init) -- szorzós futópadon nem lehet átfutni
 
 UI.ShakeFn = FX.Shake
 

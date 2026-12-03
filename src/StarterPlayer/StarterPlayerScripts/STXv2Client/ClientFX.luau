@@ -525,7 +525,10 @@ end
 
 task.spawn(function()
 	while true do
-		pcall(syncTrails)
+		local ok, err = pcall(syncTrails)
+		if not ok then
+			warn("[STXv2] trails", err)
+		end
 		task.wait(0.5)
 	end
 end)

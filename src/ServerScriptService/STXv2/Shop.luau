@@ -146,6 +146,7 @@ end
 
 local function equipTrail(player: Player, payload, s)
 	local id = type(payload) == "table" and payload.Id or nil
+	s.profile.TrailPicked = true
 	if id == nil or id == "" or id == "None" then
 		s.profile.Trail = ""
 	else

@@ -1174,7 +1174,8 @@ local function bossPortrait(parent, size: UDim2, pos: UDim2, z: number, focus: n
 	vp.CurrentCamera = cam
 	-- focus=1: egész alak, kisebb: csak a fej környéke
 	local target = cf.Position + Vector3.new(0, sz.Y * (0.5 - focus / 2), 0)
-	cam.CFrame = CFrame.lookAt(target + Vector3.new(0, sz.Y * 0.05, sz.Y * focus * 1.75), target)
+	-- a modell eleje -Z felé néz (mint a világban), ezért a kamera a -Z oldalról nézi, különben háttal látszana
+	cam.CFrame = CFrame.lookAt(target + Vector3.new(0, sz.Y * 0.05, -sz.Y * focus * 1.75), target)
 	return vp
 end
 
