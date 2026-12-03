@@ -31,7 +31,7 @@ The world (map, plots, treadmills, track, hub decor, market village) is built **
 | Module | What it does |
 |---|---|
 | `RunLoop.luau` | **Jingle Loop**: an oval running track west of the hub. You enter it through an opening in the west wall. Running laps trains at 60% of your treadmill rate. Each extra runner adds +10% (up to +50%). Every lap pays Cash and XP. The area is a no-PvP zone. |
-| `Village.luau` | **Jinglewild Christmas Market** at the end of the track (Z 4880–5200). It has stalls, light strings, a big tree, a skating rink, a carousel and braziers. The *Hot Cocoa* stall gives a speed boost; the *Ornaments* stall opens Holiday Styles. |
+| `Village.luau` | **Jinglewild Christmas Market** at the start of the track, at the entrance to Tinsel Meadow (Z 215–400). It has stalls, light strings, a big tree, a skating rink, a carousel and braziers. The *Hot Cocoa* stall gives a speed boost; the *Ornaments* stall opens Holiday Styles. |
 | `Life.luau` | Server NPCs: vendors, shoppers, carolers, hub strollers and joggers on the loop. They use their own collision group, so they never block players. |
 | `Ambient.luau` (client) | Field of view and wind streaks scale with real running speed. Bird flocks fly over the map. |
 

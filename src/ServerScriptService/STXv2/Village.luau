@@ -1,5 +1,5 @@
 --!nonstrict
--- Steal The XMas v2 – "Jinglewild Market": karácsonyi vásári falu a futópálya végén (Z 4880..5200).
+-- Steal The XMas v2 – "Jinglewild Market": karácsonyi vásári falu a futópálya elején, a Tinsel Meadow bejáratánál (Z 215..400).
 --   * fabódék csíkos ponyvával, havas tetővel, meleg fényekkel, áruval és kéményfüsttel, két sorban
 --   * fényfüzérek a főutca fölött, bejárati kapu, nagy karácsonyfa a téren, korcsolyapálya, körhinta, tűzkosarak
 --   * interakció: forró kakaó (rövid sebesség-löket), díszbolt (Holiday Styles panel)
@@ -13,7 +13,8 @@ local Village = {
 	CarolSpots = {} :: { CFrame },
 }
 
-local Z1, Z2 = 4880, 5198
+local Z1, Z2 = 215, 400
+local STALL_Z = { 244, 288, 332, 376 }
 local HALF = 238
 local STREET = 48 -- a futópálya fél-szélessége (szabadon marad)
 local COCOA_BOOST, COCOA_SECONDS, COCOA_COOLDOWN = 1.25, 20, 90
@@ -252,15 +253,16 @@ function Village.Build(root: Instance)
 	local f = Instance.new("Folder")
 	f.Name = "ChristmasMarket"
 	f.Parent = root
+	local ZM = (Z1 + Z2) / 2
 
 	-- macskaköves tér a főutca két oldalán (a futópálya marad)
 	for _, s in ipairs({ -1, 1 }) do
 		local x1, x2 = STREET + 0.5, HALF
-		part(f, Vector3.new(x2 - x1, 0.3, Z2 - Z1), CFrame.new(s * (x1 + x2) / 2, 0.12, (Z1 + Z2) / 2), rgb(196, 186, 178), true, Enum.Material.Cobblestone).Name = "MarketFloor"
+		part(f, Vector3.new(x2 - x1, 0.3, Z2 - Z1), CFrame.new(s * (x1 + x2) / 2, 0.12, ZM), rgb(196, 186, 178), true, Enum.Material.Cobblestone).Name = "MarketFloor"
 	end
 	task.wait()
 
-	-- bejárati kapu
+	-- bejárati kapu (a hub felől érkezőknek)
 	for _, s in ipairs({ -1, 1 }) do
 		part(f, Vector3.new(3, 26, 3), CFrame.new(s * (STREET + 3), 13, Z1), RED, true).Name = "GatePillar"
 		part(f, Vector3.new(3.4, 1.2, 3.4), CFrame.new(s * (STREET + 3), 26.6, Z1), GOLD, false, Enum.Material.Neon)
@@ -269,44 +271,47 @@ function Village.Build(root: Instance)
 	signText(beam, "JINGLEWILD CHRISTMAS MARKET", Enum.NormalId.Front, GOLD)
 	signText(beam, "JINGLEWILD CHRISTMAS MARKET", Enum.NormalId.Back, GOLD)
 	festoon(f, Vector3.new(-STREET - 3, 20.5, Z1 - 0.8), Vector3.new(STREET + 3, 20.5, Z1 - 0.8), 1.5, 3)
+	-- kijárati kapu (a Tinsel Meadow felé), kisebb
+	for _, s in ipairs({ -1, 1 }) do
+		part(f, Vector3.new(2.4, 18, 2.4), CFrame.new(s * (STREET + 3), 9, Z2), GREEN, true).Name = "GatePillar"
+	end
+	local beam2 = part(f, Vector3.new(STREET * 2 + 8, 3.5, 1), CFrame.new(0, 16.5, Z2), RED, false)
+	signText(beam2, "TINSEL MEADOW  ➜", Enum.NormalId.Back, WHITE)
+	signText(beam2, "MARKET  ➜", Enum.NormalId.Front, WHITE)
 
-	-- bódék: belső sor a főutcára néz, külső sor a sikátorra
+	-- bódék: egy sor mindkét oldalon, a főutcára néz
 	local names = {
-		{ "Hot Cocoa", "Cocoa" }, { "Ornaments", "Ornaments" }, { "Gingerbread", "Gingerbread" }, { "Roasted Chestnuts", "Chestnuts" }, { "Candles", "Candles" },
-		{ "Wooden Toys", "Toys" }, { "Mulled Punch", "Cocoa" }, { "Glass Baubles", "Ornaments" }, { "Honey Cakes", "Gingerbread" }, { "Lantern Shop", "Candles" },
+		{ "Hot Cocoa", "Cocoa" }, { "Ornaments", "Ornaments" }, { "Gingerbread", "Gingerbread" }, { "Roasted Chestnuts", "Chestnuts" },
+		{ "Candles", "Candles" }, { "Wooden Toys", "Toys" }, { "Mulled Punch", "Cocoa" }, { "Glass Baubles", "Ornaments" },
 	}
 	local k = 0
 	for _, side in ipairs({ -1, 1 }) do
-		for row, x in ipairs({ 72, 176 }) do
-			for zi, z in ipairs({ 4915, 4965, 5015, 5065, 5110 }) do
-				k += 1
-				local def = names[(k - 1) % #names + 1]
-				local cf = CFrame.new(side * x, 0.27, z) * CFrame.Angles(0, math.rad(side > 0 and 90 or -90), 0)
-				local _, counter = stall(f, cf, def[1], def[2], AWNINGS[(k % #AWNINGS) + 1])
-				if def[2] == "Cocoa" and row == 1 then
-					cocoaPrompt(counter)
-				elseif def[1] == "Ornaments" and row == 1 then
-					stylePrompt(counter)
-				end
-				if zi % 2 == 0 then
-					task.wait()
-				end
+		for _, z in ipairs(STALL_Z) do
+			k += 1
+			local def = names[(k - 1) % #names + 1]
+			local cf = CFrame.new(side * 72, 0.27, z) * CFrame.Angles(0, math.rad(side > 0 and 90 or -90), 0)
+			local _, counter = stall(f, cf, def[1], def[2], AWNINGS[(k % #AWNINGS) + 1])
+			if def[2] == "Cocoa" then
+				cocoaPrompt(counter)
+			elseif def[2] == "Ornaments" then
+				stylePrompt(counter)
 			end
 		end
+		task.wait()
 	end
-	-- fényfüzérek a főutca fölött a belső sor tetői között
-	for _, z in ipairs({ 4915, 4965, 5015, 5065, 5110 }) do
+	-- fényfüzérek a főutca fölött
+	for _, z in ipairs(STALL_Z) do
 		festoon(f, Vector3.new(-66, 13.5, z), Vector3.new(66, 13.5, z), 3, 4)
 	end
 	task.wait()
 
-	-- tér a végén: nagy fa, korcsolyapálya, körhinta
-	local treePos = Vector3.new(0, 0.3, 5168)
-	local tree = prop(f, "XmasTree", 46, treePos, 0, Vector3.new(14, 46, 14))
+	-- jobb oldal: nagy karácsonyfa ajándékokkal, padokkal
+	local treePos = Vector3.new(170, 0.3, 360)
+	local tree = prop(f, "XmasTree", 40, treePos, 0, Vector3.new(12, 40, 12))
 	if not tree then
-		part(f, Vector3.new(30, 36, 30), CFrame.new(treePos + Vector3.new(0, 18, 0)), GREEN, true, Enum.Material.Grass, Enum.PartType.Ball)
+		part(f, Vector3.new(26, 32, 26), CFrame.new(treePos + Vector3.new(0, 16, 0)), GREEN, true, Enum.Material.Grass, Enum.PartType.Ball)
 	end
-	local star = part(f, Vector3.new(3, 3, 3), CFrame.new(treePos + Vector3.new(0, 48, 0)) * CFrame.Angles(0, 0, math.rad(45)), GOLD, false, Enum.Material.Neon)
+	local star = part(f, Vector3.new(3, 3, 3), CFrame.new(treePos + Vector3.new(0, 42, 0)) * CFrame.Angles(0, 0, math.rad(45)), GOLD, false, Enum.Material.Neon)
 	star.Name = "TreeStar"
 	local starLight = Instance.new("PointLight")
 	starLight.Color = GOLD
@@ -315,27 +320,15 @@ function Village.Build(root: Instance)
 	starLight.Parent = star
 	for i = 1, 6 do
 		local a = i * math.pi / 3
-		prop(f, "Gift", 3 + (i % 3), treePos + Vector3.new(math.cos(a) * 11, 0, math.sin(a) * 9), i * 40)
+		prop(f, "Gift", 3 + (i % 3), treePos + Vector3.new(math.cos(a) * 10, 0, math.sin(a) * 9), i * 40)
 	end
-	for _, a in ipairs({ 0, 1.6, 3.2, 4.8 }) do
-		table.insert(Village.CarolSpots, CFrame.lookAt(treePos + Vector3.new(math.cos(a) * 16, 3, math.sin(a) * 12 - 8), treePos + Vector3.new(0, 3, -30)))
+	for _, a in ipairs({ 2.4, 3.0, 3.6, 4.2 }) do
+		-- kántálók a fa előtt, a főutca felé fordulva
+		table.insert(Village.CarolSpots, CFrame.lookAt(treePos + Vector3.new(math.cos(a) * 17, 3, math.sin(a) * 15), treePos + Vector3.new(-60, 3, 0)))
 	end
 
-	-- korcsolyapálya (bal oldalon)
-	local rink = Vector3.new(-170, 0.3, 5160)
-	local ice = part(f, Vector3.new(0.3, 70, 46), CFrame.new(rink + Vector3.new(0, 0.05, 0)) * CFrame.Angles(0, 0, math.rad(90)), rgb(190, 230, 255), true, Enum.Material.Ice, Enum.PartType.Cylinder)
-	ice.Name = "SkatingRink"
-	ice.Size = Vector3.new(0.3, 46, 46)
-	ice.Reflectance = 0.25
-	for i = 0, 23 do
-		local a = i / 24 * math.pi * 2
-		local p = rink + Vector3.new(math.cos(a) * 24, 1, math.sin(a) * 24)
-		if math.abs(math.cos(a)) < 0.92 or math.cos(a) < 0 then -- nyílás a tér felé
-			part(f, Vector3.new(6.5, 2, 1), CFrame.lookAt(p, rink + Vector3.new(0, 1, 0)), (i % 2 == 0) and RED or WHITE, true)
-		end
-	end
-	-- körhinta (jobb oldalon) – a kliens forgatja (SpinDps)
-	local car = Vector3.new(170, 0.3, 5160)
+	-- jobb oldal elöl: körhinta – a kliens forgatja (SpinDps)
+	local car = Vector3.new(170, 0.3, 270)
 	part(f, Vector3.new(1.2, 30, 30), CFrame.new(car + Vector3.new(0, 0.6, 0)) * CFrame.Angles(0, 0, math.rad(90)), rgb(250, 230, 200), true, Enum.Material.Wood, Enum.PartType.Cylinder)
 	local spin = Instance.new("Model")
 	spin.Name = "Spin"
@@ -359,37 +352,51 @@ function Village.Build(root: Instance)
 	spin.Parent = f
 	warmLight(pole, 28, 1.5)
 
-	-- tűzkosarak és padok a téren
-	for _, x in ipairs({ -110, -60, 60, 110 }) do
-		brazier(f, Vector3.new(x, 0.3, 5140))
+	-- bal oldal: korcsolyapálya + tűzrakóhely padokkal
+	local rink = Vector3.new(-172, 0.3, 300)
+	local ice = part(f, Vector3.new(0.3, 50, 50), CFrame.new(rink + Vector3.new(0, 0.05, 0)) * CFrame.Angles(0, 0, math.rad(90)), rgb(190, 230, 255), true, Enum.Material.Ice, Enum.PartType.Cylinder)
+	ice.Name = "SkatingRink"
+	ice.Reflectance = 0.25
+	for i = 0, 23 do
+		local a = i / 24 * math.pi * 2
+		local p = rink + Vector3.new(math.cos(a) * 26, 1, math.sin(a) * 26)
+		if math.cos(a) < 0.92 then -- nyílás a főutca felé (+X)
+			part(f, Vector3.new(7, 2, 1), CFrame.lookAt(p, rink + Vector3.new(0, 1, 0)), (i % 2 == 0) and RED or WHITE, true)
+		end
 	end
-	for _, x in ipairs({ -95, -80, 80, 95 }) do
-		part(f, Vector3.new(6, 0.6, 2), CFrame.new(x, 1.6, 5185), WOOD, true)
-		part(f, Vector3.new(6, 2, 0.4), CFrame.new(x, 2.6, 5186), WOOD2, true)
-		part(f, Vector3.new(0.5, 1.3, 1.6), CFrame.new(x - 2.6, 0.95, 5185), WOOD2, true)
-		part(f, Vector3.new(0.5, 1.3, 1.6), CFrame.new(x + 2.6, 0.95, 5185), WOOD2, true)
+	brazier(f, Vector3.new(-172, 0.3, 365))
+	for _, a in ipairs({ 0.3, 1.9, 3.5, 5.0 }) do
+		local p = Vector3.new(-172 + math.cos(a) * 9, 0, 365 + math.sin(a) * 9)
+		local cf = CFrame.lookAt(p, Vector3.new(-172, 0, 365))
+		part(f, Vector3.new(6, 0.6, 2), cf * CFrame.new(0, 1.6, 0), WOOD, true)
+		part(f, Vector3.new(6, 2, 0.4), cf * CFrame.new(0, 2.6, 1), WOOD2, true)
 	end
-	-- lámpák a sikátorokban
+
+	-- tűzkosarak a főutca mentén
+	for _, x in ipairs({ -104, 104 }) do
+		for _, z in ipairs({ 262, 355 }) do
+			brazier(f, Vector3.new(x, 0.3, z))
+		end
+	end
+	-- lámpák
 	for _, x in ipairs({ -124, 124 }) do
-		for z = 4930, 5100, 60 do
+		for z = Z1 + 15, Z2 - 10, 55 do
 			prop(f, "StreetLamp", 16, Vector3.new(x, 0.3, z), x > 0 and 90 or -90, Vector3.new(1.4, 16, 1.4))
 		end
 	end
 	-- fenyők a falak mentén
-	for z = 4900, 5180, 40 do
+	for z = Z1 + 10, Z2 - 5, 36 do
 		for _, x in ipairs({ -228, 228 }) do
-			if not (z > 5120 and z < 5200) then
-				prop(f, "SnowyRedwood", 34, Vector3.new(x, 0.3, z), (z * 7) % 360, Vector3.new(3, 30, 3))
-			end
+			prop(f, "SnowyRedwood", 30, Vector3.new(x, 0.3, z), (z * 7) % 360, Vector3.new(3, 26, 3))
 		end
 	end
 
 	-- séta-területek (Life.luau)
 	Village.Areas = {
-		{ X1 = -150, X2 = -98, Z1 = 4895, Z2 = 5118 },
-		{ X1 = 98, X2 = 150, Z1 = 4895, Z2 = 5118 },
-		{ X1 = -125, X2 = 125, Z1 = 5126, Z2 = 5148 },
-		{ X1 = -40, X2 = 40, Z1 = 4890, Z2 = 5120 },
+		{ X1 = -142, X2 = -98, Z1 = Z1 + 12, Z2 = Z2 - 12 },
+		{ X1 = 98, X2 = 142, Z1 = Z1 + 12, Z2 = Z2 - 12 },
+		{ X1 = -40, X2 = 40, Z1 = Z1 + 10, Z2 = Z2 - 10 },
+		{ X1 = 120, X2 = 150, Z1 = 300, Z2 = 335 },
 	}
 	Village.Built = true
 	return f

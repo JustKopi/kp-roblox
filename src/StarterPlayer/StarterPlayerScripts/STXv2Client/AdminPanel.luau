@@ -342,7 +342,7 @@ local function renderTeleport()
 	end)
 	for _, d in ipairs(ok and list or {}) do
 		button(s, d.Name, nil, function()
-			if d.Id:find("^Biome_") or d.Id:find("^Village") or d.Id:find("^Mini_") then
+			if d.Id:find("^Biome_") or d.Id:find("^TrackEnd") or d.Id:find("^Mini_") then
 				toggles.Gates = true
 			end
 			send("Teleport", { Id = d.Id })

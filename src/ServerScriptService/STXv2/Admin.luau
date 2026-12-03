@@ -52,8 +52,8 @@ local function teleports()
 	for _, b in ipairs(Config.Biomes) do
 		table.insert(list, { Id = "Biome_" .. b.Id, Name = b.Name .. " (" .. Core.Format.Money(b.RequiredSpeed) .. " Speed)", Pos = Vector3.new(0, 5, b.ZMin + 25) })
 	end
-	table.insert(list, { Id = "Village", Name = "Christmas Market village", Pos = Vector3.new(0, 5, 4905) })
-	table.insert(list, { Id = "VillageTree", Name = "Village – big tree", Pos = Vector3.new(0, 5, 5130) })
+	table.insert(list, 2, { Id = "Village", Name = "Christmas Market village", Pos = Vector3.new(0, 5, 225) })
+	table.insert(list, { Id = "TrackEnd", Name = "End of the track", Pos = Vector3.new(0, 5, 4900) })
 	for _, m in ipairs(Config.MiniBosses) do
 		table.insert(list, { Id = "Mini_" .. m.Id, Name = "Mini-boss: " .. m.Name, Pos = RB.V3(m.Position) + Vector3.new(0, 4, 30) })
 	end
@@ -218,7 +218,7 @@ end
 CMD.Teleport = function(_, t, s, a)
 	for _, d in ipairs(TP) do
 		if d.Id == a.Id then
-			if d.Id:find("^Biome_") or d.Id:find("^Village") or d.Id:find("^Mini_") then
+			if d.Id:find("^Biome_") or d.Id:find("^TrackEnd") or d.Id:find("^Mini_") then
 				s.adminNoGates = true -- különben a biom-kapu azonnal visszadobna
 			end
 			return teleport(t, d.Pos)

@@ -240,8 +240,24 @@ end
 -- Gait: Stomp (nehéz dobbantás), March (merev menetelés), Hop (rugós ugrálás), Bird (suhanás + csipegetés)
 -- Stride: lépéshossz a magasság arányában; Bob/Roll/Sway/Pitch: amplitúdók; StepSq: lépésenkénti összenyomás;
 -- Breath/BreathHz: légzés-skála; Turn: fordulás-simítás (1/s, kisebb = nehezebb test)
+-- GAIN: az eredeti amplitúdók túl visszafogottak voltak (játékban "nem animál" hatás) → erősebb, rajzfilmesebb mozgás
+local GAIN = { Bob = 2.2, Roll = 2.0, Sway = 1.7, Pitch = 1.4, StepSq = 1.8, Breath = 2.2 }
 local function prof(g, stride, minHz, maxHz, bob, bobPow, roll, sway, pitch, stepSq, breath, breathHz, turn)
-	return { Gait = g, Stride = stride, MinHz = minHz, MaxHz = maxHz, Bob = bob, BobPow = bobPow, Roll = rad(roll), Sway = rad(sway), Pitch = rad(pitch), StepSq = stepSq, Breath = breath, BreathHz = breathHz, Turn = turn }
+	return {
+		Gait = g,
+		Stride = stride,
+		MinHz = minHz,
+		MaxHz = maxHz,
+		Bob = bob * GAIN.Bob,
+		BobPow = bobPow,
+		Roll = rad(roll * GAIN.Roll),
+		Sway = rad(sway * GAIN.Sway),
+		Pitch = rad(pitch * GAIN.Pitch),
+		StepSq = stepSq * GAIN.StepSq,
+		Breath = breath * GAIN.Breath,
+		BreathHz = breathHz,
+		Turn = turn,
+	}
 end
 local MONO = {
 	krampus = prof("Stomp", 0.5, 0.5, 1.3, 0.05, 0.6, 6, 5, 8, 0.08, 0.025, 0.25, 3.5),
@@ -486,7 +502,7 @@ local function stepRigged(st, dt, t, rcf, myPos, speed, fwd, B, off, bank, lean,
 	local idle = 1 - B
 	local amp = B * clamp(speed / (H * 1.2) + 0.45, 0.45, 1)
 	local chase = st.State == "Chase"
-	local bob = (cos(2 * ph) * 0.5 + 0.5) * H * 0.045 * amp + br * H * 0.008 * idle
+	local bob = (cos(2 * ph) * 0.5 + 0.5) * H * 0.08 * amp + br * H * 0.016 * idle
 	local pitch = -(rad(3) + rad(7) * clamp(fwd / (H * 4), 0, 1)) * B + sin(2 * ph) * rad(1.5) * amp + apitch + br * rad(0.6) * idle
 	local roll = bank + lean * B + sin(ph) * rad(rig.Quad and 2 or 5) * amp
 	local body = rig.PivotCF
@@ -514,11 +530,11 @@ local function stepRigged(st, dt, t, rcf, myPos, speed, fwd, B, off, bank, lean,
 	P.Ky = 1 - st.Sq * 0.6
 	P.T = t
 	P.Ph = ph
-	P.LegAmp = rad(26 + 10 * clamp((speed / H - 2) / 3, 0, 1)) * amp
+	P.LegAmp = rad(34 + 12 * clamp((speed / H - 2) / 3, 0, 1)) * amp
 	P.Lift = H * 0.05 * amp
 	P.LegDrop = bob * 0.5 -- a talpak a földön maradnak a test rugózása közben
 	P.LegComp = -pitch * 0.8 -- a lábak függőlegesek maradnak dőléskor
-	P.ArmAmp = rad(30) * amp
+	P.ArmAmp = rad(42) * amp
 	P.HeadYaw = st.LookYaw
 	P.HeadPitch = st.LookPitch - cos(2 * ph) * rad(4) * amp + br * rad(2) * idle + ahead + (chase and -rad(8) * B or 0) - pitch * 0.5
 	P.HeadRoll = sin(t * 0.5 + st.Seed * 2) * rad(5) * idle

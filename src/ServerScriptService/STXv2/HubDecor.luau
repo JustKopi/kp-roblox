@@ -188,7 +188,7 @@ local function biomeDecor(parent)
 		return true
 	end
 	local n = 0
-	for z = 230, 4860, 70 do -- 4880-tól a vásári falu (Village.luau) jön
+	for z = 440, 4860, 70 do -- Z 215..400: vásári falu (Village.luau); 4880-tól a Great Tree Heist (Heist.luau)
 		local b = Data.BiomeAtZ(z)
 		local set = b and BIOME_SET[b.Id]
 		if set then

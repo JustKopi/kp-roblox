@@ -207,7 +207,7 @@ end
 local FLOCKS = {
 	{ Center = Vector3.new(0, 70, -120), Radius = 150, Count = 7, Speed = 0.12 },
 	{ Center = Vector3.new(-423, 55, -480), Radius = 90, Count = 5, Speed = -0.16 },
-	{ Center = Vector3.new(0, 60, 5040), Radius = 120, Count = 7, Speed = 0.14 },
+	{ Center = Vector3.new(0, 60, 310), Radius = 120, Count = 7, Speed = 0.14 },
 	{ Center = Vector3.new(0, 80, 2100), Radius = 200, Count = 6, Speed = -0.1 },
 }
 local birds = {}

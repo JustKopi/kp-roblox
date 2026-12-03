@@ -28,7 +28,7 @@ local GROUND = {
 local WALL_A, WALL_B = rgb(156, 98, 62), rgb(132, 80, 50)
 local ICING = rgb(255, 255, 255)
 local TILE = 40
-local VILLAGE_Z1 = 4880 -- karácsonyi vásár (Village.luau) kezdete
+local VILLAGE_Z1 = 4880 -- a pálya vége: Great Tree Heist (Heist.luau) területe
 local WALL_H = 44
 
 function Style.Lighting()
@@ -306,7 +306,10 @@ Style.SnowBase = snowBase
 local function decor(parent)
 	local rng = Random.new(1225)
 	for bi, b in ipairs(Config.Biomes) do
-		local z1, z2 = b.ZMin + 60, math.min(b.ZMax - 60, VILLAGE_Z1 - 20) -- a vásári falu területe szabadon marad
+		local z1, z2 = b.ZMin + 60, math.min(b.ZMax - 60, VILLAGE_Z1 - 20) -- a pálya vége (Great Tree Heist) szabadon marad
+		if z1 < 430 then
+			z1 = 430 -- a pálya eleje: vásári falu (Village.luau, Z 215..400)
+		end
 		-- 2 tó
 		for k = 1, 2 do
 			local side = (k % 2 == 0) and 1 or -1
