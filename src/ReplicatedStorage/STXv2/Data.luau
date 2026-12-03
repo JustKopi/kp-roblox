@@ -13,6 +13,9 @@ local function index(list, key)
 	return t
 end
 
+-- petek: a 10 AI-modellre képezve (nevek is), lásd PetLooks.luau
+require(script.Parent:WaitForChild("PetLooks")).Apply(Config)
+
 Data.Egg = index(Config.Eggs)
 Data.Pet = index(Config.Pets)
 Data.Biome = index(Config.Biomes)

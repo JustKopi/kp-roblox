@@ -8,6 +8,7 @@ local World = require(script.Parent.World)
 local Config, Data, RB, Format = Core.Config, Core.Data, Core.RB, Core.Format
 local ER = Config.EggRules
 local Ornament = require(game:GetService("ReplicatedStorage"):WaitForChild("STXv2"):WaitForChild("Ornament"))
+local PetLooks = require(game:GetService("ReplicatedStorage"):WaitForChild("STXv2"):WaitForChild("PetLooks"))
 
 local Eggs = {
 	Live = {} :: { [string]: any }, -- GUID -> world egg (nest / carried / dropped)
@@ -103,10 +104,12 @@ end
 function Eggs.MakePetModel(pet, sizeId: string, mutationId: string, displayScale: number?)
 	local size = Data.Size[sizeId] or Data.Size.Regular
 	local s = (displayScale or 1) * size.ModelScale
-	local m = RB.Get(pet.Id, pet.Recipe, 5, s)
+	-- AI-modell (P31..P40) a PetLooks szerint; ha hiányzik, a régi recept
+	local m = RB.Get(pet.Model or pet.Id, pet.Recipe, 5, s)
 	m.Name = "Pet"
 	m:SetAttribute("Anim", "Pet")
 	mutationStyle(m, mutationId)
+	PetLooks.Decorate(m, pet)
 	return m
 end
 
