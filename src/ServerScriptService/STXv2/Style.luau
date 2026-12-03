@@ -213,7 +213,7 @@ local function walls(parent)
 	local hubHalf = hub.Size[1] / 2
 	local hubZ1 = hub.Offset[3] - hub.Size[3] / 2
 	wallZOpen(parent, -hubHalf, 1, hubZ1, zStart, { table.clone(require(script.Parent.RunLoop).Opening) }) -- nyílás a Jingle Loop felé
-	wallZOpen(parent, hubHalf, -1, hubZ1, zStart, { { -322, -278 } })
+	wallZOpen(parent, hubHalf, -1, hubZ1, zStart, { { -322, -278 }, table.clone(require(script.Parent.Heist).Opening) }) -- Krampus-aréna út + Escape Arena
 	wallX(parent, hubZ1, 1, -hubHalf - 6, hubHalf + 6)
 	-- összekötő a hub és a keskenyebb folyosó között
 	wallX(parent, zStart, -1, -hubHalf - 6, -laneHalf)
@@ -506,6 +506,7 @@ function Style.Apply(root: Instance, terrain: Instance)
 	Style.Belts(root)
 	Style.Colliders(root)
 	require(script.Parent.RunLoop).Build(root)
+	require(script.Parent.Heist).Build(root) -- Great Tree Heist: liget a pálya végén + Escape Arena keleten
 	require(script.Parent.HubDecor).Build(root)
 	task.spawn(function()
 		require(script.Parent.Village).Build(root)

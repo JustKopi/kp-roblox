@@ -26,6 +26,7 @@ task.spawn(require(script.Parent:WaitForChild("ClientAnim")).Init)
 task.spawn(require(script.Parent:WaitForChild("Ambient")).Init) -- sebesség-érzet (FOV, szél) + madarak
 task.spawn(require(script.Parent:WaitForChild("TreadmillLock")).Init) -- szorzós futópadon nem lehet átfutni
 task.spawn(require(script.Parent:WaitForChild("AdminPanel")).Init) -- csak adminoknak (Studio-ban mindenkinek)
+task.spawn(require(script.Parent:WaitForChild("HeistHUD")).Init) -- Great Tree Heist kijelző
 
 UI.ShakeFn = FX.Shake
 

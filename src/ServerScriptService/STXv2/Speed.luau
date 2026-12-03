@@ -62,6 +62,12 @@ function Speed.ApplyWalk(player: Player, s)
 	if (s.boostUntil or 0) > t and not E then
 		ws *= s.boostMult or 1
 	end
+	-- Great Tree Heist: cipelés közben lassabb, az Escape Arénában fix tempó (ügyesség, nem stat)
+	if s.heistWalk then
+		ws = s.heistWalk
+	elseif s.heist == "Carry" then
+		ws *= 0.9
+	end
 	if s.adminWalk then
 		ws = s.adminWalk -- admin panel felülírás
 	end

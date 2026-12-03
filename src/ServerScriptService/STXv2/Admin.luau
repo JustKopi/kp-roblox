@@ -53,7 +53,8 @@ local function teleports()
 		table.insert(list, { Id = "Biome_" .. b.Id, Name = b.Name .. " (" .. Core.Format.Money(b.RequiredSpeed) .. " Speed)", Pos = Vector3.new(0, 5, b.ZMin + 25) })
 	end
 	table.insert(list, 2, { Id = "Village", Name = "Christmas Market village", Pos = Vector3.new(0, 5, 225) })
-	table.insert(list, { Id = "TrackEnd", Name = "End of the track", Pos = Vector3.new(0, 5, 4900) })
+	table.insert(list, { Id = "TrackEnd", Name = "Great Tree (end of track)", Pos = Vector3.new(0, 5, 5040) })
+	table.insert(list, { Id = "EscapeArena", Name = "Escape Arena", Pos = Vector3.new(250, 5, -480) })
 	for _, m in ipairs(Config.MiniBosses) do
 		table.insert(list, { Id = "Mini_" .. m.Id, Name = "Mini-boss: " .. m.Name, Pos = RB.V3(m.Position) + Vector3.new(0, 4, 30) })
 	end
@@ -297,8 +298,11 @@ end
 CMD.Time = function(_, _, _, a)
 	Lighting.ClockTime = math.clamp(num(a.Value, 14), 0, 24)
 end
+CMD.HeistReset = function()
+	require(script.Parent.Heist).Reset()
+end
 
-local GLOBAL = { Krampus = true, Event = true, Flag = true, Announce = true, Time = true }
+local GLOBAL = { Krampus = true, Event = true, Flag = true, Announce = true, Time = true, HeistReset = true }
 
 local function handle(player: Player, payload, s)
 	if not isAdmin(player) then

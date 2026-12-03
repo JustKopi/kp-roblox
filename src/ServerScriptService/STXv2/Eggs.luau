@@ -204,6 +204,9 @@ function Eggs.TryPickup(player: Player, E)
 	if not s or Eggs.Live[E.GUID] ~= E then
 		return
 	end
+	if s.heist then
+		return Core.Toast(player, "Your hands are full – you're carrying the Great Tree!", "Warn")
+	end
 	if E.State ~= "Nest" and E.State ~= "Dropped" then
 		return
 	end

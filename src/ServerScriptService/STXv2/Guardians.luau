@@ -58,12 +58,53 @@ local function catch(g, player: Player)
 	g.Target = nil
 end
 
+-- Great Tree Heist: minden őr a tolvajra vadászik (Heist.luau hívja) ----------------------------------------
+-- speedFn(): aktuális üldözési sebesség; onCatch(player): elkapás
+function Guardians.Hunt(player: Player, speedFn, onCatch)
+	Guardians.HuntTarget, Guardians.HuntSpeed, Guardians.OnHuntCatch = player, speedFn, onCatch
+	for _, g in ipairs(Guardians.List) do
+		g.State = "Hunt"
+		g.Target = player
+		g.PursueAt = os.clock() + 0.6
+		g.Npc:SignalAttack("Roar", 0.6)
+		g.Npc:SetAnimState("Chase")
+	end
+end
+
+function Guardians.StopHunt()
+	Guardians.HuntTarget, Guardians.HuntSpeed, Guardians.OnHuntCatch = nil, nil, nil
+	for _, g in ipairs(Guardians.List) do
+		if g.State == "Hunt" then
+			g.State = "Return"
+			g.Target = nil
+		end
+	end
+end
+
 local function tick(dt)
 	local t = os.clock()
 	for _, g in ipairs(Guardians.List) do
 		local def = g.Def
 		local here = g.Npc:Position()
-		if g.State == "Chase" then
+		if g.State == "Hunt" then
+			local player = Guardians.HuntTarget
+			local root = player and Core.Root(player)
+			if not root then
+				g.State = "Return"
+			elseif t >= (g.PursueAt or 0) then
+				local tp = root.Position
+				local sp = math.max(def.Speed, Guardians.HuntSpeed and Guardians.HuntSpeed() or def.Speed)
+				g.Npc:MoveTo(tp, sp, 0)
+				local flat = Vector3.new(tp.X - here.X, 0, tp.Z - here.Z).Magnitude
+				if flat <= def.CatchRadius + 2.5 and math.abs(tp.Y - (here.Y + 3)) <= AI.CatchVerticalTolerance + 4 then
+					g.Npc:SignalAttack("Pounce", 0.12)
+					local cb = Guardians.OnHuntCatch
+					if cb then
+						task.spawn(cb, player, g.Npc:Position())
+					end
+				end
+			end
+		elseif g.State == "Chase" then
 			local player = g.Target
 			local s = player and Core.S[player]
 			local E = s and s.carrying
@@ -88,8 +129,8 @@ local function tick(dt)
 				g.Npc:Face(g.Nest.Position)
 			end
 		end
-		g.Npc:SetAnimState(g.State) -- csak változáskor ír attribútumot
-		local txt = g.State == "Chase" and "!! CHASING !!" or ""
+		g.Npc:SetAnimState(g.State == "Hunt" and "Chase" or g.State) -- csak változáskor ír attribútumot
+		local txt = (g.State == "Chase" or g.State == "Hunt") and "!! CHASING !!" or ""
 		if g.Status.Text ~= txt then
 			g.Status.Text = txt
 		end
@@ -101,7 +142,7 @@ local function onPicked(player: Player, E, nest)
 	if not nest then
 		-- dropped egg picked up again: the guardian that was chasing it keeps going
 		for _, g in ipairs(Guardians.List) do
-			if g.Egg == E and g.State ~= "Idle" then
+			if g.Egg == E and g.State ~= "Idle" and g.State ~= "Hunt" then
 				g.State = "Chase"
 				g.Target = player
 				g.ChaseStart = os.clock()
@@ -111,7 +152,7 @@ local function onPicked(player: Player, E, nest)
 		return
 	end
 	for _, g in ipairs(Guardians.List) do
-		if g.Nest == nest then
+		if g.Nest == nest and g.State ~= "Hunt" then
 			g.State = "Chase"
 			g.Target = player
 			g.Egg = E

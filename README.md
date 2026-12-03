@@ -32,8 +32,20 @@ The world (map, plots, treadmills, track, hub decor, market village) is built **
 |---|---|
 | `RunLoop.luau` | **Jingle Loop**: an oval running track west of the hub. You enter it through an opening in the west wall. Running laps trains at 60% of your treadmill rate. Each extra runner adds +10% (up to +50%). Every lap pays Cash and XP. The area is a no-PvP zone. |
 | `Village.luau` | **Jinglewild Christmas Market** at the start of the track, at the entrance to Tinsel Meadow (Z 215–400). It has stalls, light strings, a big tree, a skating rink, a carousel and braziers. The *Hot Cocoa* stall gives a speed boost; the *Ornaments* stall opens Holiday Styles. |
+| `Heist.luau` | **Great Tree Heist** at the end of the track (see below). |
+| `PetLooks.luau` | Maps the 30 pet ids onto the 10 AI pet models (P31–P40): 2 species per biome, each in 3 tiers. The ids are unchanged, so existing saves keep working. |
 | `Life.luau` | Server NPCs: vendors, shoppers, carolers, hub strollers and joggers on the loop. They use their own collision group, so they never block players. |
 | `Ambient.luau` (client) | Field of view and wind streaks scale with real running speed. Bird flocks fly over the map. |
+
+## Great Tree Heist
+
+1. **Steal:** the Great Tree stands at the end of the track (Z ≈ 5120). Hold the prompt for 2.5 s to steal it.
+2. **Carry:** the thief carries the tree on their back and walks 10% slower. Every nest guardian on the map hunts them, and hunters keep spawning ahead of them. If anything catches the thief, the tree goes back to the grove.
+3. **Deliver:** the tree must go to the **Escape Arena**, not home. The arena is east of the plaza, through an opening in the hub's east wall. The thief has 5 minutes to get there.
+4. **Survive:** when the thief enters the arena, the gate seals and everyone runs at a fixed 30 studs/s, so Speed stats do not matter. Creatures pour out of six caves for 45 s and get faster over time.
+5. **Reward:** surviving gives a large Cash reward that grows with rebirths and level, 450 XP, the rarest ornament from the last biome, and the *Tree Thief* title. The tree regrows 60 s after a success and 25 s after a failure.
+
+The `ClientAnim.luau` workaround: the place uses `Workspace.AuthorityMode = Server`, which overwrites local edits to server-owned parts. ClientAnim therefore animates local copies of creatures, pets, eggs and spinners, and hides the originals locally with `LocalTransparencyModifier`.
 
 ## Admin panel
 
