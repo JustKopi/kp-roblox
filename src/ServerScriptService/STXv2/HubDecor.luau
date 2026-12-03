@@ -188,7 +188,7 @@ local function biomeDecor(parent)
 		return true
 	end
 	local n = 0
-	for z = 230, (Core.Config.Map.TrackZMax or 5200) - 30, 70 do
+	for z = 230, 4860, 70 do -- 4880-tól a vásári falu (Village.luau) jön
 		local b = Data.BiomeAtZ(z)
 		local set = b and BIOME_SET[b.Id]
 		if set then

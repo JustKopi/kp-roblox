@@ -2,6 +2,7 @@
 -- Steal The XMas v2 – Speed stat: treadmill + running training, walk speed, biome gates.
 local Core = require(script.Parent.Core)
 local World = require(script.Parent.World)
+local RunLoop = require(script.Parent.RunLoop)
 local Config, Data = Core.Config, Core.Data
 local SP = Config.Speed
 local ONLINE_SPEED_EVERY = 5 -- mp-enként +1 Speed minden fent lévő játékosnak
@@ -27,7 +28,7 @@ function Speed.ZoneAt(pos: Vector3)
 end
 
 function Speed.InNoPvPZone(pos: Vector3): boolean
-	if Speed.ZoneAt(pos) then
+	if Speed.ZoneAt(pos) or RunLoop.InAnnex(pos) then
 		return true
 	end
 	local bz = Config.Map.BossZone
@@ -67,6 +68,7 @@ function Speed.ApplyWalk(player: Player, s)
 end
 
 local function tick(dt: number)
+	local loopRunners = 0
 	for player, s in pairs(Core.S) do
 		local root = Core.Root(player)
 		local hum = Core.Humanoid(player)
@@ -118,20 +120,32 @@ local function tick(dt: number)
 			else
 				-- running training: real displacement on the ground
 				local last = s.lastPos
-				if last and not s.carrying then
+				local moving = false
+				if last and not s.carrying and dt > 0 then
 					local flat = Vector3.new(pos.X - last.X, 0, pos.Z - last.Z).Magnitude / dt
-					if flat >= SP.MinRunDisplacementPerSecond and flat < 200 then
-						p.Speed = math.min(SP.Cap, p.Speed + SP.RunTrainingPerSecond * dt)
+					moving = flat >= SP.MinRunDisplacementPerSecond and flat < 400
+				end
+				if RunLoop.Track(player, s, pos, moving) then
+					-- Jingle Loop: a saját edzési ráta egy része × tömeg-bónusz
+					loopRunners += 1
+					p.Speed = math.min(SP.Cap, p.Speed + Speed.Rate(s) * RunLoop.TrainFactor * RunLoop.CrowdMult() * dt)
+					s.trainSeconds = (s.trainSeconds or 0) + dt
+					if s.trainSeconds >= SP.TrainingXPEverySeconds then
+						s.trainSeconds -= SP.TrainingXPEverySeconds
+						Core.AddXP(player, SP.TrainingXP)
 					end
+				elseif moving then
+					p.Speed = math.min(SP.Cap, p.Speed + SP.RunTrainingPerSecond * dt)
 				end
 			end
 			s.lastPos = pos
-			-- online jutalom: aki fent van, 5 mp-enként +1 Speed (AFK is)
+			-- online jutalom: aki fent van, 5 mp-enként passzív Speed (AFK is) – a saját fejlődéssel nő
 			s.onlineAcc = (s.onlineAcc or 0) + dt
 			if s.onlineAcc >= ONLINE_SPEED_EVERY then
 				local n = math.floor(s.onlineAcc / ONLINE_SPEED_EVERY)
 				s.onlineAcc -= n * ONLINE_SPEED_EVERY
-				p.Speed = math.min(SP.Cap, p.Speed + n)
+				local per = Config.PassiveSpeedPerTick(Speed.Rate(s), Data.Level(p.XP))
+				p.Speed = math.min(SP.Cap, p.Speed + n * per)
 			end
 			if player:GetAttribute("Training") ~= training then
 				player:SetAttribute("Training", training)
@@ -148,6 +162,7 @@ local function tick(dt: number)
 			s.dirty = true
 		end
 	end
+	RunLoop.SetRunners(loopRunners)
 end
 
 function Speed.Start()

@@ -658,8 +658,8 @@ function Eggs.IncomePerSecond(s): number
 	for _, pet in pairs(p.Pets) do
 		total += Config.PetIncome(pet.PetId, pet.MutationId, pet.SizeId, p.HouseTier, p.Rebirths, Core.Flags.DoubleCash)
 	end
-	-- barát-bónusz (Rewards: s.friendMult, max 1.10)
-	return total * (s.friendMult or 1)
+	-- barát-bónusz (Rewards: s.friendMult, max 1.10) × saját fejlődés (szint + Speed)
+	return total * (s.friendMult or 1) * Config.ProgressIncomeMult(Data.Level(p.XP), p.Speed)
 end
 
 function Eggs.Collect(player: Player)

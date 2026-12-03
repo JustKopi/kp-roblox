@@ -372,14 +372,8 @@ function FX.Handle(kind: string, d, UI)
 		end
 		FX.Shake(0.25, 0.4)
 	elseif kind == "Boost" then
-		local cam = workspace.CurrentCamera
-		if cam then
-			local base = Config.VFX and Config.VFX.FOVBase or 70
-			TweenService:Create(cam, TweenInfo.new(0.2), { FieldOfView = base + 14 }):Play()
-			task.delay(d.Seconds or 2, function()
-				TweenService:Create(cam, TweenInfo.new(0.5), { FieldOfView = base }):Play()
-			end)
-		end
+		-- a látószöget az Ambient (sebesség-érzet) kezeli: ez csak jelzi a boost végét (helyi attribútum)
+		player:SetAttribute("BoostFOVUntil", os.clock() + (d.Seconds or 2))
 		UI.PlaySound("Good")
 	elseif kind == "BossSpawn" or kind == "BossDefeat" then
 		burst(d.Pos + Vector3.new(0, 8, 0), Color3.fromRGB(255, 90, 110), 120, 2)

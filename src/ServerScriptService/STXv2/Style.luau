@@ -28,6 +28,7 @@ local GROUND = {
 local WALL_A, WALL_B = rgb(156, 98, 62), rgb(132, 80, 50)
 local ICING = rgb(255, 255, 255)
 local TILE = 40
+local VILLAGE_Z1 = 4880 -- karácsonyi vásár (Village.luau) kezdete
 local WALL_H = 44
 
 function Style.Lighting()
@@ -211,7 +212,7 @@ local function walls(parent)
 	local hub = Config.Map.Parts[1]
 	local hubHalf = hub.Size[1] / 2
 	local hubZ1 = hub.Offset[3] - hub.Size[3] / 2
-	wallZ(parent, -hubHalf, 1, hubZ1, zStart)
+	wallZOpen(parent, -hubHalf, 1, hubZ1, zStart, { table.clone(require(script.Parent.RunLoop).Opening) }) -- nyílás a Jingle Loop felé
 	wallZOpen(parent, hubHalf, -1, hubZ1, zStart, { { -322, -278 } })
 	wallX(parent, hubZ1, 1, -hubHalf - 6, hubHalf + 6)
 	-- összekötő a hub és a keskenyebb folyosó között
@@ -305,7 +306,7 @@ Style.SnowBase = snowBase
 local function decor(parent)
 	local rng = Random.new(1225)
 	for bi, b in ipairs(Config.Biomes) do
-		local z1, z2 = b.ZMin + 60, b.ZMax - 60
+		local z1, z2 = b.ZMin + 60, math.min(b.ZMax - 60, VILLAGE_Z1 - 20) -- a vásári falu területe szabadon marad
 		-- 2 tó
 		for k = 1, 2 do
 			local side = (k % 2 == 0) and 1 or -1
@@ -392,6 +393,62 @@ local function collider(m: Model, size, pos)
 	c.Parent = m
 end
 
+-- doboz (cf,size) befoglaló tartománya a modell pivot-terében
+local function localAABB(pivot: CFrame, cf: CFrame, size: Vector3)
+	local mn, mx = Vector3.new(math.huge, math.huge, math.huge), Vector3.new(-math.huge, -math.huge, -math.huge)
+	for _, sx in ipairs({ -0.5, 0.5 }) do
+		for _, sy in ipairs({ -0.5, 0.5 }) do
+			for _, sz in ipairs({ -0.5, 0.5 }) do
+				local p = pivot:PointToObjectSpace(cf * Vector3.new(size.X * sx, size.Y * sy, size.Z * sz))
+				mn, mx = mn:Min(p), mx:Max(p)
+			end
+		end
+	end
+	return mn, mx
+end
+
+-- Futópad-korlátok: konzol (a modell "console" részéből mérve) + két oldalkorlát; hátul nyitott a feljutáshoz.
+-- Enélkül futás közben át lehetett menni a pad elején (főleg a szorzós/fizetős padokon).
+local function treadmillGuards(m: Model, beltY: number)
+	local pivot = m:GetPivot()
+	local cf, size = m:GetBoundingBox()
+	local mn, mx = localAABB(pivot, cf, size)
+	local cMin, cMax
+	for _, d in ipairs(m:GetDescendants()) do
+		if (d:IsA("Model") or d:IsA("BasePart")) and d.Name:lower():find("console") then
+			local ccf, csize
+			if d:IsA("Model") then
+				ccf, csize = d:GetBoundingBox()
+			else
+				ccf, csize = d.CFrame, d.Size
+			end
+			local a, b = localAABB(pivot, ccf, csize)
+			cMin, cMax = cMin and cMin:Min(a) or a, cMax and cMax:Max(b) or b
+		end
+	end
+	local top = math.max(beltY + 5.5, mx.Y)
+	if cMin and (cMax.Z - cMin.Z) > (mx.Z - mn.Z) * 0.5 then
+		cMin = nil -- a "console" rész túl nagy (pl. a vázzal egyben): biztonságos alapeset
+	end
+	if cMin then
+		-- a konzol oldalán (eleje): teljes szélességű fal a szalagtól a konzol tetejéig
+		local zc = (cMin.Z + cMax.Z) / 2
+		local front = zc < 0 and cMin.Z or cMax.Z
+		local depth = math.max(1.2, cMax.Z - cMin.Z)
+		local zMid = zc < 0 and (front + depth / 2) or (front - depth / 2)
+		collider(m, { mx.X - mn.X, top - beltY, depth }, { (mn.X + mx.X) / 2, (beltY + top) / 2, zMid })
+	else
+		-- nincs elnevezett konzol: az elülső (-Z) végre teszünk falat
+		collider(m, { mx.X - mn.X, top - beltY, 1.4 }, { (mn.X + mx.X) / 2, (beltY + top) / 2, mn.Z + 0.7 })
+	end
+	-- oldalkorlátok
+	local railH = 3.6
+	for _, x in ipairs({ mn.X - 0.3, mx.X + 0.3 }) do
+		collider(m, { 0.6, railH, mx.Z - mn.Z }, { x, beltY + railH / 2, (mn.Z + mx.Z) / 2 })
+	end
+end
+Style.TreadmillGuards = treadmillGuards
+
 function Style.Colliders(root: Instance)
 	for _, m in ipairs(root:GetDescendants()) do
 		if m:IsA("Model") and m:GetAttribute("AI") and not m:GetAttribute("Anim") and not m:FindFirstChild("Collider") then
@@ -399,6 +456,9 @@ function Style.Colliders(root: Instance)
 			if list then
 				for _, c in ipairs(list) do
 					collider(m, c.Size, c.Pos)
+				end
+				if m.Name == "PaidTreadmill" then
+					treadmillGuards(m, list[1].Size[2])
 				end
 			elseif m.Name == "GiantEgg" then
 				local _, size = m:GetBoundingBox()
@@ -441,7 +501,12 @@ function Style.Apply(root: Instance, terrain: Instance)
 	task.spawn(snowBase)
 	Style.Belts(root)
 	Style.Colliders(root)
+	require(script.Parent.RunLoop).Build(root)
 	require(script.Parent.HubDecor).Build(root)
+	task.spawn(function()
+		require(script.Parent.Village).Build(root)
+		require(script.Parent.Life).Start(root)
+	end)
 end
 
 return Style

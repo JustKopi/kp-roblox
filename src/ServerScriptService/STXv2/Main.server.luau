@@ -83,6 +83,7 @@ local function snapshot(player: Player, s)
 	local level = Data.Level(p.XP)
 	local row = Data.LevelRow(level)
 	local nextRow = Config.Levels[level + 1]
+	local progMult = Config.ProgressIncomeMult(level, p.Speed)
 	local pets = {}
 	for _, pet in pairs(p.Pets) do
 		table.insert(pets, {
@@ -91,7 +92,7 @@ local function snapshot(player: Player, s)
 			MutationId = pet.MutationId,
 			SizeId = pet.SizeId,
 			Slot = pet.Slot,
-			Income = Config.PetIncome(pet.PetId, pet.MutationId, pet.SizeId, p.HouseTier, p.Rebirths, false),
+			Income = Config.PetIncome(pet.PetId, pet.MutationId, pet.SizeId, p.HouseTier, p.Rebirths, false) * progMult,
 			Sell = Config.PetSellValue(pet.PetId, pet.MutationId, pet.SizeId),
 		})
 	end
@@ -117,6 +118,7 @@ local function snapshot(player: Player, s)
 		Cash = p.Cash,
 		Uncollected = p.Uncollected,
 		Income = s.income or 0,
+		IncomeMult = Config.ProgressIncomeMult(level, p.Speed),
 		Speed = p.Speed,
 		TrainRate = Speed.Rate(s),
 		XP = p.XP,
@@ -273,6 +275,20 @@ local function onPlayerAdded(player: Player)
 	end
 	if profile.TutorialStep <= 5 then
 		Core.Popup(player, { Kind = "Welcome" })
+	end
+	-- offline jövedelem: a távollét alatt is termelnek a háziállatok (csökkentett rátával, plafonnal)
+	local B = Config.Base
+	if B.OfflineIncomeEnabled and type(profile.SavedAt) == "number" then
+		local away = math.clamp(os.time() - profile.SavedAt, 0, (B.OfflineIncomeMaxHours or 8) * 3600)
+		local earned = math.floor(Eggs.IncomePerSecond(s) * away * (B.OfflineIncomeRate or 0.3))
+		if away >= 60 and earned > 0 then
+			profile.Uncollected = math.min(profile.Uncollected + earned, Config.Server.MaxUncollected)
+			task.delay(4, function()
+				if player.Parent then
+					Core.Toast(player, ("While you were away your pets earned $%s – collect it at your lodge!"):format(Core.Format.Money(earned)), "Good")
+				end
+			end)
+		end
 	end
 end
 

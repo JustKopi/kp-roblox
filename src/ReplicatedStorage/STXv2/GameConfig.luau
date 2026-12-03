@@ -56,9 +56,9 @@ local Config = {
     ["Speed"] = {
         ["Start"] = 0,
         ["Cap"] = 20000,
-        ["BaseWalkSpeed"] = 24,
-        ["SqrtFactor"] = 0.75,
-        ["MaxWalkBonus"] = 96,
+        ["BaseWalkSpeed"] = 22,
+        ["SqrtFactor"] = 1.3,
+        ["MaxWalkBonus"] = 130,
         ["CarryMultiplier"] = 0.85,
         ["TrainingTickSeconds"] = 1,
         ["RunTrainingPerSecond"] = 0.2,
@@ -11048,7 +11048,9 @@ local Config = {
         ["SellIncomeSeconds"] = 30,
         ["SellConfirmSeconds"] = 2,
         ["EarnOnlyPlacedPets"] = true,
-        ["OfflineIncomeEnabled"] = false,
+        ["OfflineIncomeEnabled"] = true,
+        ["OfflineIncomeRate"] = 0.3,
+        ["OfflineIncomeMaxHours"] = 8,
         ["HatchSelection"] = "OldestDepositFirst",
         ["PetDisplayScale"] = 0.8,
         ["LockVolumeHeight"] = 40,
@@ -15665,6 +15667,18 @@ function Config.WalkSpeed(speed, carrying, sizeId, precision)
         end
     end
     return result
+end
+
+-- Saját fejlődéssel növő passzív jövedelem-szorzó (szint + Speed): L1/0 Speed = x1, L50/20k Speed ≈ x3
+function Config.ProgressIncomeMult(level, speed)
+    local lv = math.max(1, math.min(50, math.floor(level or 1)))
+    local sp = math.max(0, math.min(Config.Speed.Cap, speed or 0))
+    return (1 + 0.03 * (lv - 1)) * (1 + 0.1 * math.log10(1 + sp / 100))
+end
+
+-- Online passzív Speed 5 mp-enként: a saját edzési rátával és szinttel nő (min. 1)
+function Config.PassiveSpeedPerTick(trainRate, level)
+    return math.max(1, math.floor((trainRate or 1) * 0.5 + (level or 1) * 0.2))
 end
 
 function Config.CanEnterBiome(speed, biomeId)

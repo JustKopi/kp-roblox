@@ -23,6 +23,7 @@ end
 
 UI.Init(send)
 task.spawn(require(script.Parent:WaitForChild("ClientAnim")).Init)
+task.spawn(require(script.Parent:WaitForChild("Ambient")).Init) -- sebesség-érzet (FOV, szél) + madarak
 
 UI.ShakeFn = FX.Shake
 
