@@ -1,0 +1,665 @@
+[
+  {
+    "Id": "P41",
+    "Name": "Holly Button Mouse",
+    "Type": "animal",
+    "Biome": "B1",
+    "Rarity": "Common",
+    "IncomePerSecond": 1,
+    "Kind": "Mouse",
+    "Pools": [
+      {
+        "Egg": "E01",
+        "Weight": 20
+      }
+    ],
+    "Model": {
+      "prompt": "Cute chunky low-poly toy cream mouse, red scarf, green holly ears; readable silhouette, facing forward, standing pose, no text/logos.",
+      "partNames": [
+        "Body",
+        "Head",
+        "Foot1",
+        "Foot2",
+        "Foot3",
+        "Foot4",
+        "Tail",
+        "EarL",
+        "EarR"
+      ],
+      "idle": "Softly bounces, twitches ears, and swishes its curved tail.",
+      "colors": [
+        "Cream",
+        "Christmas red",
+        "Pine green"
+      ]
+    },
+    "Description": "Kíváncsi kisegér, aki minden masni alá bekukkant. Krémszínű, kerek testét piros sál és a füle tövébe simuló zöld magyaldísz teszi ünnepivé; vastag, ívelt farka messziről felismerhető."
+  },
+  {
+    "Id": "P42",
+    "Name": "Ribbon Acorn Squirrel",
+    "Type": "animal",
+    "Biome": "B1",
+    "Rarity": "Common",
+    "IncomePerSecond": 2,
+    "Kind": "Squirrel",
+    "Pools": [
+      {
+        "Egg": "E02",
+        "Weight": 20
+      }
+    ],
+    "Model": {
+      "prompt": "Cute chunky low-poly toy cocoa squirrel, red ribbon, cream acorn-shaped tail; readable silhouette, facing forward, standing pose, no text/logos.",
+      "partNames": [
+        "Body",
+        "Head",
+        "Foot1",
+        "Foot2",
+        "Foot3",
+        "Foot4",
+        "Tail",
+        "EarL",
+        "EarR"
+      ],
+      "idle": "Bobs its head and gently curls its oversized tail.",
+      "colors": [
+        "Cocoa brown",
+        "Christmas red",
+        "Cream"
+      ]
+    },
+    "Description": "Gondos kis gyűjtögető, aki képzeletbeli diókat számol. Kakaóbarna teste, rövid lábai és makkformára kerekített krémszínű bozontos farka saját sziluettet ad; nyakán nagy piros masni ül."
+  },
+  {
+    "Id": "P43",
+    "Name": "Tinsel Sprout",
+    "Type": "entity",
+    "Biome": "B1",
+    "Rarity": "Uncommon",
+    "IncomePerSecond": 3,
+    "Kind": "Tree",
+    "Pools": [
+      {
+        "Egg": "E03",
+        "Weight": 20
+      }
+    ],
+    "Model": {
+      "prompt": "Cute chunky low-poly toy smiling green Christmas sapling, gold star face, red boots; readable silhouette, facing forward, standing pose, no text/logos.",
+      "partNames": [
+        "Body",
+        "Head",
+        "Foot1",
+        "Foot2"
+      ],
+      "idle": "Sways its layered body and takes tiny alternating steps.",
+      "colors": [
+        "Pine green",
+        "Gold",
+        "Christmas red"
+      ]
+    },
+    "Description": "Lelkes kis karácsonyfa, aki mindenkinek elsőként integetne a lombjával. Három tömzsi lombszint a teste, lekerekített arany csillagarc a feje, két piros csizma a lába; a gömbdíszek a testbe épülnek."
+  },
+  {
+    "Id": "P44",
+    "Name": "Stocking Shuffle",
+    "Type": "entity",
+    "Biome": "B1",
+    "Rarity": "Uncommon",
+    "IncomePerSecond": 4,
+    "Kind": "Stocking",
+    "Pools": [
+      {
+        "Egg": "E04",
+        "Weight": 20
+      }
+    ],
+    "Model": {
+      "prompt": "Cute chunky low-poly toy red stocking creature, cream cuff face, green slipper feet; readable silhouette, facing forward, standing pose, no text/logos.",
+      "partNames": [
+        "Body",
+        "Head",
+        "Foot1",
+        "Foot2"
+      ],
+      "idle": "Bounces on slipper feet while its cuff-shaped head tilts.",
+      "colors": [
+        "Christmas red",
+        "Cream",
+        "Pine green"
+      ]
+    },
+    "Description": "Örökké jókedvű, kissé félénk zoknilény. Piros zsákteste fölött krémszínű, különálló mandzsettafej mosolyog; az oldalra forduló zokniorr és két zöld papucsláb könnyen olvasható formát ad."
+  },
+  {
+    "Id": "P45",
+    "Name": "Sleighbell Robin",
+    "Type": "animal",
+    "Biome": "B2",
+    "Rarity": "Uncommon",
+    "IncomePerSecond": 12,
+    "Kind": "Robin",
+    "Pools": [
+      {
+        "Egg": "E06",
+        "Weight": 20
+      }
+    ],
+    "Model": {
+      "prompt": "Cute chunky low-poly toy red robin, cream wings, gold bell chest; readable silhouette, facing forward, standing pose, no text/logos.",
+      "partNames": [
+        "Body",
+        "Head",
+        "WingL",
+        "WingR",
+        "Foot1",
+        "Foot2",
+        "Tail"
+      ],
+      "idle": "Bobs gently above its perch and makes soft wing flaps.",
+      "colors": [
+        "Christmas red",
+        "Cream",
+        "Gold"
+      ]
+    },
+    "Description": "Társaságkedvelő vörösbegy, aki mindig képzeletbeli csilingelésre táncol. Kerek piros mellkasán arany csengőforma domborodik, krémszínű szárnyai rövidek és vastagok; a csengő nem külön animált alkatrész."
+  },
+  {
+    "Id": "P46",
+    "Name": "Peppermint Lop",
+    "Type": "animal",
+    "Biome": "B2",
+    "Rarity": "Rare",
+    "IncomePerSecond": 16,
+    "Kind": "Rabbit",
+    "Pools": [
+      {
+        "Egg": "E07",
+        "Weight": 20
+      }
+    ],
+    "Model": {
+      "prompt": "Cute chunky low-poly toy cream lop rabbit, red striped ears, mint bow; readable silhouette, facing forward, standing pose, no text/logos.",
+      "partNames": [
+        "Body",
+        "Head",
+        "Foot1",
+        "Foot2",
+        "Foot3",
+        "Foot4",
+        "Tail",
+        "EarL",
+        "EarR"
+      ],
+      "idle": "Makes small hops and lets its thick floppy ears sway.",
+      "colors": [
+        "Cream",
+        "Christmas red",
+        "Mint green"
+      ]
+    },
+    "Description": "Nyugodt, bújós nyuszi, aki a cukorkaösvény mellett szundikál. Hosszú, lekonyuló fülein piros csíkok futnak, krémszínű bundáját mentazöld csokornyakkendő töri meg; nincs vékony, törékeny szőrrészlet."
+  },
+  {
+    "Id": "P47",
+    "Name": "Cocoa Cupkin",
+    "Type": "entity",
+    "Biome": "B2",
+    "Rarity": "Rare",
+    "IncomePerSecond": 22,
+    "Kind": "Mug",
+    "Pools": [
+      {
+        "Egg": "E08",
+        "Weight": 20
+      }
+    ],
+    "Model": {
+      "prompt": "Cute chunky low-poly toy red cocoa mug creature, cream marshmallow head, mint boots; readable silhouette, facing forward, standing pose, no text/logos.",
+      "partNames": [
+        "Body",
+        "Head",
+        "Foot1",
+        "Foot2"
+      ],
+      "idle": "Waddles on short boots and nods its marshmallow head.",
+      "colors": [
+        "Christmas red",
+        "Cream",
+        "Mint green"
+      ]
+    },
+    "Description": "Vendégváró bögrelény, aki úgy bólogat, mintha meleg italt kínálna. Tömzsi piros bögréje a test, nagy krémszínű pillecukor az arcot hordozó fej; a vastag fül a testhez olvad, a mentaszínű lábak külön mozognak."
+  },
+  {
+    "Id": "P48",
+    "Name": "Mintwheel Mirth",
+    "Type": "entity",
+    "Biome": "B2",
+    "Rarity": "Epic",
+    "IncomePerSecond": 30,
+    "Kind": "Pinwheel",
+    "Pools": [
+      {
+        "Egg": "E09",
+        "Weight": 20
+      }
+    ],
+    "Model": {
+      "prompt": "Cute chunky low-poly toy mint candy pinwheel sprite, red collar, cream boots; readable silhouette, facing forward, standing pose, no text/logos.",
+      "partNames": [
+        "Body",
+        "Head",
+        "Foot1",
+        "Foot2"
+      ],
+      "idle": "Gently rocks its round head and bounces on alternating feet.",
+      "colors": [
+        "Mint green",
+        "Christmas red",
+        "Cream"
+      ]
+    },
+    "Description": "Vidám cukorkakerék-lény, aki minden megérkezésnél kis örömtáncot jár. Mentazöld, piros mintás korongfeje egy rövid galléros test fölött ül; mosolya elöl van, a fej csak finoman billen, nem kell folyamatos forgatás."
+  },
+  {
+    "Id": "P49",
+    "Name": "Lantern Pebble Seal",
+    "Type": "animal",
+    "Biome": "B3",
+    "Rarity": "Rare",
+    "IncomePerSecond": 80,
+    "Kind": "Seal",
+    "Pools": [
+      {
+        "Egg": "E11",
+        "Weight": 20
+      }
+    ],
+    "Model": {
+      "prompt": "Cute chunky low-poly toy ice-blue seal pup, cream face, gold lantern chest; readable silhouette, facing forward, standing pose, no text/logos.",
+      "partNames": [
+        "Body",
+        "Head",
+        "Foot1",
+        "Foot2",
+        "Tail",
+        "Flipper"
+      ],
+      "idle": "Waddles on two short feet and rocks its broad flipper.",
+      "colors": [
+        "Ice blue",
+        "Cream",
+        "Gold"
+      ]
+    },
+    "Description": "Békés fókakölyök, aki pihenés közben kavicsnak tetteti magát. Jégkék, csepp alakú teste krémszínű arcot és arany lámpásmintát kap; két rövid támasztóláb és egy széles hasi uszony teszi lehetővé a játékos totyogást."
+  },
+  {
+    "Id": "P50",
+    "Name": "Frostmitt Bear",
+    "Type": "animal",
+    "Biome": "B3",
+    "Rarity": "Epic",
+    "IncomePerSecond": 110,
+    "Kind": "Bear",
+    "Pools": [
+      {
+        "Egg": "E12",
+        "Weight": 20
+      }
+    ],
+    "Model": {
+      "prompt": "Cute chunky low-poly toy cream polar bear cub, ice-blue mittens, gold scarf; readable silhouette, facing forward, standing pose, no text/logos.",
+      "partNames": [
+        "Body",
+        "Head",
+        "Foot1",
+        "Foot2",
+        "Foot3",
+        "Foot4",
+        "Tail",
+        "EarL",
+        "EarR"
+      ],
+      "idle": "Shifts its weight between chunky paws and nods sleepily.",
+      "colors": [
+        "Cream",
+        "Ice blue",
+        "Gold"
+      ]
+    },
+    "Description": "Álmos, barátságos jegesmedvebocs, aki mindenkit nyugodtan figyel. Négy tömzsi mancsán jégkék kesztyűformák ülnek, krémszínű fejét kis kerek fülek keretezik, arany sálja vastagon a testhez simul."
+  },
+  {
+    "Id": "P51",
+    "Name": "Snowglobe Wink",
+    "Type": "entity",
+    "Biome": "B3",
+    "Rarity": "Epic",
+    "IncomePerSecond": 150,
+    "Kind": "Snowglobe",
+    "Pools": [
+      {
+        "Egg": "E13",
+        "Weight": 20
+      }
+    ],
+    "Model": {
+      "prompt": "Cute chunky low-poly toy snow-globe sprite, ice-blue dome face, gold base, cream boots; readable silhouette, facing forward, standing pose, no text/logos.",
+      "partNames": [
+        "Body",
+        "Head",
+        "Foot1",
+        "Foot2"
+      ],
+      "idle": "Bobs its globe head and shuffles its rounded boots.",
+      "colors": [
+        "Ice blue",
+        "Gold",
+        "Cream"
+      ]
+    },
+    "Description": "Álmodozó hógömblény, aki a gleccser fényét őrzi. Arany talapzatteste fölött opálos jégkék gömbfej mosolyog; a hópihék krémszínű, felületi díszek, ezért az arc átlátszó üveg és belső részecskék nélkül is látható."
+  },
+  {
+    "Id": "P52",
+    "Name": "Candlebeam Cheery",
+    "Type": "entity",
+    "Biome": "B3",
+    "Rarity": "Legendary",
+    "IncomePerSecond": 210,
+    "Kind": "Candle",
+    "Pools": [
+      {
+        "Egg": "E14",
+        "Weight": 20
+      }
+    ],
+    "Model": {
+      "prompt": "Cute chunky low-poly toy cream candle creature, gold teardrop head, ice-blue boots; readable silhouette, facing forward, standing pose, no text/logos.",
+      "partNames": [
+        "Body",
+        "Head",
+        "Foot1",
+        "Foot2"
+      ],
+      "idle": "Sways softly and tilts its rounded glowing head.",
+      "colors": [
+        "Cream",
+        "Gold",
+        "Ice blue"
+      ]
+    },
+    "Description": "Derűs gyertyalény, aki kicsi fényfoltként járja a jégösvényt. Krémszínű viaszteste fölött lekerekített arany cseppfej ül, azon van az arc; a játékos fényforma szilárd játékalkatrész, a két csizma jégkék."
+  },
+  {
+    "Id": "P53",
+    "Name": "Gingergear Beaver",
+    "Type": "animal",
+    "Biome": "B4",
+    "Rarity": "Epic",
+    "IncomePerSecond": 650,
+    "Kind": "Beaver",
+    "Pools": [
+      {
+        "Egg": "E16",
+        "Weight": 20
+      }
+    ],
+    "Model": {
+      "prompt": "Cute chunky low-poly toy gingerbread beaver, cream icing trim, gold cog-shaped tail; readable silhouette, facing forward, standing pose, no text/logos.",
+      "partNames": [
+        "Body",
+        "Head",
+        "Foot1",
+        "Foot2",
+        "Foot3",
+        "Foot4",
+        "Tail",
+        "EarL",
+        "EarR"
+      ],
+      "idle": "Nods industriously and slowly swishes its broad paddle tail.",
+      "colors": [
+        "Gingerbread brown",
+        "Cream",
+        "Gold"
+      ]
+    },
+    "Description": "Szorgalmas kis barkácsoló, aki képzeletbeli süteményhidakat ellenőriz. Mézeskalácsbarna testét krémszínű mázcsíkok fogják össze; lapos, lekerekített fogaskerékmintás arany farka külön mozog, élei puhák."
+  },
+  {
+    "Id": "P54",
+    "Name": "Toffee Pocket Hamster",
+    "Type": "animal",
+    "Biome": "B4",
+    "Rarity": "Legendary",
+    "IncomePerSecond": 900,
+    "Kind": "Hamster",
+    "Pools": [
+      {
+        "Egg": "E17",
+        "Weight": 20
+      }
+    ],
+    "Model": {
+      "prompt": "Cute chunky low-poly toy toffee hamster, cream cheeks, gold clock belly; readable silhouette, facing forward, standing pose, no text/logos.",
+      "partNames": [
+        "Body",
+        "Head",
+        "Foot1",
+        "Foot2",
+        "Foot3",
+        "Foot4",
+        "Tail",
+        "EarL",
+        "EarR"
+      ],
+      "idle": "Bounces lightly and turns its oversized cheeks side to side.",
+      "colors": [
+        "Toffee brown",
+        "Cream",
+        "Gold"
+      ]
+    },
+    "Description": "Izgatott hörcsög, aki mindig úgy néz ki, mintha túl sok ünnepi falatot gyűjtött volna. Karamellbarna teste nagy krémszínű pofazacskókat és arany, számjegyek nélküli óramintát kap; a minta nem igényel új alkatrésznevet."
+  },
+  {
+    "Id": "P55",
+    "Name": "Gingerstep Cottage",
+    "Type": "entity",
+    "Biome": "B4",
+    "Rarity": "Legendary",
+    "IncomePerSecond": 1300,
+    "Kind": "Cottage",
+    "Pools": [
+      {
+        "Egg": "E18",
+        "Weight": 20
+      }
+    ],
+    "Model": {
+      "prompt": "Cute chunky low-poly toy walking gingerbread cottage, cream roof face, red boots; readable silhouette, facing forward, standing pose, no text/logos.",
+      "partNames": [
+        "Body",
+        "Head",
+        "Foot1",
+        "Foot2"
+      ],
+      "idle": "Rocks its roof-shaped head and takes short marching steps.",
+      "colors": [
+        "Gingerbread brown",
+        "Cream",
+        "Christmas red"
+      ]
+    },
+    "Description": "Otthonos kis mézeskalácsház, aki mindig helyet keres a következő ünnepségnek. A házdoboz a test, a vastag krémszínű tető homlokzatán ülő arc a külön fej; két piros csizmán sétál, ablaka és ajtaja a test felületi dísze."
+  },
+  {
+    "Id": "P56",
+    "Name": "Carolclock Cadet",
+    "Type": "entity",
+    "Biome": "B4",
+    "Rarity": "Mythic",
+    "IncomePerSecond": 2600,
+    "Kind": "ToySoldier",
+    "Pools": [
+      {
+        "Egg": "E20",
+        "Weight": 1
+      }
+    ],
+    "Model": {
+      "prompt": "Cute chunky low-poly toy smiling red wooden toy soldier, gold clockwork hat, cream boots; readable silhouette, facing forward, standing pose, no text/logos.",
+      "partNames": [
+        "Body",
+        "Head",
+        "Foot1",
+        "Foot2"
+      ],
+      "idle": "Makes tiny parade steps and gives a gentle head bow.",
+      "colors": [
+        "Christmas red",
+        "Gold",
+        "Cream"
+      ]
+    },
+    "Description": "B4 ritka díszdarabja egy udvarias, mosolygó fajátékkatona. Piros, hordó alakú kabátját arany óramotívum, kerek állát és vastag sapkáját puha ívek jellemzik; a karok a testre festett díszek, kezében nincs tárgy."
+  },
+  {
+    "Id": "P57",
+    "Name": "Aurora Ribbon Swan",
+    "Type": "animal",
+    "Biome": "B5",
+    "Rarity": "Legendary",
+    "IncomePerSecond": 5500,
+    "Kind": "Swan",
+    "Pools": [
+      {
+        "Egg": "E21",
+        "Weight": 20
+      }
+    ],
+    "Model": {
+      "prompt": "Cute chunky low-poly toy cream swan, mint ribbon wings, lilac star crest; readable silhouette, facing forward, standing pose, no text/logos.",
+      "partNames": [
+        "Body",
+        "Head",
+        "WingL",
+        "WingR",
+        "Foot1",
+        "Foot2",
+        "Tail"
+      ],
+      "idle": "Gently hovers, flaps its broad wings, and bows its head.",
+      "colors": [
+        "Cream",
+        "Mint green",
+        "Lilac"
+      ]
+    },
+    "Description": "Méltóságteljes, mégis kíváncsi hattyú, aki a sarki fényt követi. Krémszínű teste mellett mentazöld, szalagmintás szárnyak nyílnak; rövid, vastag nyaka a fej része, lilás csillagbóbitája tömör és lekerekített."
+  },
+  {
+    "Id": "P58",
+    "Name": "Crowncloud Lamb",
+    "Type": "animal",
+    "Biome": "B5",
+    "Rarity": "Legendary",
+    "IncomePerSecond": 8000,
+    "Kind": "Sheep",
+    "Pools": [
+      {
+        "Egg": "E22",
+        "Weight": 20
+      }
+    ],
+    "Model": {
+      "prompt": "Cute chunky low-poly toy cream arctic lamb, lilac wool curls, gold star crown; readable silhouette, facing forward, standing pose, no text/logos.",
+      "partNames": [
+        "Body",
+        "Head",
+        "Foot1",
+        "Foot2",
+        "Foot3",
+        "Foot4",
+        "Tail",
+        "EarL",
+        "EarR"
+      ],
+      "idle": "Bounces its rounded wool body and flicks its soft ears.",
+      "colors": [
+        "Cream",
+        "Lilac",
+        "Gold"
+      ]
+    },
+    "Description": "Bújós sarki bárány, aki felhőnek képzeli a bundáját. Krémszínű, nagy gömbfürtjeit kevés lila gyapjúforma tagolja; fején alacsony arany csillagkorona ül, külön kiálló hegyes részletek nélkül."
+  },
+  {
+    "Id": "P59",
+    "Name": "Prism Parcel Pal",
+    "Type": "entity",
+    "Biome": "B5",
+    "Rarity": "Mythic",
+    "IncomePerSecond": 18000,
+    "Kind": "Gift",
+    "Pools": [
+      {
+        "Egg": "E24",
+        "Weight": 20
+      }
+    ],
+    "Model": {
+      "prompt": "Cute chunky low-poly toy lilac gift creature, mint ribbon, gold bow face; readable silhouette, facing forward, standing pose, no text/logos.",
+      "partNames": [
+        "Body",
+        "Head",
+        "Foot1",
+        "Foot2"
+      ],
+      "idle": "Sways its box body and bobs its bow-shaped head.",
+      "colors": [
+        "Lilac",
+        "Mint green",
+        "Gold"
+      ]
+    },
+    "Description": "Nagylelkű ajándéklény, aki örömmel tipeg a többi pet mellé. Lila doboztestét mentaszínű szalag fogja át; különálló arany masnifeje közepén van az arc, a két alacsony láb stabilan tartja a nagy tömeget."
+  },
+  {
+    "Id": "P60",
+    "Name": "Solstice Starlet",
+    "Type": "entity",
+    "Biome": "B5",
+    "Rarity": "Secret",
+    "IncomePerSecond": 45000,
+    "Kind": "Star",
+    "Pools": [
+      {
+        "Egg": "E25",
+        "Weight": 1
+      }
+    ],
+    "Model": {
+      "prompt": "Cute chunky low-poly toy gold rounded Christmas star creature, lilac scarf, mint boots; readable silhouette, facing forward, standing pose, no text/logos.",
+      "partNames": [
+        "Body",
+        "Head",
+        "Foot1",
+        "Foot2"
+      ],
+      "idle": "Gently bounces, sways its star-shaped head, and makes tiny steps.",
+      "colors": [
+        "Gold",
+        "Lilac",
+        "Mint green"
+      ]
+    },
+    "Description": "A csomag fő gyűjtői díszdarabja egy apró, boldog ünnepi csillaglény. Rövid arany teste fölött túlméretezett, öt lekerekített ágú csillagfej ragyog; lila sál és mentaszínű csizmák teszik felismerhetővé külön részecskeeffekt nélkül is."
+  }
+]
