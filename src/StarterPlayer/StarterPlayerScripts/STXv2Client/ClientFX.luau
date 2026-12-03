@@ -1,0 +1,570 @@
+--!nonstrict
+-- Steal The XMas v2 – client-side visual effects driven by server "Effect" notifications.
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+local TweenService = game:GetService("TweenService")
+local Debris = game:GetService("Debris")
+
+local Shared = ReplicatedStorage:WaitForChild("STXv2")
+local Data = require(Shared:WaitForChild("Data"))
+local RB = require(Shared:WaitForChild("RecipeBuilder"))
+local Format = require(Shared:WaitForChild("Format"))
+local Config = Data.Config
+
+local player = Players.LocalPlayer
+local FX = {}
+local folder = Instance.new("Folder")
+folder.Name = "STXv2_LocalFX"
+folder.Parent = workspace
+
+local function part(props)
+	local p = Instance.new("Part")
+	p.Anchored = true
+	p.CanCollide = false
+	p.CanQuery = false
+	p.CanTouch = false
+	p.CastShadow = false
+	p.Material = Enum.Material.Neon
+	for k, v in pairs(props) do
+		p[k] = v
+	end
+	p.Parent = props.Parent or folder
+	return p
+end
+
+local function burst(pos: Vector3, color: Color3, count: number?, size: number?)
+	local a = part({ Size = Vector3.new(1, 1, 1), Position = pos, Transparency = 1 })
+	local pe = Instance.new("ParticleEmitter")
+	pe.Color = ColorSequence.new(color)
+	pe.LightEmission = 0.8
+	pe.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, size or 0.8), NumberSequenceKeypoint.new(1, 0) })
+	pe.Lifetime = NumberRange.new(0.5, 1.1)
+	pe.Speed = NumberRange.new(10, 22)
+	pe.SpreadAngle = Vector2.new(180, 180)
+	pe.Texture = "rbxasset://textures/particles/sparkles_main.dds"
+	pe.Rate = 0
+	pe.Parent = a
+	pe:Emit(count or 30)
+	Debris:AddItem(a, 2)
+end
+FX.Burst = burst
+
+local function floatText(pos: Vector3, text: string, color: Color3)
+	local a = part({ Size = Vector3.new(0.2, 0.2, 0.2), Position = pos, Transparency = 1 })
+	local bb = Instance.new("BillboardGui")
+	bb.Size = UDim2.fromOffset(140, 40)
+	bb.AlwaysOnTop = true
+	bb.Parent = a
+	local l = Instance.new("TextLabel")
+	l.Size = UDim2.fromScale(1, 1)
+	l.BackgroundTransparency = 1
+	l.Font = Enum.Font.FredokaOne
+	l.TextScaled = true
+	l.Text = text
+	l.TextColor3 = color
+	l.TextStrokeTransparency = 0.2
+	l.Parent = bb
+	TweenService:Create(a, TweenInfo.new(0.9), { Position = pos + Vector3.new(0, 5, 0) }):Play()
+	TweenService:Create(l, TweenInfo.new(0.9, Enum.EasingStyle.Quad, Enum.EasingDirection.In), { TextTransparency = 1, TextStrokeTransparency = 1 }):Play()
+	Debris:AddItem(a, 1)
+end
+FX.FloatText = floatText
+
+-- Snowballs ----------------------------------------------------------------------------------------
+local shots = {}
+local function shot(d)
+	local hostile = d.Hostile
+	local size = hostile and 2.4 or (1 + (d.Tier or 1) * 0.25)
+	local p = part({
+		Shape = Enum.PartType.Ball,
+		Size = Vector3.new(size, size, size),
+		Position = d.From,
+		Color = hostile and Color3.fromRGB(70, 70, 90) or Color3.fromRGB(240, 250, 255),
+		Material = hostile and Enum.Material.Slate or Enum.Material.Snow,
+	})
+	if not hostile then
+		local a0 = Instance.new("Attachment", p)
+		a0.Position = Vector3.new(0, size / 3, 0)
+		local a1 = Instance.new("Attachment", p)
+		a1.Position = Vector3.new(0, -size / 3, 0)
+		local tr = Instance.new("Trail")
+		tr.Attachment0, tr.Attachment1 = a0, a1
+		tr.Color = ColorSequence.new(Color3.fromRGB(180, 230, 255))
+		tr.Lifetime = 0.2
+		tr.Transparency = NumberSequence.new(0.3, 1)
+		tr.Parent = p
+	end
+	table.insert(shots, { P = p, Pos = d.From, Dir = d.Dir, Speed = d.Speed, Left = d.Range })
+end
+
+RunService.RenderStepped:Connect(function(dt)
+	for i = #shots, 1, -1 do
+		local s = shots[i]
+		local step = math.min(s.Left, s.Speed * dt)
+		s.Pos += s.Dir * step
+		s.Left -= step
+		s.P.Position = s.Pos
+		if s.Left <= 0 then
+			s.P:Destroy()
+			table.remove(shots, i)
+		end
+	end
+end)
+
+-- Telegraphs -----------------------------------------------------------------------------------------
+local function teleDisc(d)
+	local disc = part({
+		Shape = Enum.PartType.Cylinder,
+		Size = Vector3.new(0.2, 2, 2),
+		CFrame = CFrame.new(d.Pos.X, 0.25, d.Pos.Z) * CFrame.Angles(0, 0, math.rad(90)),
+		Color = Color3.fromRGB(255, 60, 80),
+		Transparency = 0.55,
+	})
+	TweenService:Create(disc, TweenInfo.new(d.Time, Enum.EasingStyle.Linear), { Size = Vector3.new(0.2, d.Radius * 2, d.Radius * 2), Transparency = 0.3 }):Play()
+	Debris:AddItem(disc, d.Time + 0.1)
+end
+
+local function teleLine(d)
+	local mid = d.From + d.Dir * (d.Length / 2)
+	local line = part({
+		Size = Vector3.new(d.Width, 0.2, d.Length),
+		CFrame = CFrame.lookAt(Vector3.new(mid.X, 0.25, mid.Z), Vector3.new(mid.X, 0.25, mid.Z) + d.Dir),
+		Color = Color3.fromRGB(255, 60, 80),
+		Transparency = 0.6,
+	})
+	TweenService:Create(line, TweenInfo.new(d.Time), { Transparency = 0.25 }):Play()
+	Debris:AddItem(line, d.Time + 0.1)
+end
+
+local function lineWave(d)
+	local p = part({
+		Size = Vector3.new(d.Width, 3, 3),
+		CFrame = CFrame.lookAt(Vector3.new(d.From.X, 1.5, d.From.Z), Vector3.new(d.From.X, 1.5, d.From.Z) + d.Dir),
+		Color = Color3.fromRGB(140, 220, 255),
+		Material = Enum.Material.Ice,
+		Transparency = 0.2,
+	})
+	local goal = p.CFrame + d.Dir * d.Length
+	TweenService:Create(p, TweenInfo.new(d.Time, Enum.EasingStyle.Linear), { CFrame = goal }):Play()
+	Debris:AddItem(p, d.Time + 0.1)
+end
+
+local function slamFX(d)
+	local ring = part({
+		Shape = Enum.PartType.Cylinder,
+		Size = Vector3.new(0.4, 2, 2),
+		CFrame = CFrame.new(d.Pos.X, 0.4, d.Pos.Z) * CFrame.Angles(0, 0, math.rad(90)),
+		Color = Color3.fromRGB(230, 245, 255),
+		Material = Enum.Material.Snow,
+		Transparency = 0.1,
+	})
+	TweenService:Create(ring, TweenInfo.new(0.4), { Size = Vector3.new(0.4, d.Radius * 2.2, d.Radius * 2.2), Transparency = 1 }):Play()
+	Debris:AddItem(ring, 0.5)
+	burst(d.Pos + Vector3.new(0, 2, 0), Color3.new(1, 1, 1), 40, 1.5)
+	local cam = workspace.CurrentCamera
+	local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+	if cam and root and (root.Position - d.Pos).Magnitude < 80 then
+		FX.Shake(0.35, 0.6)
+	end
+end
+
+-- Stampede -------------------------------------------------------------------------------------------
+local function stampede(d)
+	local len = d.StartZ - d.EndZ
+	local lane = part({
+		Size = Vector3.new(d.Size[1], 0.2, len),
+		Position = Vector3.new(d.X, 0.3, (d.StartZ + d.EndZ) / 2),
+		Color = Color3.fromRGB(255, 200, 80),
+		Transparency = 0.55,
+	})
+	Debris:AddItem(lane, d.Tele + len / d.Speed + 0.5)
+	local model = RB.Build(Config.Models.StampedeDeer, "Deer")
+	model:PivotTo(CFrame.new(d.X, 0, d.StartZ) * CFrame.Angles(0, 0, 0))
+	model.Parent = folder
+	local now = workspace:GetServerTimeNow()
+	local wait = math.max(0, d.T0 - now)
+	task.delay(wait, function()
+		local t = len / d.Speed
+		local cv = Instance.new("CFrameValue")
+		cv.Value = model:GetPivot()
+		cv.Changed:Connect(function(v)
+			model:PivotTo(v)
+		end)
+		TweenService:Create(cv, TweenInfo.new(t, Enum.EasingStyle.Linear), { Value = CFrame.new(d.X, 0, d.EndZ) }):Play()
+		task.delay(t + 0.1, function()
+			model:Destroy()
+			cv:Destroy()
+		end)
+	end)
+end
+
+local function goldDrop(d)
+	local p = part({
+		Shape = Enum.PartType.Ball,
+		Size = Vector3.new(3, 4, 3),
+		Position = d.Pos + Vector3.new(0, 90, 0),
+		Color = Color3.fromRGB(255, 205, 90),
+		Material = Enum.Material.Neon,
+	})
+	TweenService:Create(p, TweenInfo.new(d.Time, Enum.EasingStyle.Quad, Enum.EasingDirection.In), { Position = d.Pos + Vector3.new(0, 2, 0) }):Play()
+	task.delay(d.Time, function()
+		burst(d.Pos + Vector3.new(0, 2, 0), Color3.fromRGB(255, 210, 100), 40)
+		p:Destroy()
+	end)
+end
+
+-- Bonk mitten swing on any character
+local function bonkSwing(userId: number)
+	local plr = Players:GetPlayerByUserId(userId)
+	local char = plr and plr.Character
+	local root = char and char:FindFirstChild("HumanoidRootPart")
+	if not root then
+		return
+	end
+	local m = RB.Build(Config.Models.BonkMitten, "Mitten", 1.4)
+	for _, p in ipairs(m:GetDescendants()) do
+		if p:IsA("BasePart") then
+			p.CanCollide = false
+			p.CanQuery = false
+			p.Color = p.Name == "Cuff" and Color3.new(1, 1, 1) or Color3.fromRGB(211, 64, 82)
+		end
+	end
+	m.Parent = folder
+	local t0 = os.clock()
+	local conn
+	conn = RunService.RenderStepped:Connect(function()
+		local a = math.clamp((os.clock() - t0) / 0.35, 0, 1)
+		if not root.Parent or a >= 1 then
+			conn:Disconnect()
+			m:Destroy()
+			return
+		end
+		local swing = math.rad(-80 + 160 * a)
+		m:PivotTo(root.CFrame * CFrame.Angles(0, swing, 0) * CFrame.new(1.5, 0.5, -2.5) * CFrame.Angles(math.rad(-70), 0, 0))
+	end)
+end
+
+-- Camera shake ------------------------------------------------------------------------------------------------
+local shakeUntil, shakeAmp = 0, 0
+function FX.Shake(t: number, amp: number)
+	shakeUntil = os.clock() + t
+	shakeAmp = amp
+end
+RunService:BindToRenderStep("STXShake", Enum.RenderPriority.Camera.Value + 1, function()
+	if os.clock() < shakeUntil then
+		local cam = workspace.CurrentCamera
+		local a = shakeAmp
+		cam.CFrame *= CFrame.new((math.random() - 0.5) * a, (math.random() - 0.5) * a, 0)
+	end
+end)
+
+-- Ambient snow around the camera ---------------------------------------------------------------------------------
+local snowPart = part({ Size = Vector3.new(160, 1, 160), Transparency = 1 })
+local snow = Instance.new("ParticleEmitter")
+-- hópehely-textúra: "Winter Pack Flakes" (ingyenes Creator Store, 101028065400291 – csak a ParticleEmitter, scriptek törölve)
+local flakeTpl = game:GetService("ReplicatedStorage"):FindFirstChild("Assets") and game:GetService("ReplicatedStorage").Assets:FindFirstChild("SnowFlakes")
+snow.Texture = flakeTpl and flakeTpl.Texture or "rbxasset://textures/particles/sparkles_main.dds"
+snow.Color = ColorSequence.new(Color3.new(1, 1, 1))
+snow.Size = NumberSequence.new(flakeTpl and 0.9 or 0.35)
+snow.Rotation = NumberRange.new(0, 360)
+snow.RotSpeed = NumberRange.new(-40, 40)
+snow.Lifetime = NumberRange.new(6, 9)
+snow.Speed = NumberRange.new(6, 9)
+snow.Acceleration = Vector3.new(2, -1, 0)
+snow.EmissionDirection = Enum.NormalId.Bottom
+snow.Rate = 120
+snow.LightEmission = 0.3
+snow.Parent = snowPart
+RunService.Heartbeat:Connect(function()
+	local cam = workspace.CurrentCamera
+	if cam then
+		snowPart.Position = cam.CFrame.Position + Vector3.new(0, 45, 0)
+	end
+end)
+function FX.SetStorm(on: boolean)
+	snow.Rate = on and 650 or 120
+	snow.Speed = on and NumberRange.new(12, 18) or NumberRange.new(6, 9)
+	snow.Acceleration = on and Vector3.new(14, -3, 4) or Vector3.new(2, -1, 0)
+end
+
+-- Dispatcher -----------------------------------------------------------------------------------------------------
+function FX.Handle(kind: string, d, UI)
+	if kind == "Shot" then
+		if d.UserId ~= player.UserId then
+			shot(d)
+		end
+	elseif kind == "LocalShot" then
+		shot(d)
+	elseif kind == "TeleDisc" then
+		teleDisc(d)
+	elseif kind == "TeleLine" then
+		teleLine(d)
+	elseif kind == "LineWave" then
+		lineWave(d)
+	elseif kind == "Slam" then
+		slamFX(d)
+	elseif kind == "Stampede" then
+		stampede(d)
+	elseif kind == "GoldDrop" then
+		goldDrop(d)
+	elseif kind == "Hit" then
+		floatText(d.Pos + Vector3.new(math.random(-2, 2), 0, math.random(-2, 2)), "-" .. d.Amount, Color3.fromRGB(255, 220, 120))
+		burst(d.Pos, Color3.new(1, 1, 1), 8, 0.6)
+	elseif kind == "Hatch" then
+		burst(d.Pos + Vector3.new(0, 3, 0), Data.RarityColor(d.Rarity), 60, 1.2)
+	elseif kind == "Deposit" or kind == "Pickup" then
+		if d.Pos then
+			burst(d.Pos + Vector3.new(0, 3, 0), Color3.fromRGB(133, 235, 191), 20)
+		end
+	elseif kind == "Collect" then
+		if d.UserId == player.UserId then
+			local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+			if root then
+				floatText(root.Position + Vector3.new(0, 4, 0), "+$" .. Format.Money(d.Amount), Color3.fromRGB(255, 210, 90))
+				burst(root.Position, Color3.fromRGB(255, 210, 90), 25)
+			end
+			UI.PlaySound("Cash")
+		end
+	elseif kind == "Bonk" then
+		bonkSwing(d.UserId)
+	elseif kind == "BonkHit" or kind == "Caught" then
+		if d.Pos then
+			burst(d.Pos, Color3.fromRGB(255, 255, 255), 30, 1)
+		end
+		UI.PlaySound("Hit")
+	elseif kind == "LevelUp" then
+		local plr = Players:GetPlayerByUserId(d.UserId)
+		local root = plr and plr.Character and plr.Character:FindFirstChild("HumanoidRootPart")
+		if root then
+			burst(root.Position, Color3.fromRGB(180, 155, 242), 50, 1)
+		end
+	elseif kind == "TrackCoin" then
+		-- felvett cukorka-érme: helyben eltűnik, amíg újra nem jár
+		local deco = workspace:FindFirstChild("STXv2World") and workspace.STXv2World:FindFirstChild("TrackDecor")
+		local m = deco and deco:FindFirstChild(d.Id)
+		if m then
+			for _, p in ipairs(m:GetDescendants()) do
+				if p:IsA("BasePart") then
+					p.LocalTransparencyModifier = 1
+				end
+			end
+			task.delay(d.Respawn or 60, function()
+				for _, p in ipairs(m:GetDescendants()) do
+					if p:IsA("BasePart") then
+						p.LocalTransparencyModifier = 0
+					end
+				end
+			end)
+		end
+		if (d.Amount or 0) > 0 then
+			floatText(d.Pos + Vector3.new(0, 2, 0), "+$" .. Format.Money(d.Amount), Color3.fromRGB(255, 210, 90))
+			UI.PlaySound("Cash")
+		end
+		burst(d.Pos, Color3.fromRGB(255, 120, 140), 12, 0.6)
+	elseif kind == "Knock" then
+		-- hógolyó-találat: kis lökés, sebzés nélkül
+		local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+		if root then
+			local dir = d.Dir or Vector3.new(0, 0, -1)
+			root.AssemblyLinearVelocity = Vector3.new(dir.X, 0, dir.Z).Unit * (d.Studs or 3) * 12 + Vector3.new(0, 22, 0)
+			burst(root.Position, Color3.fromRGB(235, 245, 255), 30, 1)
+		end
+		FX.Shake(0.25, 0.4)
+	elseif kind == "Boost" then
+		local cam = workspace.CurrentCamera
+		if cam then
+			local base = Config.VFX and Config.VFX.FOVBase or 70
+			TweenService:Create(cam, TweenInfo.new(0.2), { FieldOfView = base + 14 }):Play()
+			task.delay(d.Seconds or 2, function()
+				TweenService:Create(cam, TweenInfo.new(0.5), { FieldOfView = base }):Play()
+			end)
+		end
+		UI.PlaySound("Good")
+	elseif kind == "BossSpawn" or kind == "BossDefeat" then
+		burst(d.Pos + Vector3.new(0, 8, 0), Color3.fromRGB(255, 90, 110), 120, 2)
+		UI.PlaySound("Boom")
+	elseif kind == "Poof" then
+		burst(d.Pos + Vector3.new(0, 2, 0), Color3.fromRGB(60, 60, 70), 20, 1)
+	elseif kind == "Roar" then
+		FX.Shake(0.4, 0.4)
+	end
+end
+
+-- Trailek (TrailConfig) ---------------------------------------------------------------------------------------
+-- Rétegek: széles izzó szalag + vékony fényes mag + talajcsík + szikrák/parázs/füst + fény.
+-- Sebességgel nő a részecskeszám; álló helyzetben a szalagok kikapcsolnak.
+local Trails = require(Shared:WaitForChild("TrailConfig"))
+local trailOf = {} -- Player -> { Id, Char, Objs, Def, Ribbons, Emitters, Light }
+
+local function nseq(a, b)
+	return NumberSequence.new({ NumberSequenceKeypoint.new(0, a), NumberSequenceKeypoint.new(1, b) })
+end
+
+local function clearTrail(st)
+	for _, o in ipairs(st.Objs) do
+		o:Destroy()
+	end
+end
+
+local function buildTrail(char: Model, def)
+	local root = char:FindFirstChild("HumanoidRootPart")
+	if not root then
+		return nil
+	end
+	local st = { Objs = {}, Ribbons = {}, Emitters = {}, Def = def }
+	local function att(pos)
+		local a = Instance.new("Attachment")
+		a.Name = "STXTrail"
+		a.Position = pos
+		a.Parent = root
+		table.insert(st.Objs, a)
+		return a
+	end
+	local life = def.Long and 1.15 or 0.75
+	local function ribbon(p0, p1, colors, lifeK, tr0, w1, faceCam)
+		local t = Instance.new("Trail")
+		t.Name = "STXTrail"
+		t.Attachment0, t.Attachment1 = att(p0), att(p1)
+		t.Color = Trails.Seq(colors)
+		t.LightEmission = 1
+		t.LightInfluence = 0
+		t.Lifetime = life * lifeK
+		t.MinLength = 0.05
+		t.FaceCamera = faceCam or false
+		t.Transparency = nseq(tr0, 1)
+		t.WidthScale = nseq(1, w1)
+		t.Parent = root
+		table.insert(st.Objs, t)
+		table.insert(st.Ribbons, t)
+		return t
+	end
+	-- 1) széles, lágy izzás a hát mögött
+	st.Glow = ribbon(Vector3.new(0, 1.3, 0.7), Vector3.new(0, -2.7, 0.7), def.Glow, 1, 0.45, 0.15, true)
+	-- 2) fényes mag
+	st.Core = ribbon(Vector3.new(0, -0.3, 0.7), Vector3.new(0, -1.7, 0.7), def.Core, 0.85, 0.05, 0.3, true)
+	-- 3) talajcsík (vízszintes)
+	st.Floor = ribbon(Vector3.new(-1.3, -2.85, 0.4), Vector3.new(1.3, -2.85, 0.4), def.Glow, 1.4, 0.55, 0.1, false)
+	-- 4) részecskék
+	local fx = att(Vector3.new(0, -1.8, 0.9))
+	local function emitter(tex, rgb, size, lifeS, accel, speed, spin, light)
+		local e = Instance.new("ParticleEmitter")
+		e.Name = "STXTrail"
+		e.Texture = tex
+		e.Color = ColorSequence.new(Color3.fromRGB(rgb[1], rgb[2], rgb[3]))
+		e.LightEmission = light or 1
+		e.LightInfluence = 0
+		e.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, size), NumberSequenceKeypoint.new(0.3, size * 1.1), NumberSequenceKeypoint.new(1, 0) })
+		e.Transparency = nseq(0.1, 1)
+		e.Lifetime = NumberRange.new(lifeS * 0.6, lifeS)
+		e.Speed = NumberRange.new(speed * 0.4, speed)
+		e.SpreadAngle = Vector2.new(180, 180)
+		e.Acceleration = accel
+		e.Drag = 2
+		e.Rate = 0
+		if spin then
+			e.Rotation = NumberRange.new(0, 360)
+			e.RotSpeed = NumberRange.new(-180, 180)
+		end
+		e.Parent = fx
+		table.insert(st.Objs, e)
+		return e
+	end
+	local P = def.Particle
+	table.insert(st.Emitters, { E = emitter(P.Tex, P.Color, P.Size, P.Life, Vector3.new(0, P.Tex == Trails.Tex.Fire and 6 or 1.5, 0), 3, P.Spin), Base = P.Rate })
+	if def.Embers then
+		table.insert(st.Emitters, { E = emitter(Trails.Tex.Spark, def.Embers, 0.35, 1.1, Vector3.new(0, -14, 0), 9, true), Base = P.Rate * 0.6 })
+	end
+	if def.Smoke then
+		table.insert(st.Emitters, { E = emitter(Trails.Tex.Smoke, def.Smoke, 1.4, 1.4, Vector3.new(0, 3, 0), 1.5, true, 0), Base = 8 })
+	end
+	-- 5) fény
+	local L = Instance.new("PointLight")
+	L.Name = "STXTrail"
+	L.Color = Color3.fromRGB(def.Light[1], def.Light[2], def.Light[3])
+	L.Range = 12
+	L.Brightness = 0
+	L.Shadows = false
+	L.Parent = root
+	table.insert(st.Objs, L)
+	st.Light = L
+	st.Root = root
+	return st
+end
+
+local function hueSeq(h, s, v)
+	return ColorSequence.new({
+		ColorSequenceKeypoint.new(0, Color3.fromHSV(h % 1, s, v)),
+		ColorSequenceKeypoint.new(0.5, Color3.fromHSV((h + 0.18) % 1, s, v)),
+		ColorSequenceKeypoint.new(1, Color3.fromHSV((h + 0.36) % 1, s, v)),
+	})
+end
+
+local function syncTrails()
+	local seen = {}
+	for _, plr in ipairs(Players:GetPlayers()) do
+		seen[plr] = true
+		local id = plr:GetAttribute("Trail")
+		local def = id and Trails.ById[id]
+		local char = plr.Character
+		local st = trailOf[plr]
+		if st and (st.Id ~= id or st.Char ~= char or not (st.Root and st.Root.Parent)) then
+			clearTrail(st)
+			trailOf[plr] = nil
+			st = nil
+		end
+		if not st and def and char then
+			local built = buildTrail(char, def)
+			if built then
+				built.Id, built.Char = id, char
+				trailOf[plr] = built
+			end
+		end
+	end
+	for plr, st in pairs(trailOf) do
+		if not seen[plr] then
+			clearTrail(st)
+			trailOf[plr] = nil
+		end
+	end
+end
+
+task.spawn(function()
+	while true do
+		pcall(syncTrails)
+		task.wait(0.5)
+	end
+end)
+
+local hueT = 0
+RunService.RenderStepped:Connect(function(dt)
+	hueT += dt
+	local cam = workspace.CurrentCamera
+	local cp = cam and cam.CFrame.Position or Vector3.zero
+	for _, st in pairs(trailOf) do
+		local root = st.Root
+		if root and root.Parent then
+			local v = root.AssemblyLinearVelocity
+			local sp = Vector3.new(v.X, 0, v.Z).Magnitude
+			local moving = sp > 3
+			local near = (root.Position - cp).Magnitude < 300
+			local k = math.clamp(sp / 28, 0, 2.5)
+			for _, r in ipairs(st.Ribbons) do
+				r.Enabled = moving and near
+			end
+			for _, e in ipairs(st.Emitters) do
+				e.E.Rate = (moving and near) and e.Base * (0.4 + k) or 0
+			end
+			st.Light.Brightness = moving and math.min(2.2, 0.6 + k * 0.6) or 0.3
+			if st.Def.Hue then
+				local h = hueT * 0.18
+				st.Glow.Color = hueSeq(h, 0.75, 1)
+				st.Core.Color = hueSeq(h + 0.1, 0.35, 1)
+				st.Floor.Color = st.Glow.Color
+				st.Light.Color = Color3.fromHSV(h % 1, 0.6, 1)
+			end
+		end
+	end
+end)
+
+return FX

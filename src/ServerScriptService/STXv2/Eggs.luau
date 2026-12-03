@@ -1,0 +1,847 @@
+--!nonstrict
+-- Steal The XMas v2 – nests, wild eggs, carrying, dropping, deposit, raids, hatching, pets, income.
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+
+local Core = require(script.Parent.Core)
+local World = require(script.Parent.World)
+local Config, Data, RB, Format = Core.Config, Core.Data, Core.RB, Core.Format
+local ER = Config.EggRules
+local Ornament = require(game:GetService("ReplicatedStorage"):WaitForChild("STXv2"):WaitForChild("Ornament"))
+
+local Eggs = {
+	Live = {} :: { [string]: any }, -- GUID -> world egg (nest / carried / dropped)
+}
+
+local function now()
+	return os.clock()
+end
+
+-- Rolling ----------------------------------------------------------------------------
+function Eggs.Roll(eggId: string, opts)
+	local egg = Data.Egg[eggId]
+	local rng = Core.Rng
+	local petRow = Config.WeightedPick(
+		(function()
+			local rows = {}
+			for _, r in ipairs(egg.PetPool) do
+				table.insert(rows, { Id = r.Pet, Weight = r.Weight })
+			end
+			return rows
+		end)(),
+		rng:NextNumber()
+	)
+	local mutRows = Config.Mutations
+	if opts and opts.MutationWeights then
+		mutRows = {}
+		for i, m in ipairs(Config.Mutations) do
+			table.insert(mutRows, { Id = m.Id, Weight = opts.MutationWeights[i] or m.Weight })
+		end
+	end
+	local mut = Config.WeightedPick(mutRows, rng:NextNumber())
+	local size = Config.WeightedPick(Config.Sizes, rng:NextNumber())
+	return {
+		GUID = Core.GUID(),
+		EggId = eggId,
+		PetId = (opts and opts.PetId) or petRow.Id,
+		MutationId = (opts and opts.MutationId) or mut.Id,
+		SizeId = (opts and opts.SizeId) or size.Id,
+	}
+end
+
+-- Visuals ------------------------------------------------------------------------------
+local function mutationStyle(model: Model, mutationId: string)
+	local m = Data.Mutation[mutationId]
+	if not m or mutationId == "Plain" then
+		return
+	end
+	local color = RB.RGB(m.RGB)
+	for _, d in ipairs(model:GetDescendants()) do
+		if d:IsA("BasePart") and (d.Name == "Band" or d.Name == "Cap") then
+			d.Color = color
+			d.Material = Enum.Material[m.Material] or d.Material
+		end
+	end
+	local root = model.PrimaryPart
+	local pe = Instance.new("ParticleEmitter")
+	pe.Name = "MutationAura"
+	pe.Color = ColorSequence.new(color)
+	pe.LightEmission = 0.7
+	pe.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.5), NumberSequenceKeypoint.new(1, 0) })
+	pe.Lifetime = NumberRange.new(0.8, 1.4)
+	pe.Rate = 8
+	pe.Speed = NumberRange.new(1, 2.5)
+	pe.SpreadAngle = Vector2.new(180, 180)
+	pe.Texture = "rbxasset://textures/particles/sparkles_main.dds"
+	pe.Parent = root
+end
+
+local function rarityText(rarity: string)
+	return rarity:upper()
+end
+
+function Eggs.MakeEggModel(info, scale: number?, withTag: boolean?)
+	local egg = Data.Egg[info.EggId]
+	local s = scale or 1
+	-- tojás helyett karácsonyfa-gömbdísz (lásd shared/Ornament.luau)
+	local m = RB.Build(Ornament.Recipe(egg.Recipe, egg.Id), egg.Id, s)
+	m.Name = "Egg"
+	m:SetAttribute("Anim", "Egg")
+	mutationStyle(m, info.MutationId)
+	if withTag ~= false then
+		local pet = Data.Pet[info.PetId]
+		local bb = RB.Billboard(m.PrimaryPart, 7.5 * s + 1, 200, 64, 70)
+		local mutTxt = info.MutationId ~= "Plain" and (info.MutationId .. " ") or ""
+		RB.Label(bb, egg.Name, Data.RarityColor(egg.Rarity), 22, 0)
+		RB.Label(bb, rarityText(egg.Rarity) .. " • " .. Format.Time(egg.HatchSeconds), Color3.new(1, 1, 1), 16, 22, false)
+		local reveal = RB.Label(bb, "Will hatch: " .. mutTxt .. pet.Name, Data.RarityColor(pet.Rarity), 18, 40, false)
+		reveal.Name = "Reveal"
+	end
+	return m
+end
+
+function Eggs.MakePetModel(pet, sizeId: string, mutationId: string, displayScale: number?)
+	local size = Data.Size[sizeId] or Data.Size.Regular
+	local s = (displayScale or 1) * size.ModelScale
+	local m = RB.Get(pet.Id, pet.Recipe, 5, s)
+	m.Name = "Pet"
+	m:SetAttribute("Anim", "Pet")
+	mutationStyle(m, mutationId)
+	return m
+end
+
+-- Egg prompt -----------------------------------------------------------------------------
+local function attachPrompt(E, text: string, hold: number)
+	local root = E.Model.PrimaryPart
+	local pp = Instance.new("ProximityPrompt")
+	pp.ActionText = text
+	pp.ObjectText = Data.Egg[E.EggId].Name
+	pp.HoldDuration = hold
+	pp.MaxActivationDistance = 11
+	pp.RequiresLineOfSight = false
+	pp.KeyboardKeyCode = Enum.KeyCode.E
+	pp:SetAttribute("EggGUID", E.GUID)
+	pp.Parent = root
+	E.Prompt = pp
+	pp.Triggered:Connect(function(player)
+		Eggs.TryPickup(player, E)
+	end)
+	return pp
+end
+
+local function clearPrompt(E)
+	if E.Prompt then
+		E.Prompt:Destroy()
+		E.Prompt = nil
+	end
+end
+
+-- Nests --------------------------------------------------------------------------------
+function Eggs.SpawnAtNest(nest)
+	local rows = Config.EggsForBiome(nest.Biome.Id)
+	local pick = Config.WeightedPick(rows, Core.Rng:NextNumber())
+	local opts = nil
+	if Core.Flags.Snowstorm then
+		opts = { MutationWeights = Data.Event.Snowstorm.NewEggMutationWeights }
+	end
+	local info = Eggs.Roll(pick.Id, opts)
+	local E = info
+	E.State = "Nest"
+	E.Nest = nest
+	E.Source = "Wild"
+	E.Biome = nest.Biome.Id
+	E.SpawnedAt = now()
+	E.InStorm = Core.Flags.Snowstorm
+	E.Model = Eggs.MakeEggModel(info, 1)
+	E.Model:PivotTo(CFrame.new(nest.Position + Vector3.new(0, ER.NestEggYOffset or 1.2, 0)))
+	E.Model.Parent = World.EggsFolder
+	attachPrompt(E, "Take Ornament", ER.PickupChannelSeconds)
+	nest.Egg = E
+	Eggs.Live[E.GUID] = E
+	return E
+end
+
+function Eggs.SpawnLoose(info, pos: Vector3, source: string, ttl: number?)
+	local E = info
+	E.State = "Dropped"
+	E.Source = source
+	E.Biome = (Data.BiomeAtZ(pos.Z) or {}).Id
+	E.SpawnedAt = now()
+	E.DropExpire = now() + (ttl or ER.DropLifetimeSeconds)
+	E.Model = Eggs.MakeEggModel(info, 1)
+	E.Model:PivotTo(CFrame.new(pos.X, 1.2, pos.Z))
+	E.Model.Parent = World.EggsFolder
+	attachPrompt(E, "Take Ornament", 0.3)
+	Eggs.Live[E.GUID] = E
+	return E
+end
+
+local function destroyLive(E)
+	Eggs.Live[E.GUID] = nil
+	clearPrompt(E)
+	if E.Model then
+		E.Model:Destroy()
+		E.Model = nil
+	end
+end
+
+-- Carrying ------------------------------------------------------------------------------------
+function Eggs.Carrying(player: Player)
+	local s = Core.S[player]
+	return s and s.carrying
+end
+
+local function canEnterAt(s, pos: Vector3): boolean
+	local b = Data.BiomeAtZ(pos.Z)
+	return (not b) or s.profile.Speed >= b.RequiredSpeed
+end
+
+function Eggs.TryPickup(player: Player, E)
+	local s = Core.S[player]
+	if not s or Eggs.Live[E.GUID] ~= E then
+		return
+	end
+	if E.State ~= "Nest" and E.State ~= "Dropped" then
+		return
+	end
+	local hum = Core.Humanoid(player)
+	local pos = Core.Pos(player)
+	if not hum or not pos or not E.Model then
+		return
+	end
+	if (pos - E.Model:GetPivot().Position).Magnitude > 14 then
+		return
+	end
+	if s.carrying then
+		return Core.Toast(player, "You are already carrying an ornament!", "Warn")
+	end
+	if (s.stunUntil or 0) > now() then
+		return
+	end
+	if E.State == "Dropped" and E.PriorityUser and E.PriorityUser ~= player.UserId and now() < (E.PriorityUntil or 0) then
+		return
+	end
+	if E.Source ~= "Reward" and not canEnterAt(s, E.Model:GetPivot().Position) then
+		return Core.Toast(player, "You need more Speed for this biome!", "Warn")
+	end
+	local returning = E.Source == "Raid" and E.OriginalOwner == player.UserId
+	local slot = nil
+	if not returning then
+		slot = Core.FreeSlot(s)
+		if not slot then
+			Core.Popup(player, { Kind = "PenFull" })
+			return Core.Toast(player, "Pen full! Buy a slot or sell a pet.", "Warn")
+		end
+	end
+	-- take it
+	local nest = E.Nest
+	if E.State == "Nest" and nest then
+		nest.Egg = nil
+		nest.RespawnAt = now() + nest.Biome.NestRespawnSeconds
+	end
+	E.Nest = nil
+	E.State = "Carried"
+	E.Carrier = player
+	E.TakenFrom = nest
+	s.carrying = E
+	s.reservedSlot = slot
+	clearPrompt(E)
+	local root = Core.Root(player)
+	local m = E.Model
+	if m then
+		m:ScaleTo(0.6)
+		local tag = m.PrimaryPart:FindFirstChild("Tag")
+		if tag then
+			tag.Enabled = false
+		end
+		m:PivotTo(root.CFrame * CFrame.new(0, 1.6, -2.8))
+		RB.WeldAll(m, true)
+		local w = Instance.new("WeldConstraint")
+		w.Part0 = root
+		w.Part1 = m.PrimaryPart
+		w.Parent = m.PrimaryPart
+		m.Parent = player.Character
+		m.Name = "CarriedEgg"
+	end
+	player:SetAttribute("Carrying", E.EggId)
+	Core.Fire("EggPicked", player, E, nest)
+	Core.Effect("Pickup", { Pos = pos })
+	s.dirty = true
+end
+
+-- Drop the carried egg on the ground (caught / bonked / manual).
+function Eggs.Drop(player: Player, reason: string?)
+	local s = Core.S[player]
+	local E = s and s.carrying
+	if not E then
+		return
+	end
+	s.carrying = nil
+	s.reservedSlot = nil
+	player:SetAttribute("Carrying", nil)
+	local pos = Core.Pos(player) or (E.Model and E.Model:GetPivot().Position) or Vector3.new(0, 0, 0)
+	if E.Model then
+		E.Model:Destroy()
+	end
+	E.Model = nil
+	E.Carrier = nil
+	-- rebuild a fresh anchored model on the ground
+	local ground = Vector3.new(pos.X + Core.Rng:NextNumber(-2, 2), 1.2, pos.Z + Core.Rng:NextNumber(-2, 2))
+	E.State = "Dropped"
+	E.DropExpire = now() + ER.DropLifetimeSeconds
+	E.PriorityUser = player.UserId
+	E.PriorityUntil = now() + ER.DropFormerOwnerPrioritySeconds
+	E.Model = Eggs.MakeEggModel(E, 1)
+	E.Model:PivotTo(CFrame.new(ground))
+	E.Model.Parent = World.EggsFolder
+	attachPrompt(E, "Take Ornament", 0.3)
+	Core.Fire("EggDropped", player, E, reason)
+	s.dirty = true
+end
+
+function Eggs.ReturnToNest(player: Player, nest)
+	local s = Core.S[player]
+	local E = s and s.carrying
+	if not E then
+		return
+	end
+	s.carrying = nil
+	s.reservedSlot = nil
+	player:SetAttribute("Carrying", nil)
+	if E.Model then
+		E.Model:Destroy()
+		E.Model = nil
+	end
+	E.Carrier = nil
+	if E.Source == "Raid" then
+		-- ellopott tojás: vissza a gazdájához
+		Eggs.ReturnRaided(E)
+		destroyLive(E)
+	elseif nest and nest.Egg == nil then
+		E.State = "Nest"
+		E.Nest = nest
+		E.SpawnedAt = now()
+		E.DropExpire = nil
+		E.PriorityUser = nil
+		E.Model = Eggs.MakeEggModel(E, 1)
+		E.Model:PivotTo(CFrame.new(nest.Position + Vector3.new(0, ER.NestEggYOffset or 1.2, 0)))
+		E.Model.Parent = World.EggsFolder
+		attachPrompt(E, "Take Ornament", ER.PickupChannelSeconds)
+		nest.Egg = E
+	else
+		destroyLive(E)
+	end
+	Core.Fire("EggReturned", player, E)
+	s.dirty = true
+end
+
+-- Remove carried egg completely (player left / died during transfer).
+local function abandonCarried(player: Player)
+	local s = Core.S[player]
+	local E = s and s.carrying
+	if not E then
+		return
+	end
+	s.carrying = nil
+	s.reservedSlot = nil
+	player:SetAttribute("Carrying", nil)
+	if E.Source == "Raid" then
+		Eggs.ReturnRaided(E)
+	end
+	destroyLive(E)
+end
+Eggs.Abandon = abandonCarried
+
+-- Raided egg goes back to its original owner (if they are still here).
+function Eggs.ReturnRaided(E)
+	local owner = Players:GetPlayerByUserId(E.OriginalOwner or 0)
+	local os_ = owner and Core.S[owner]
+	if os_ and os_.profile.Eggs[E.GUID] then
+		os_.profile.Eggs[E.GUID].Raided = nil
+		os_.profile.Eggs[E.GUID].PlacedAt = os.time()
+		Eggs.RenderPlot(owner)
+		Core.Toast(owner, "Your ornament came back home!", "Good")
+	end
+end
+
+-- Deposit ---------------------------------------------------------------------------------
+function Eggs.Deposit(player: Player)
+	local s = Core.S[player]
+	local E = s and s.carrying
+	if not E then
+		return
+	end
+	local p = s.profile
+	local owner = E.Source == "Raid" and Players:GetPlayerByUserId(E.OriginalOwner or 0) or nil
+	if E.Source == "Raid" and E.OriginalOwner == player.UserId then
+		-- recovered own egg
+		s.carrying = nil
+		s.reservedSlot = nil
+		player:SetAttribute("Carrying", nil)
+		destroyLive(E)
+		if p.Eggs[E.GUID] then
+			p.Eggs[E.GUID].Raided = nil
+		end
+		Core.Toast(player, "Ornament recovered!", "Good")
+		Eggs.RenderPlot(player)
+		return
+	end
+	local slot = s.reservedSlot or Core.FreeSlot(s, true)
+	if not slot then
+		return Core.Toast(player, "Pen full! Buy a slot or sell a pet.", "Warn")
+	end
+	local hatch = Data.Egg[E.EggId].HatchSeconds
+	if E.Source == "Raid" then
+		local os_ = owner and Core.S[owner]
+		local rec = os_ and os_.profile.Eggs[E.GUID]
+		if not rec then
+			-- owner gone: transfer cancelled
+			s.carrying = nil
+			s.reservedSlot = nil
+			player:SetAttribute("Carrying", nil)
+			destroyLive(E)
+			return Core.Toast(player, "The ornament vanished back to its owner.", "Warn")
+		end
+		hatch = rec.HatchRemaining
+		os_.profile.Eggs[E.GUID] = nil
+		os_.dirty = true
+		Eggs.RenderPlot(owner)
+		Core.Toast(owner, player.DisplayName .. " stole your " .. Data.Egg[E.EggId].Name .. "!", "Bad")
+		p.Stats.Steals = (p.Stats.Steals or 0) + 1
+	end
+	p.Eggs[E.GUID] = {
+		GUID = E.GUID,
+		EggId = E.EggId,
+		PetId = E.PetId,
+		MutationId = E.MutationId,
+		SizeId = E.SizeId,
+		HatchRemaining = hatch,
+		Slot = slot,
+		PlacedAt = os.time(),
+		ProtectedUntil = os.time() + ER.PlacedEggProtectedSeconds,
+	}
+	s.carrying = nil
+	s.reservedSlot = nil
+	player:SetAttribute("Carrying", nil)
+	local source = E.Source
+	destroyLive(E)
+	p.Deliveries = (p.Deliveries or 0) + 1
+	-- delivery XP (by biome of origin)
+	local b = Data.Biome[E.Biome or ""]
+	local xp = b and Config.Economy.DeliveryXPByBiome[b.Index] or Config.Economy.DeliveryXPByBiome[1]
+	Core.AddXP(player, xp)
+	Core.Toast(player, "Ornament placed! +" .. xp .. " XP", "Good")
+	Core.Effect("Deposit", { Pos = World.Plots[s.plotId].Origin.Position })
+	Core.Fire("Delivered", player, E, source)
+	Eggs.RenderPlot(player)
+end
+
+-- Give an egg straight into the pen (rewards). Returns true if placed.
+function Eggs.GrantEgg(player: Player, eggId: string, opts): boolean
+	local s = Core.S[player]
+	if not s then
+		return false
+	end
+	local slot = Core.FreeSlot(s)
+	if not slot then
+		Core.AddCash(player, Config.Economy.RewardOverflowCash)
+		Core.Toast(player, "Pen full – ornament reward turned into $" .. Config.Economy.RewardOverflowCash, "Warn")
+		return false
+	end
+	local info = Eggs.Roll(eggId, opts)
+	s.profile.Eggs[info.GUID] = {
+		GUID = info.GUID,
+		EggId = eggId,
+		PetId = info.PetId,
+		MutationId = info.MutationId,
+		SizeId = info.SizeId,
+		HatchRemaining = Data.Egg[eggId].HatchSeconds,
+		Slot = slot,
+		PlacedAt = os.time(),
+		ProtectedUntil = os.time() + ER.PlacedEggProtectedSeconds,
+	}
+	Core.Toast(player, "Reward ornament: " .. Data.Egg[eggId].Name .. " placed in your pen!", "Good")
+	Eggs.RenderPlot(player)
+	s.dirty = true
+	return true
+end
+
+-- Raid (steal an unhatched egg from another lodge) -----------------------------------------------
+local function tryRaid(thief: Player, owner: Player, guid: string)
+	local ts, os_ = Core.S[thief], Core.S[owner]
+	if not ts or not os_ or thief == owner then
+		return
+	end
+	local rec = os_.profile.Eggs[guid]
+	if not rec or rec.Raided then
+		return
+	end
+	local plot = World.Plots[os_.plotId]
+	local pos = Core.Pos(thief)
+	if not pos or not Core.Humanoid(thief) then
+		return
+	end
+	if (pos - plot.SlotCF[rec.Slot].Position).Magnitude > 14 then
+		return
+	end
+	if ts.carrying then
+		return Core.Toast(thief, "Your hands are full!", "Warn")
+	end
+	if (os_.lockUntil or 0) > os.clock() then
+		return Core.Toast(thief, "This lodge is locked!", "Warn")
+	end
+	if table.find(Config.Base.ProtectedSlots, rec.Slot) then
+		return Core.Toast(thief, "This ornament is protected.", "Warn")
+	end
+	if (rec.ProtectedUntil or 0) > os.time() then
+		return Core.Toast(thief, "This ornament was just placed – wait a moment.", "Warn")
+	end
+	if Eggs.IsProtected(thief) then
+		return Core.Toast(thief, "Finish the tutorial before stealing.", "Warn")
+	end
+	local slot = Core.FreeSlot(ts)
+	if not slot then
+		return Core.Toast(thief, "Pen full! Buy a slot or sell a pet.", "Warn")
+	end
+	rec.Raided = true
+	os_.dirty = true
+	Eggs.RenderPlot(owner)
+	Core.Toast(owner, "Someone is taking your ornament! Bonk them!", "Bad")
+	Core.Popup(owner, { Kind = "RaidAlert" })
+	local E = {
+		GUID = rec.GUID,
+		EggId = rec.EggId,
+		PetId = rec.PetId,
+		MutationId = rec.MutationId,
+		SizeId = rec.SizeId,
+		Source = "Raid",
+		OriginalOwner = owner.UserId,
+		Biome = Data.Egg[rec.EggId].Biome,
+		State = "Dropped", -- transient, TryPickup carries it
+	}
+	E.Model = Eggs.MakeEggModel(E, 1)
+	E.Model:PivotTo(plot.SlotCF[rec.Slot] * CFrame.new(0, 1.2, 0))
+	E.Model.Parent = World.EggsFolder
+	Eggs.Live[E.GUID] = E
+	Eggs.TryPickup(thief, E)
+	if E.State ~= "Carried" then
+		rec.Raided = nil
+		destroyLive(E)
+		Eggs.RenderPlot(owner)
+	end
+end
+
+function Eggs.IsProtected(player: Player): boolean
+	local s = Core.S[player]
+	if not s then
+		return true
+	end
+	if (s.profile.Deliveries or 0) > 0 then
+		return false
+	end
+	return os.clock() - s.joinedAt < Config.PvP.TutorialProtectionSeconds
+end
+
+-- Plot rendering -------------------------------------------------------------------------------
+local function hatchQueue(p)
+	local list = {}
+	for _, e in pairs(p.Eggs) do
+		if not e.Raided then
+			table.insert(list, e)
+		end
+	end
+	table.sort(list, function(a, b)
+		if a.PlacedAt == b.PlacedAt then
+			return a.GUID < b.GUID
+		end
+		return a.PlacedAt < b.PlacedAt
+	end)
+	return list
+end
+
+function Eggs.RenderPlot(player: Player)
+	local s = Core.S[player]
+	if not s or not s.plotId then
+		return
+	end
+	local plot = World.Plots[s.plotId]
+	local p = s.profile
+	plot.Content:ClearAllChildren()
+	s.eggLabels = {}
+	s.petLabels = {}
+	for i, pad in ipairs(plot.SlotPads) do
+		local owned = i <= p.Slots
+		for _, part in ipairs(pad:GetDescendants()) do
+			if part:IsA("BasePart") and part.Name ~= "Root" then
+				part.Transparency = owned and 0 or 0.75
+			end
+		end
+		local marker = pad:FindFirstChild("Marker")
+		if marker then
+			marker.Color = owned and World.Palette.Mint or World.Palette.Ice
+			marker.Material = owned and Enum.Material.Neon or Enum.Material.SmoothPlastic
+		end
+	end
+	for i, h in ipairs(plot.HatcherModels) do
+		local on = i <= p.Hatchers
+		for _, part in ipairs(h:GetDescendants()) do
+			if part:IsA("BasePart") and part.Name ~= "Root" then
+				if part.Name == "Dome" then
+					part.Transparency = on and 0.55 or 0.92
+				else
+					part.Transparency = on and 0 or 0.8
+				end
+				if part.Name == "HeatLamp" then
+					part.Material = on and Enum.Material.Neon or Enum.Material.SmoothPlastic
+					part.Color = on and World.Palette.Gold or World.Palette.Cream
+				end
+			end
+		end
+	end
+	World.SetSignText(plot.Sign, player.DisplayName .. "'s Lodge")
+	-- eggs
+	for _, e in pairs(p.Eggs) do
+		if not e.Raided then
+			local m = Eggs.MakeEggModel(e, 0.8, false)
+			m:PivotTo(plot.SlotCF[e.Slot] * CFrame.new(0, 1.1, 0))
+			m.Parent = plot.Content
+			local bb = RB.Billboard(m.PrimaryPart, 7, 190, 54, 70)
+			RB.Label(bb, Data.Egg[e.EggId].Name, Data.RarityColor(Data.Egg[e.EggId].Rarity), 20, 0)
+			local timer = RB.Label(bb, "Waiting…", Color3.new(1, 1, 1), 18, 20, false)
+			RB.Label(bb, "→ " .. Data.Pet[e.PetId].Name, Data.RarityColor(Data.Pet[e.PetId].Rarity), 16, 38, false)
+			s.eggLabels[e.GUID] = timer
+			local pp = Instance.new("ProximityPrompt")
+			pp.ActionText = "Steal Ornament"
+			pp.ObjectText = Data.Egg[e.EggId].Name
+			pp.HoldDuration = Config.PvP.RaidHoldSeconds
+			pp.MaxActivationDistance = 9
+			pp.RequiresLineOfSight = false
+			pp:SetAttribute("OwnerId", player.UserId)
+			pp.Parent = m.PrimaryPart
+			local guid = e.GUID
+			pp.Triggered:Connect(function(thief)
+				tryRaid(thief, player, guid)
+			end)
+		end
+	end
+	-- pets
+	local house = p.HouseTier
+	for _, pet in pairs(p.Pets) do
+		local def = Data.Pet[pet.PetId]
+		local m = Eggs.MakePetModel(def, pet.SizeId, pet.MutationId, Config.Base.PetDisplayScale)
+		m:PivotTo(plot.SlotCF[pet.Slot] * CFrame.new(0, 1.1, 0) * CFrame.Angles(0, math.pi, 0))
+		m.Parent = plot.Content
+		-- címke a szimulátor-stílusban: ritkaság / név / bevétel
+		local bb = RB.Billboard(m.PrimaryPart, 6.5, 220, 78, 70)
+		local mut = pet.MutationId ~= "Plain" and (pet.MutationId .. " ") or ""
+		local sz = pet.SizeId ~= "Regular" and (pet.SizeId .. " ") or ""
+		RB.Label(bb, def.Rarity, Data.RarityColor(def.Rarity), 24, 0)
+		RB.Label(bb, sz .. mut .. def.Name, Color3.new(1, 1, 1), 22, 25)
+		local inc = Config.PetIncome(pet.PetId, pet.MutationId, pet.SizeId, house, p.Rebirths, false)
+		RB.Label(bb, "$" .. Format.Rate(inc) .. "/s", Color3.fromRGB(90, 230, 80), 24, 50)
+	end
+	s.dirty = true
+end
+
+function Eggs.ClearPlot(plotId: number)
+	local plot = World.Plots[plotId]
+	plot.Content:ClearAllChildren()
+	World.SetSignText(plot.Sign, "Empty Lodge")
+	plot.CollectLabel.Text = ""
+	plot.LockField.Transparency = 1
+end
+
+-- Income -----------------------------------------------------------------------------------------
+function Eggs.IncomePerSecond(s): number
+	local p = s.profile
+	local total = 0
+	for _, pet in pairs(p.Pets) do
+		total += Config.PetIncome(pet.PetId, pet.MutationId, pet.SizeId, p.HouseTier, p.Rebirths, Core.Flags.DoubleCash)
+	end
+	-- barát-bónusz (Rewards: s.friendMult, max 1.10)
+	return total * (s.friendMult or 1)
+end
+
+function Eggs.Collect(player: Player)
+	local s = Core.S[player]
+	if not s then
+		return
+	end
+	local p = s.profile
+	local amount = math.floor(p.Uncollected)
+	if amount <= 0 then
+		return
+	end
+	p.Uncollected -= amount
+	Core.AddCash(player, amount)
+	Core.Effect("Collect", { UserId = player.UserId, Amount = amount })
+	Core.Fire("Collected", player, amount)
+	local plot = World.Plots[s.plotId]
+	plot.CollectLabel.Text = "Collect $0"
+end
+
+-- Sell a pet --------------------------------------------------------------------------------------
+function Eggs.Sell(player: Player, guid: string)
+	local s = Core.S[player]
+	local pet = s and s.profile.Pets[guid]
+	if not pet then
+		return
+	end
+	local value = Config.PetSellValue(pet.PetId, pet.MutationId, pet.SizeId)
+	s.profile.Pets[guid] = nil
+	Core.AddCash(player, value)
+	Core.Toast(player, "Sold " .. Data.Pet[pet.PetId].Name .. " for $" .. Format.Money(value), "Good")
+	Eggs.RenderPlot(player)
+end
+
+-- Loops --------------------------------------------------------------------------------------------
+local function secondTick()
+	local t = now()
+	-- nests
+	for _, nest in ipairs(World.Nests) do
+		if nest.Egg == nil then
+			if t >= nest.RespawnAt then
+				Eggs.SpawnAtNest(nest)
+			end
+		elseif nest.Egg.State == "Nest" and t - nest.Egg.SpawnedAt > ER.UnclaimedNestRerollSeconds then
+			destroyLive(nest.Egg)
+			nest.Egg = nil
+			Eggs.SpawnAtNest(nest)
+		end
+	end
+	-- dropped eggs expire
+	for _, E in pairs(Eggs.Live) do
+		if E.State == "Dropped" and E.DropExpire and t >= E.DropExpire then
+			if E.Source == "Raid" then
+				Eggs.ReturnRaided(E)
+			end
+			destroyLive(E)
+		end
+	end
+	-- hatching + income per player
+	for player, s in pairs(Core.S) do
+		local p = s.profile
+		local queue = hatchQueue(p)
+		local hatched = false
+		for i, e in ipairs(queue) do
+			local label = s.eggLabels and s.eggLabels[e.GUID]
+			if i <= p.Hatchers then
+				e.HatchRemaining = math.max(0, (e.HatchRemaining or 0) - 1)
+				if label then
+					label.Text = "Hatching: " .. Format.Time(e.HatchRemaining)
+					label.TextColor3 = World.Palette.Mint
+				end
+				if e.HatchRemaining <= 0 then
+					p.Eggs[e.GUID] = nil
+					p.Pets[e.GUID] = { GUID = e.GUID, PetId = e.PetId, MutationId = e.MutationId, SizeId = e.SizeId, Slot = e.Slot }
+					local def = Data.Pet[e.PetId]
+					local first = not p.Collection[e.PetId]
+					p.Collection[e.PetId] = true
+					p.Stats.Hatches = (p.Stats.Hatches or 0) + 1
+					Core.AddXP(player, Config.Economy.HatchXPByRarity[def.Rarity] or 10)
+					Core.Popup(player, { Kind = "Hatched", PetId = e.PetId, MutationId = e.MutationId, SizeId = e.SizeId, New = first })
+					Core.Effect("Hatch", { Pos = World.Plots[s.plotId].SlotCF[e.Slot].Position, Rarity = def.Rarity })
+					Core.Fire("Hatched", player, e)
+					hatched = true
+				end
+			elseif label then
+				label.Text = "Waiting for hatcher…"
+				label.TextColor3 = Color3.fromRGB(200, 210, 230)
+			end
+		end
+		if hatched then
+			Eggs.RenderPlot(player)
+		end
+		local inc = Eggs.IncomePerSecond(s)
+		s.income = inc
+		if inc > 0 then
+			p.Uncollected = math.min(p.Uncollected + inc, Config.Server.MaxUncollected)
+		end
+		local plot = s.plotId and World.Plots[s.plotId]
+		if plot then
+			plot.CollectLabel.Text = "Collect $" .. Format.Money(p.Uncollected)
+		end
+		s.dirty = true
+	end
+end
+
+local function fastTick()
+	for player, s in pairs(Core.S) do
+		local E = s.carrying
+		if E then
+			local pos = Core.Pos(player)
+			local hum = Core.Humanoid(player)
+			if not pos or not hum or not E.Model or not E.Model.Parent then
+				abandonCarried(player)
+			elseif s.plotId and World.InPlot(World.Plots[s.plotId], pos) then
+				Eggs.Deposit(player)
+			end
+		end
+	end
+end
+
+function Eggs.Start()
+	for _, nest in ipairs(World.Nests) do
+		Eggs.SpawnAtNest(nest)
+	end
+	for _, plot in pairs(World.Plots) do
+		plot.CollectPad.Touched:Connect(function(hit)
+			local char = hit.Parent
+			local player = char and Players:GetPlayerFromCharacter(char)
+			local s = player and Core.S[player]
+			if s and s.plotId == plot.Id then
+				Eggs.Collect(player)
+			end
+		end)
+	end
+	task.spawn(function()
+		while true do
+			task.wait(1)
+			local ok, err = pcall(secondTick)
+			if not ok then
+				warn("[STXv2] ornaments tick", err)
+			end
+		end
+	end)
+	local acc = 0
+	RunService.Heartbeat:Connect(function(dt)
+		acc += dt
+		if acc >= 0.1 then
+			acc = 0
+			local ok, err = pcall(fastTick)
+			if not ok then
+				warn("[STXv2] carry tick", err)
+			end
+		end
+	end)
+	Core.Handle("Drop", function(player)
+		Eggs.Drop(player, "Manual")
+	end)
+	Core.Handle("Collect", function(player)
+		Eggs.Collect(player)
+	end)
+	Core.Handle("Sell", function(player, payload)
+		if type(payload.GUID) == "string" then
+			Eggs.Sell(player, payload.GUID)
+		end
+	end)
+	-- an owner leaving cancels raids on their eggs (no duplication / no loss)
+	Players.PlayerRemoving:Connect(function(player)
+		for _, E in pairs(Eggs.Live) do
+			if E.Source == "Raid" and E.OriginalOwner == player.UserId then
+				if E.Carrier then
+					local cs = Core.S[E.Carrier]
+					if cs then
+						cs.carrying = nil
+						cs.reservedSlot = nil
+						E.Carrier:SetAttribute("Carrying", nil)
+						Core.Toast(E.Carrier, "The ornament's owner left – it vanished.", "Warn")
+					end
+				end
+				destroyLive(E)
+			end
+		end
+	end)
+end
+
+return Eggs

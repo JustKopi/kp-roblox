@@ -1,0 +1,324 @@
+--!nonstrict
+-- Steal The XMas v2 – server bootstrap: sessions, plots, saving, state snapshots, tutorial.
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+
+local Core = require(script.Parent.Core)
+local Profiles = require(script.Parent.Profiles)
+local World = require(script.Parent.World)
+local Eggs = require(script.Parent.Eggs)
+local Speed = require(script.Parent.Speed)
+local Guardians = require(script.Parent.Guardians)
+local PvP = require(script.Parent.PvP)
+local Shop = require(script.Parent.Shop)
+local Combat = require(script.Parent.Combat)
+local Events = require(script.Parent.Events)
+local Rewards = require(script.Parent.Rewards)
+local TrackBuilder = require(script.Parent.TrackBuilder)
+local Config, Data = Core.Config, Core.Data
+
+Players.CharacterAutoLoads = true
+
+World.Build()
+Eggs.Start()
+Speed.Start()
+Guardians.Start()
+PvP.Start()
+Shop.Start()
+Combat.Start()
+Events.Start()
+Rewards.Start()
+TrackBuilder.Start()
+
+-- Tutorial ------------------------------------------------------------------------------------------
+local TUT = Config.Tutorial
+local function tutAdvance(player: Player, fromStep: number)
+	local s = Core.S[player]
+	if not s or s.profile.TutorialStep ~= fromStep then
+		return
+	end
+	s.profile.TutorialStep = fromStep + 1
+	if fromStep == 4 then
+		Core.AddCash(player, TUT.CashRewardStep4)
+		Core.Toast(player, "Tutorial reward: +$" .. TUT.CashRewardStep4, "Good")
+	elseif fromStep == 5 then
+		Core.AddCash(player, TUT.CashRewardStep5)
+		Core.Popup(player, { Kind = "TutorialDone", Cash = TUT.CashRewardStep5 })
+	end
+	s.dirty = true
+end
+Core.On("EggPicked", function(player)
+	tutAdvance(player, 2)
+	tutAdvance(player, 3)
+end)
+Core.On("Delivered", function(player)
+	tutAdvance(player, 4)
+end)
+Core.On("Upgraded", function(player, cat)
+	if cat == "Slot" then
+		tutAdvance(player, 5)
+	end
+end)
+task.spawn(function()
+	while true do
+		task.wait(0.5)
+		for player, s in pairs(Core.S) do
+			local st = s.profile.TutorialStep
+			if st == 1 and s.profile.Speed >= TUT.Steps[1].Target then
+				tutAdvance(player, 1)
+			elseif st == 2 then
+				local pos = Core.Pos(player)
+				if pos and pos.Z > 300 then
+					tutAdvance(player, 2)
+				end
+			end
+		end
+	end
+end)
+
+-- Snapshot -------------------------------------------------------------------------------------------
+local function snapshot(player: Player, s)
+	local p = s.profile
+	local t = os.clock()
+	local level = Data.Level(p.XP)
+	local row = Data.LevelRow(level)
+	local nextRow = Config.Levels[level + 1]
+	local pets = {}
+	for _, pet in pairs(p.Pets) do
+		table.insert(pets, {
+			GUID = pet.GUID,
+			PetId = pet.PetId,
+			MutationId = pet.MutationId,
+			SizeId = pet.SizeId,
+			Slot = pet.Slot,
+			Income = Config.PetIncome(pet.PetId, pet.MutationId, pet.SizeId, p.HouseTier, p.Rebirths, false),
+			Sell = Config.PetSellValue(pet.PetId, pet.MutationId, pet.SizeId),
+		})
+	end
+	local eggs = {}
+	for _, e in pairs(p.Eggs) do
+		table.insert(eggs, { GUID = e.GUID, EggId = e.EggId, PetId = e.PetId, MutationId = e.MutationId, Slot = e.Slot, HatchRemaining = e.HatchRemaining, Raided = e.Raided })
+	end
+	local collection = {}
+	for id in pairs(p.Collection) do
+		table.insert(collection, id)
+	end
+	local titles = {}
+	for id in pairs(p.Titles) do
+		table.insert(titles, id)
+	end
+	local rival = nil
+	if s.rival then
+		local os_ = Core.S[s.rival.Opp]
+		rival = { OppName = s.rival.OppName, Score = s.rival.Score, OppScore = os_ and os_.rival and os_.rival.Score or 0 }
+	end
+	local E = s.carrying
+	return {
+		Cash = p.Cash,
+		Uncollected = p.Uncollected,
+		Income = s.income or 0,
+		Speed = p.Speed,
+		TrainRate = Speed.Rate(s),
+		XP = p.XP,
+		Level = level,
+		LevelXP = row.TotalXP,
+		NextXP = nextRow and nextRow.TotalXP or nil,
+		Rebirths = p.Rebirths,
+		RebirthCost = Config.RebirthCost(p.Rebirths),
+		TreadmillTier = p.TreadmillTier,
+		Slots = p.Slots,
+		Hatchers = p.Hatchers,
+		HouseTier = p.HouseTier,
+		LauncherTier = p.LauncherTier,
+		Pets = pets,
+		Eggs = eggs,
+		Carrying = E and { EggId = E.EggId, PetId = E.PetId, MutationId = E.MutationId, Source = E.Source } or nil,
+		LockIn = math.max(0, (s.lockUntil or 0) - t),
+		LockReadyIn = math.max(0, (s.lockReadyAt or 0) - t),
+		BonkIn = math.max(0, (s.bonkReady or 0) - t),
+		Next = Shop.Next(p),
+		Tutorial = p.TutorialStep,
+		Protected = Eggs.IsProtected(player),
+		Rival = rival,
+		Pass = (s.passMult or 1) > 1,
+		PassMult = s.passMult or 1,
+		BoostSeconds = p.BoostSeconds or 0,
+		Collection = collection,
+		Titles = titles,
+		PlotId = s.plotId,
+		Styles = p.Styles,
+		Deliveries = p.Deliveries,
+		Daily = Rewards.State(s),
+		MusicOff = p.MusicOff == true,
+		Trail = p.Trail,
+		TrailsOwned = Shop.TrailsOwned(s),
+	}
+end
+
+task.spawn(function()
+	while true do
+		task.wait(Config.Server.StateTickSeconds)
+		for player, s in pairs(Core.S) do
+			if s.dirty then
+				s.dirty = false
+				local ok, snap = pcall(snapshot, player, s)
+				if ok then
+					Core.StateRemote:FireClient(player, snap)
+				else
+					warn("[STXv2] snapshot", snap)
+				end
+			end
+		end
+	end
+end)
+
+-- Sessions ---------------------------------------------------------------------------------------------
+local loading = {}
+
+local function freePlot(): number?
+	local taken = {}
+	for _, s in pairs(Core.S) do
+		taken[s.plotId] = true
+	end
+	for _, l in pairs(loading) do
+		if l.plotId then
+			taken[l.plotId] = true
+		end
+	end
+	for _, def in ipairs(Config.Map.BasePositions) do
+		if not taken[def.Id] then
+			return def.Id
+		end
+	end
+	return nil
+end
+
+local function placeCharacter(player: Player, s)
+	local char = player.Character
+	local root = char and char:WaitForChild("HumanoidRootPart", 10)
+	if not root or not s.plotId then
+		return
+	end
+	task.wait()
+	root.CFrame = World.SpawnCF(World.Plots[s.plotId]) + Vector3.new(0, 2, 0)
+	s.respawnImmuneUntil = os.clock() + Config.Combat.RespawnInvulnerabilitySeconds
+	s.bonkImmuneUntil = os.clock() + Config.PvP.SpawnImmunitySeconds
+	local hum = char:FindFirstChildOfClass("Humanoid")
+	if hum then
+		hum.BreakJointsOnDeath = false
+		Speed.ApplyWalk(player, s)
+		hum.Died:Connect(function()
+			Eggs.Drop(player, "Died")
+		end)
+	end
+	Shop.ApplyStyles(player)
+end
+
+local function onPlayerAdded(player: Player)
+	local slot = { plotId = freePlot() }
+	loading[player] = slot
+	local profile, err, noSave = Profiles.Load(player)
+	loading[player] = nil
+	if not player.Parent then
+		return
+	end
+	if not profile then
+		if err ~= "Left" then
+			player:Kick(err == "ProfileBusy" and "Your profile is open on another server. Please rejoin shortly." or "Your save could not load. Please rejoin.")
+		end
+		return
+	end
+	local plotId = slot.plotId or freePlot()
+	if not plotId then
+		player:Kick("This server is full.")
+		return
+	end
+	for _, e in pairs(profile.Eggs) do
+		e.Raided = nil
+	end
+	local s = {
+		profile = profile,
+		plotId = plotId,
+		joinedAt = os.clock(),
+		passMult = 1,
+		dirty = true,
+		noSave = noSave,
+		lastSave = os.clock(),
+	}
+	local ls = Instance.new("Folder")
+	ls.Name = "leaderstats"
+	local cash = Instance.new("IntValue")
+	cash.Name = "Cash"
+	cash.Value = math.floor(profile.Cash)
+	cash.Parent = ls
+	local spd = Instance.new("IntValue")
+	spd.Name = "Speed"
+	spd.Value = math.floor(profile.Speed)
+	spd.Parent = ls
+	local lvl = Instance.new("IntValue")
+	lvl.Name = "Level"
+	lvl.Value = Data.Level(profile.XP)
+	lvl.Parent = ls
+	ls.Parent = player
+	player:SetAttribute("PlotId", plotId)
+	World.Plots[plotId].Owner = player
+	Core.S[player] = s
+	Eggs.RenderPlot(player)
+	task.spawn(Shop.CheckPasses, player)
+	player.CharacterAdded:Connect(function()
+		placeCharacter(player, s)
+	end)
+	if player.Character then
+		task.spawn(placeCharacter, player, s)
+	end
+	if profile.TutorialStep <= 5 then
+		Core.Popup(player, { Kind = "Welcome" })
+	end
+end
+
+local function onPlayerRemoving(player: Player)
+	local s = Core.S[player]
+	if not s then
+		return
+	end
+	Eggs.Abandon(player)
+	Core.S[player] = nil
+	local plot = World.Plots[s.plotId]
+	if plot then
+		plot.Owner = nil
+		Eggs.ClearPlot(s.plotId)
+	end
+	Profiles.Save(player, s, true)
+end
+
+Players.PlayerAdded:Connect(onPlayerAdded)
+Players.PlayerRemoving:Connect(onPlayerRemoving)
+for _, p in ipairs(Players:GetPlayers()) do
+	task.spawn(onPlayerAdded, p)
+end
+
+task.spawn(function()
+	while true do
+		task.wait(Config.Persistence.AutosaveSeconds)
+		for player, s in pairs(Core.S) do
+			task.spawn(Profiles.Save, player, s, false)
+		end
+	end
+end)
+
+game:BindToClose(function()
+	local pending = 0
+	for player, s in pairs(Core.S) do
+		pending += 1
+		task.spawn(function()
+			Profiles.Save(player, s, true)
+			pending -= 1
+		end)
+	end
+	local start = os.clock()
+	while pending > 0 and os.clock() - start < Config.Persistence.BindToCloseBudgetSeconds do
+		task.wait(0.2)
+	end
+end)
+
+print("[STXv2] server ready", RunService:IsStudio() and "(Studio)" or "")

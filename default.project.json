@@ -1,0 +1,28 @@
+{
+  "name": "Steal the XMAS",
+  "tree": {
+    "$className": "DataModel",
+    "ReplicatedStorage": {
+      "$ignoreUnknownInstances": true,
+      "STXv2": {
+        "$path": "src/ReplicatedStorage/STXv2",
+        "$ignoreUnknownInstances": true
+      }
+    },
+    "ServerScriptService": {
+      "$ignoreUnknownInstances": true,
+      "STXv2": {
+        "$path": "src/ServerScriptService/STXv2"
+      }
+    },
+    "StarterPlayer": {
+      "$ignoreUnknownInstances": true,
+      "StarterPlayerScripts": {
+        "$ignoreUnknownInstances": true,
+        "STXv2Client": {
+          "$path": "src/StarterPlayer/StarterPlayerScripts/STXv2Client"
+        }
+      }
+    }
+  }
+}
