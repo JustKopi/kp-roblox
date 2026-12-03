@@ -23,7 +23,11 @@ local ANIM = {
 	Point = "rbxassetid://507770453",
 	Cheer = "rbxassetid://507770677",
 	Dance = "rbxassetid://507771019",
+	Dance2 = "rbxassetid://507776043",
+	Dance3 = "rbxassetid://507777268",
+	Laugh = "rbxassetid://507770818",
 }
+local DANCES = { "Dance", "Dance2", "Dance3" }
 
 local SKIN = { Color3.fromRGB(255, 220, 190), Color3.fromRGB(234, 184, 146), Color3.fromRGB(196, 140, 100), Color3.fromRGB(140, 96, 66), Color3.fromRGB(96, 64, 44) }
 local CLOTH = { Color3.fromRGB(200, 40, 52), Color3.fromRGB(32, 128, 66), Color3.fromRGB(40, 90, 170), Color3.fromRGB(240, 240, 245), Color3.fromRGB(120, 60, 140), Color3.fromRGB(230, 160, 40), Color3.fromRGB(70, 70, 80) }
@@ -192,13 +196,13 @@ local function loadAnims(hum: Humanoid)
 			tracks[k] = tr
 		end
 	end
-	for _, k in ipairs({ "Idle", "Idle2", "Walk", "Run", "Dance" }) do
+	for _, k in ipairs({ "Idle", "Idle2", "Walk", "Run", "Dance", "Dance2", "Dance3" }) do
 		if tracks[k] then
 			tracks[k].Looped = true
 			tracks[k].Priority = Enum.AnimationPriority.Core
 		end
 	end
-	for _, k in ipairs({ "Wave", "Point", "Cheer" }) do
+	for _, k in ipairs({ "Wave", "Point", "Cheer", "Laugh" }) do
 		if tracks[k] then
 			tracks[k].Priority = Enum.AnimationPriority.Action
 		end
@@ -272,10 +276,14 @@ local function wanderer(model: Model, hum: Humanoid, tracks, area)
 			end
 			c:Disconnect()
 			local r = rng:NextNumber()
-			if r < 0.15 and tracks.Wave then
+			if r < 0.12 and tracks.Wave then
 				tracks.Wave:Play(0.2)
-			elseif r < 0.22 and tracks.Point then
+			elseif r < 0.19 and tracks.Point then
 				tracks.Point:Play(0.2)
+			elseif r < 0.26 and tracks.Laugh then
+				tracks.Laugh:Play(0.2)
+			elseif r < 0.3 and tracks.Cheer then
+				tracks.Cheer:Play(0.2)
 			end
 			task.wait(rng:NextNumber(1.5, 6))
 		end
@@ -288,10 +296,10 @@ local function stander(model: Model, tracks, gestures: { string }, loop: string?
 	if root then
 		root.Anchored = true
 	end
-	if loop and tracks[loop] then
-		tracks[loop]:Play(0.3)
-	elseif tracks.Idle then
-		tracks.Idle:Play(0.3)
+	local base = (loop and tracks[loop]) or tracks[rng:NextNumber() < 0.5 and "Idle" or "Idle2"] or tracks.Idle
+	if base then
+		base:Play(0.3)
+		base:AdjustSpeed(rng:NextNumber(0.85, 1.15))
 	end
 	task.spawn(function()
 		task.wait(rng:NextNumber(0, 6))
@@ -322,6 +330,74 @@ local function jogger(model: Model, hum: Humanoid, path: { Vector3 }, startIndex
 	end)
 end
 
+-- beszélgethető segítő: "Talk" prompt (GuideId) + "?" jel a feje fölött; a kliens nyitja a párbeszédet
+local Guides = require(game:GetService("ReplicatedStorage").STXv2.GameConfig.Guides)
+local function guideNPC(id: string, cf: CFrame, gestures)
+	local def = Guides[id]
+	if not def then
+		return
+	end
+	local m, hum = makeNPC("Guide_" .. id, def.Look)
+	if not (m and hum) then
+		return
+	end
+	local root = spawnAt(m, cf)
+	stander(m, loadAnims(hum), gestures or { "Wave", "Point", "Laugh", "Wave" })
+	if not root then
+		return
+	end
+	local pp = Instance.new("ProximityPrompt")
+	pp.Name = "Talk"
+	pp.ActionText = "Talk"
+	pp.ObjectText = def.Name
+	pp.KeyboardKeyCode = Enum.KeyCode.T
+	pp.HoldDuration = 0
+	pp.MaxActivationDistance = 11
+	pp.RequiresLineOfSight = false
+	pp.UIOffset = Vector2.new(0, 40)
+	pp:SetAttribute("GuideId", id)
+	pp.Parent = root
+	local head = m:FindFirstChild("Head") :: BasePart?
+	local bb = Instance.new("BillboardGui")
+	bb.Name = "GuideMark"
+	bb.Size = UDim2.fromOffset(120, 64)
+	bb.StudsOffsetWorldSpace = Vector3.new(0, 2.6, 0)
+	bb.MaxDistance = 70
+	bb.LightInfluence = 0
+	bb.AlwaysOnTop = false
+	bb.Adornee = head or root
+	bb.Parent = head or root
+	local q = Instance.new("TextLabel")
+	q.BackgroundTransparency = 1
+	q.Size = UDim2.new(1, 0, 0, 38)
+	q.Text = "?"
+	q.TextScaled = true
+	q.FontFace = Font.new("rbxasset://fonts/families/Montserrat.json", Enum.FontWeight.ExtraBold)
+	q.TextColor3 = Color3.fromRGB(255, 216, 60)
+	q.TextStrokeTransparency = 0
+	q.TextStrokeColor3 = Color3.fromRGB(60, 30, 10)
+	q:SetAttribute("NoTranslate", true)
+	q.Parent = bb
+	local n = Instance.new("TextLabel")
+	n.BackgroundTransparency = 1
+	n.Position = UDim2.fromOffset(0, 38)
+	n.Size = UDim2.new(1, 0, 0, 22)
+	n.Text = def.Name
+	n.TextScaled = true
+	n.FontFace = q.FontFace
+	n.TextColor3 = Color3.new(1, 1, 1)
+	n.TextStrokeTransparency = 0.2
+	n.Parent = bb
+	-- a "?" lassan lebeg
+	task.spawn(function()
+		local t0 = os.clock()
+		while bb.Parent do
+			bb.StudsOffsetWorldSpace = Vector3.new(0, 2.6 + math.sin((os.clock() - t0) * 2.2) * 0.25, 0)
+			task.wait(0.1)
+		end
+	end)
+end
+
 function Life.Start(root: Instance)
 	setupGroups()
 	folder = Instance.new("Folder")
@@ -342,13 +418,30 @@ function Life.Start(root: Instance)
 			task.wait()
 		end
 	end
-	-- kántálók
+	-- kántálók (mindenki más táncot jár)
 	for i, cf in ipairs(Village.CarolSpots) do
 		local m, hum = makeNPC("Caroler" .. i, i % 2 == 0 and "Santa" or "Beanie")
 		if m and hum then
 			spawnAt(m, cf)
-			stander(m, loadAnims(hum), { "Cheer", "Wave" }, "Dance")
+			stander(m, loadAnims(hum), { "Cheer", "Wave", "Laugh" }, DANCES[(i - 1) % #DANCES + 1])
 		end
+	end
+	-- a hub boltjainak árusai (beszélgethetők) + segítők a fontos helyeken
+	local World = require(script.Parent.World)
+	for _, v in ipairs(World.ShopVendors or {}) do
+		-- a bódé előtt, jobb oldalt áll (a pult mögött eltakarnák a polcok, és a "Talk" ráesne az "Open"-re)
+		local cf = v.CF
+		local p = cf.Position + cf.LookVector * 7.5 + cf.RightVector * 11
+		p = Vector3.new(p.X, 3, p.Z)
+		guideNPC(v.Id, CFrame.lookAt(p, p + cf.LookVector - cf.RightVector * 0.6))
+	end
+	for id, def in pairs(Guides) do
+		if def.Pos then
+			local p = Vector3.new(def.Pos[1], 3, def.Pos[3])
+			local f = def.Face and Vector3.new(def.Face[1], 3, def.Face[3]) or (p + Vector3.new(0, 0, 1))
+			guideNPC(id, CFrame.lookAt(p, f))
+		end
+		task.wait()
 	end
 	-- vásárlók a faluban
 	local areas = Village.Areas

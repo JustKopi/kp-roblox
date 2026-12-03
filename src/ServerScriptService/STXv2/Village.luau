@@ -55,7 +55,7 @@ local function signText(p: BasePart, text: string, face: Enum.NormalId?, color: 
 	local l = Instance.new("TextLabel")
 	l.Size = UDim2.fromScale(1, 1)
 	l.BackgroundTransparency = 1
-	l.Font = Enum.Font.FredokaOne
+	l.FontFace = Font.new("rbxasset://fonts/families/Montserrat.json", Enum.FontWeight.ExtraBold)
 	l.TextScaled = true
 	l.TextColor3 = color or WHITE
 	l.TextStrokeTransparency = 0.35
@@ -130,50 +130,50 @@ local GOODS = {
 	end,
 }
 
--- egy bódé (pivot = talaj közepe, eleje -Z felé)
+-- egy bódé (pivot = talaj közepe, eleje -Z felé) – a közös, igényes Stall-modullal
 local function stall(parent, cf: CFrame, name: string, goods: string, awning)
-	local f = Instance.new("Model")
-	f.Name = "Stall_" .. name:gsub("%s", "")
-	part(f, Vector3.new(14, 0.6, 10), cf * CFrame.new(0, 0.3, 0), WOOD2, true)
-	part(f, Vector3.new(14, 9, 0.6), cf * CFrame.new(0, 5, 4.7), WOOD, true)
-	for _, s in ipairs({ -1, 1 }) do
-		part(f, Vector3.new(0.6, 9, 10), cf * CFrame.new(s * 6.7, 5, 0), WOOD, true)
-		-- sarokoszlopok
-		part(f, Vector3.new(0.8, 9.6, 0.8), cf * CFrame.new(s * 6.8, 4.8, -4.8), WOOD2, true)
-	end
-	-- pult
-	part(f, Vector3.new(13.2, 3.2, 1.6), cf * CFrame.new(0, 1.6 + 0.6, -4), WOOD, true)
-	local top = part(f, Vector3.new(14, 0.3, 2), cf * CFrame.new(0, 3.95, -4), rgb(170, 120, 80), true)
-	-- tető (döntött) + hósapka
-	local roof = part(f, Vector3.new(16, 0.6, 13), cf * CFrame.new(0, 10.4, -0.4) * CFrame.Angles(math.rad(-14), 0, 0), WOOD2, true)
-	part(f, Vector3.new(16.2, 0.5, 13.2), roof.CFrame * CFrame.new(0, 0.5, 0), SNOW, false, Enum.Material.Snow)
-	-- csíkos ponyva elöl
-	for i = 0, 7 do
-		local c = (i % 2 == 0) and awning[1] or awning[2]
-		part(f, Vector3.new(2, 1.8, 0.2), cf * CFrame.new(-7 + i * 2 + 1, 8.6, -6.4), c, false, Enum.Material.Fabric)
-	end
-	-- névtábla
-	local board = part(f, Vector3.new(10, 2, 0.4), cf * CFrame.new(0, 12.6, -5.6) * CFrame.Angles(math.rad(-14), 0, 0), GREEN, false)
-	signText(board, name, Enum.NormalId.Front, WHITE)
-	-- izzósor a ponyva alján
-	for i = 0, 6 do
-		local b = part(f, Vector3.new(0.6, 0.6, 0.6), cf * CFrame.new(-6 + i * 2, 7.5, -6.5), (i % 2 == 0) and GOLD or RED, false, Enum.Material.Neon, Enum.PartType.Ball)
-		b.Name = "Bulb"
-	end
-	local lamp = part(f, Vector3.new(0.6, 0.6, 0.6), cf * CFrame.new(0, 7.8, 0), GOLD, false, Enum.Material.Neon)
-	warmLight(lamp, 16, 1.2)
-	-- kémény füsttel
-	local pipe = part(f, Vector3.new(1, 4, 1), cf * CFrame.new(4.5, 13, 3), rgb(60, 60, 66), true, Enum.Material.Metal)
-	smoke(pipe)
+	local Stall = require(script.Parent.Stall)
 	local g = GOODS[goods]
-	if g then
-		g(f, top.CFrame * CFrame.new(0, 0.15, 0))
-	end
-	f.Parent = parent
-	-- árus helye: a pult mögött, előre nézve
-	table.insert(Village.VendorSpots, cf * CFrame.new(0, 3.6, -1.6)) -- HRP-magasság a bódé padlója fölött
+	local f, top, vendorCF = Stall.Build(parent, cf, {
+		Name = name,
+		Width = 16,
+		Depth = 10,
+		Awning = awning,
+		SignColor = rgb(36, 96, 56),
+		Seed = #name * 31 + #goods,
+		Goods = g and function(m, topCF)
+			g(m, topCF)
+		end or nil,
+	})
+	table.insert(Village.VendorSpots, vendorCF)
 	return f, top
 end
+
+-- faragott fa útjelző tábla (kapu helyett): két rönkoszlop, havas tető, felirat mindkét oldalon
+local function woodSign(parent, cf: CFrame, front: string, back: string?)
+	local Stall = require(script.Parent.Stall)
+	local P = Stall.Part
+	for _, s in ipairs({ -1, 1 }) do
+		P(parent, Vector3.new(9, 1, 1), cf * CFrame.new(s * 5.2, 4.5, 0) * CFrame.Angles(0, 0, math.rad(90)), WOOD2, true, Enum.Material.Wood, Enum.PartType.Cylinder)
+		P(parent, Vector3.new(1.8, 0.9, 1.8), cf * CFrame.new(s * 5.2, 0.45, 0), rgb(150, 150, 158), true, Enum.Material.Cobblestone)
+	end
+	local board = P(parent, Vector3.new(11, 3.2, 0.5), cf * CFrame.new(0, 6.4, 0), WOOD, false, Enum.Material.WoodPlanks)
+	for _, s in ipairs({ -1, 1 }) do
+		P(parent, Vector3.new(11.6, 0.35, 0.7), cf * CFrame.new(0, 6.4 + s * 1.65, 0), WOOD2, false, Enum.Material.Wood)
+	end
+	local roof = P(parent, Vector3.new(12.4, 0.5, 2.2), cf * CFrame.new(0, 8.6, 0), WOOD2, false, Enum.Material.WoodPlanks)
+	local snow = P(parent, Vector3.new(12.6, 0.5, 2.4), roof.CFrame * CFrame.new(0, 0.45, 0), SNOW, false, Enum.Material.Snow)
+	snow.MaterialVariant = "STX_WhiteSnow"
+	Stall.Lantern(parent, cf * CFrame.new(0, 9.7, 0), false)
+	local t1 = Stall.SignText(board, front, GOLD)
+	t1.Parent.Face = Enum.NormalId.Front -- a hub felől (−Z) érkező ezt látja
+	if back then
+		local t2 = Stall.SignText(board, back, GOLD)
+		t2.Parent.Face = Enum.NormalId.Back
+	end
+	Stall.Wreath(parent, cf * CFrame.new(0, 4.4, -0.5), 0.7)
+end
+Village.WoodSign = woodSign
 
 local function festoon(parent, a: Vector3, b: Vector3, sag: number, step: number)
 	local n = math.max(2, math.floor((b - a).Magnitude / step))
@@ -249,6 +249,153 @@ local function prop(parent, id, h, pos: Vector3, yaw, col: Vector3?)
 	return m
 end
 
+-- körhinta-állat (ló vagy rénszarvas), pivot = a nyereg alja, eleje -Z felé
+local function rideAnimal(parent, cf: CFrame, reindeer: boolean, coat: Color3, saddle: Color3)
+	local mane = reindeer and rgb(240, 232, 215) or (coat == WHITE and GOLD or rgb(70, 45, 30))
+	local function p(size, off, color, shape, mat)
+		return part(parent, size, cf * off, color, false, mat or Enum.Material.SmoothPlastic, shape)
+	end
+	local CYL = Enum.PartType.Cylinder
+	-- törzs: hosszanti henger + kerek mell és far
+	p(Vector3.new(3.4, 1.8, 1.8), CFrame.new(0, -0.6, 0) * CFrame.Angles(0, math.rad(90), 0), coat, CYL)
+	p(Vector3.new(1.9, 1.9, 1.9), CFrame.new(0, -0.55, -1.6), coat, Enum.PartType.Ball)
+	p(Vector3.new(1.9, 1.9, 1.9), CFrame.new(0, -0.6, 1.6), coat, Enum.PartType.Ball)
+	-- nyak, fej, fül, sörény
+	local neck = p(Vector3.new(0.95, 2.3, 1.1), CFrame.new(0, 0.6, -2.2) * CFrame.Angles(math.rad(-28), 0, 0), coat)
+	local head = part(parent, Vector3.new(0.95, 0.95, 1.9), neck.CFrame * CFrame.new(0, 1.15, -0.55) * CFrame.Angles(math.rad(-30), 0, 0), coat, false)
+	part(parent, Vector3.new(0.8, 0.7, 0.5), head.CFrame * CFrame.new(0, -0.15, -1.05), reindeer and rgb(80, 50, 35) or rgb(60, 50, 45), false)
+	for _, s in ipairs({ -1, 1 }) do
+		part(parent, Vector3.new(0.25, 0.6, 0.3), head.CFrame * CFrame.new(s * 0.32, 0.65, 0.55), coat, false)
+		part(parent, Vector3.new(0.12, 0.2, 0.2), head.CFrame * CFrame.new(s * 0.49, 0.15, -0.2), rgb(20, 20, 25), false)
+	end
+	part(parent, Vector3.new(0.35, 2.4, 0.5), neck.CFrame * CFrame.new(0, 0.1, 0.6), mane, false)
+	if reindeer then
+		-- agancs + piros orr
+		for _, s in ipairs({ -1, 1 }) do
+			local a1 = part(parent, Vector3.new(0.22, 1.6, 0.22), head.CFrame * CFrame.new(s * 0.35, 1.1, 0.5) * CFrame.Angles(math.rad(-15), 0, math.rad(-s * 25)), rgb(150, 110, 70), false)
+			part(parent, Vector3.new(0.2, 0.9, 0.2), a1.CFrame * CFrame.new(0, 0.3, -0.2) * CFrame.Angles(math.rad(-55), 0, 0), rgb(150, 110, 70), false)
+			part(parent, Vector3.new(0.2, 0.8, 0.2), a1.CFrame * CFrame.new(s * 0.25, 0.7, 0) * CFrame.Angles(0, 0, math.rad(-s * 40)), rgb(150, 110, 70), false)
+		end
+		part(parent, Vector3.new(0.5, 0.5, 0.5), head.CFrame * CFrame.new(0, -0.1, -1.3), RED, false, Enum.Material.Neon, Enum.PartType.Ball)
+	end
+	-- lábak: vágtató póz (első pár előre hajlik, hátsó hátra)
+	for _, l in ipairs({ { -0.5, -1.6, -35 }, { 0.5, -1.4, -20 }, { -0.5, 1.6, 30 }, { 0.5, 1.5, 15 } }) do
+		local leg = p(Vector3.new(0.45, 2.3, 0.45), CFrame.new(l[1], -1.6, l[2]) * CFrame.Angles(math.rad(l[3]), 0, 0) * CFrame.new(0, -0.6, 0), coat)
+		part(parent, Vector3.new(0.55, 0.45, 0.6), leg.CFrame * CFrame.new(0, -1.25, 0), GOLD, false, Enum.Material.Metal)
+	end
+	-- farok
+	p(Vector3.new(0.4, 2, 0.45), CFrame.new(0, -0.6, 2.6) * CFrame.Angles(math.rad(40), 0, 0), mane)
+	-- nyereg, takaró, kantár
+	p(Vector3.new(2.0, 0.35, 1.5), CFrame.new(0, 0.32, 0.1), saddle, nil, Enum.Material.Fabric)
+	p(Vector3.new(2.05, 1.2, 1.7), CFrame.new(0, -0.3, 0.1), saddle, nil, Enum.Material.Fabric)
+	p(Vector3.new(2.1, 0.18, 1.75), CFrame.new(0, -0.95, 0.1), GOLD, nil, Enum.Material.Metal)
+	part(parent, Vector3.new(1.0, 0.18, 0.18), head.CFrame * CFrame.new(0, -0.1, -0.6), GOLD, false, Enum.Material.Metal)
+end
+
+local function carousel(parent, car: Vector3)
+	local CYL = Enum.PartType.Cylinder
+	local up = CFrame.Angles(0, 0, math.rad(90))
+	local CREAM = rgb(250, 236, 205)
+	-- talapzat: lépcső + fapadló + aranyszegély (álló rész, ütközik)
+	part(parent, Vector3.new(0.6, 35, 35), CFrame.new(car + Vector3.new(0, 0.3, 0)) * up, rgb(150, 150, 158), true, Enum.Material.Cobblestone, CYL)
+	part(parent, Vector3.new(1.2, 31, 31), CFrame.new(car + Vector3.new(0, 0.9, 0)) * up, rgb(170, 112, 70), true, Enum.Material.WoodPlanks, CYL).Name = "CarouselDeck"
+	part(parent, Vector3.new(1.0, 31.6, 31.6), CFrame.new(car + Vector3.new(0, 0.8, 0)) * up, GOLD, false, Enum.Material.Metal, CYL)
+
+	local spin = Instance.new("Model")
+	spin.Name = "Spin"
+	local pole = part(spin, Vector3.new(1.2, 26, 1.2), CFrame.new(car + Vector3.new(0, 13, 0)), GOLD, false, Enum.Material.Metal)
+	spin.PrimaryPart = pole
+	-- középső oszlop: piros-fehér sávok, tükrös panelek
+	for i = 0, 6 do
+		part(spin, Vector3.new(2.2, 4.4, 4.4), CFrame.new(car + Vector3.new(0, 2.6 + i * 2.2, 0)) * up, (i % 2 == 0) and RED or CREAM, false, Enum.Material.SmoothPlastic, CYL)
+	end
+	for i = 0, 7 do
+		local a = i / 8 * math.pi * 2
+		local d = Vector3.new(math.cos(a), 0, math.sin(a))
+		local cf = CFrame.lookAt(car + d * 2.25 + Vector3.new(0, 9, 0), car + Vector3.new(0, 9, 0))
+		local m = part(spin, Vector3.new(1.4, 4, 0.2), cf, rgb(220, 235, 255), false, Enum.Material.Glass)
+		m.Reflectance = 0.45
+		part(spin, Vector3.new(1.7, 4.3, 0.15), cf * CFrame.new(0, 0, 0.08), GOLD, false, Enum.Material.Metal)
+	end
+	-- mennyezet + sátortető ékekből (piros/fehér cikkek) + aranyszalag a peremen
+	local Y0, R, H, N = 17.5, 17, 7, 16
+	part(spin, Vector3.new(0.6, R * 2, R * 2), CFrame.new(car + Vector3.new(0, Y0 - 0.3, 0)) * up, CREAM, false, Enum.Material.SmoothPlastic, CYL)
+	for i = 0, N - 1 do
+		local a = (i + 0.5) / N * math.pi * 2
+		local d = Vector3.new(math.cos(a), 0, math.sin(a))
+		local w = 2 * R * math.sin(math.pi / N) + 0.25
+		local pos = car + d * (R / 2) + Vector3.new(0, Y0 + H / 2, 0)
+		local wedge = Instance.new("WedgePart")
+		wedge.Anchored = true
+		wedge.CanCollide = false
+		wedge.CanQuery = false
+		wedge.CanTouch = false
+		wedge.CastShadow = false
+		wedge.Material = Enum.Material.Fabric
+		wedge.Color = (i % 2 == 0) and RED or WHITE
+		wedge.Size = Vector3.new(w, H, R)
+		wedge.CFrame = CFrame.lookAt(pos, pos + d)
+		wedge.Parent = spin
+		-- csüngő fodor a perem alatt
+		part(spin, Vector3.new(1.5, 1.5, 1.5), CFrame.new(car + d * (R - 0.2) + Vector3.new(0, Y0 - 1.0, 0)), (i % 2 == 0) and RED or WHITE, false, Enum.Material.Fabric, Enum.PartType.Ball)
+	end
+	part(spin, Vector3.new(1.4, R * 2 + 0.6, R * 2 + 0.6), CFrame.new(car + Vector3.new(0, Y0 + 0.2, 0)) * up, GOLD, false, Enum.Material.Metal, CYL)
+	for i = 0, 31 do
+		local a = i / 32 * math.pi * 2
+		part(spin, Vector3.new(0.6, 0.6, 0.6), CFrame.new(car + Vector3.new(math.cos(a) * (R + 0.45), Y0 + 0.2, math.sin(a) * (R + 0.45))), (i % 2 == 0) and GOLD or WHITE, false, Enum.Material.Neon, Enum.PartType.Ball).Name = "Bulb"
+	end
+	-- csúcsdísz: aranygömb + csillag
+	part(spin, Vector3.new(2, 2, 2), CFrame.new(car + Vector3.new(0, Y0 + H + 0.6, 0)), GOLD, false, Enum.Material.Metal, Enum.PartType.Ball)
+	local star = part(spin, Vector3.new(1.8, 1.8, 0.6), CFrame.new(car + Vector3.new(0, Y0 + H + 2.6, 0)) * CFrame.Angles(0, 0, math.rad(45)), GOLD, false, Enum.Material.Neon)
+	warmLight(star, 26, 1.4)
+	-- állatok rudakon: ló és rénszarvas felváltva, eltérő magasságban
+	local coats = { WHITE, rgb(150, 100, 60), rgb(235, 200, 140), rgb(130, 85, 50) }
+	local saddles = { RED, rgb(40, 110, 200), GREEN, rgb(150, 60, 170) }
+	for i = 0, 7 do
+		local a = i / 8 * math.pi * 2
+		local d = Vector3.new(math.cos(a), 0, math.sin(a))
+		local p = car + d * 11.5
+		part(spin, Vector3.new(0.35, Y0 - 1.5, 0.35), CFrame.new(p + Vector3.new(0, 1.5 + (Y0 - 1.5) / 2, 0)), GOLD, false, Enum.Material.Metal)
+		local reindeer = i % 2 == 1
+		local y = 7.4 + ((i % 4 < 2) and 1 or 0)
+		local tangent = Vector3.new(-d.Z, 0, d.X)
+		local acf = CFrame.lookAt(p + Vector3.new(0, y, 0), p + Vector3.new(0, y, 0) - tangent)
+		-- külön modellben épül, 1.5x-re nagyítjuk, aztán a részek a forgó modellbe kerülnek
+		local tmp = Instance.new("Model")
+		rideAnimal(tmp, acf, reindeer, reindeer and rgb(140, 92, 55) or coats[i % 4 + 1], saddles[i % 4 + 1])
+		tmp.WorldPivot = acf
+		tmp:ScaleTo(1.5)
+		for _, c in ipairs(tmp:GetChildren()) do
+			c.Parent = spin
+		end
+		tmp:Destroy()
+	end
+	-- két lóhoz egy-egy szán-pad a belső körön
+	for _, a in ipairs({ math.pi / 8, math.pi * 9 / 8 }) do
+		local d = Vector3.new(math.cos(a), 0, math.sin(a))
+		local cf = CFrame.lookAt(car + d * 6.5 + Vector3.new(0, 1.5, 0), car + d * 6.5 + Vector3.new(0, 1.5, 0) + Vector3.new(-d.Z, 0, d.X))
+		part(spin, Vector3.new(3.2, 1.4, 4.5), cf * CFrame.new(0, 0.7, 0), RED, false)
+		part(spin, Vector3.new(3.2, 2.6, 0.6), cf * CFrame.new(0, 2, 2), RED, false)
+		part(spin, Vector3.new(3.4, 0.3, 4.8), cf * CFrame.new(0, 1.5, 0), GOLD, false, Enum.Material.Metal)
+		part(spin, Vector3.new(0.3, 0.3, 5.6), cf * CFrame.new(-1.6, 0.1, -0.3), GOLD, false, Enum.Material.Metal)
+		part(spin, Vector3.new(0.3, 0.3, 5.6), cf * CFrame.new(1.6, 0.1, -0.3), GOLD, false, Enum.Material.Metal)
+	end
+	spin:SetAttribute("SpinDps", 24) -- a parent előtt, hogy a kliens scan-je már lássa
+	spin.Parent = parent
+	local glow = part(parent, Vector3.new(1, 1, 1), CFrame.new(car + Vector3.new(0, 14, 0)), WHITE, false)
+	glow.Transparency = 1
+	warmLight(glow, 32, 1.6)
+	-- tábla + kerítés-lánc oszlopok a lépcső körül (bejárat a főutca felől, -X)
+	for i = 0, 11 do
+		local a = i / 12 * math.pi * 2
+		if math.cos(a) > -0.8 then
+			local pp = car + Vector3.new(math.cos(a) * 19.5, 0, math.sin(a) * 19.5)
+			part(parent, Vector3.new(0.6, 3, 0.6), CFrame.new(pp + Vector3.new(0, 1.5, 0)), GOLD, true, Enum.Material.Metal)
+			part(parent, Vector3.new(0.9, 0.9, 0.9), CFrame.new(pp + Vector3.new(0, 3.2, 0)), RED, false, Enum.Material.SmoothPlastic, Enum.PartType.Ball)
+		end
+	end
+end
+
 function Village.Build(root: Instance)
 	local f = Instance.new("Folder")
 	f.Name = "ChristmasMarket"
@@ -262,22 +409,9 @@ function Village.Build(root: Instance)
 	end
 	task.wait()
 
-	-- bejárati kapu (a hub felől érkezőknek)
-	for _, s in ipairs({ -1, 1 }) do
-		part(f, Vector3.new(3, 26, 3), CFrame.new(s * (STREET + 3), 13, Z1), RED, true).Name = "GatePillar"
-		part(f, Vector3.new(3.4, 1.2, 3.4), CFrame.new(s * (STREET + 3), 26.6, Z1), GOLD, false, Enum.Material.Neon)
-	end
-	local beam = part(f, Vector3.new(STREET * 2 + 10, 5, 1), CFrame.new(0, 23, Z1), GREEN, false)
-	signText(beam, "JINGLEWILD CHRISTMAS MARKET", Enum.NormalId.Front, GOLD)
-	signText(beam, "JINGLEWILD CHRISTMAS MARKET", Enum.NormalId.Back, GOLD)
-	festoon(f, Vector3.new(-STREET - 3, 20.5, Z1 - 0.8), Vector3.new(STREET + 3, 20.5, Z1 - 0.8), 1.5, 3)
-	-- kijárati kapu (a Tinsel Meadow felé), kisebb
-	for _, s in ipairs({ -1, 1 }) do
-		part(f, Vector3.new(2.4, 18, 2.4), CFrame.new(s * (STREET + 3), 9, Z2), GREEN, true).Name = "GatePillar"
-	end
-	local beam2 = part(f, Vector3.new(STREET * 2 + 8, 3.5, 1), CFrame.new(0, 16.5, Z2), RED, false)
-	signText(beam2, "TINSEL MEADOW  ➜", Enum.NormalId.Back, WHITE)
-	signText(beam2, "MARKET  ➜", Enum.NormalId.Front, WHITE)
+	-- kapuk helyett: egy-egy fa tábla az út szélén (a hub felől érkezve, és a vásár végén)
+	woodSign(f, CFrame.new(-STREET - 10, 0.3, Z1 + 6) * CFrame.Angles(0, math.rad(-20), 0), "Jinglewild Market", "Back to the Hub")
+	woodSign(f, CFrame.new(STREET + 10, 0.3, Z2 - 6) * CFrame.Angles(0, math.rad(20), 0), "Tinsel Meadow  >", "Jinglewild Market")
 
 	-- bódék: egy sor mindkét oldalon, a főutcára néz
 	local names = {
@@ -327,30 +461,9 @@ function Village.Build(root: Instance)
 		table.insert(Village.CarolSpots, CFrame.lookAt(treePos + Vector3.new(math.cos(a) * 17, 3, math.sin(a) * 15), treePos + Vector3.new(-60, 3, 0)))
 	end
 
-	-- jobb oldal elöl: körhinta – a kliens forgatja (SpinDps)
+	-- jobb oldal elöl: körhinta – a kliens forgatja (SpinDps) a pole (PrimaryPart) tengelye körül
 	local car = Vector3.new(170, 0.3, 270)
-	part(f, Vector3.new(1.2, 30, 30), CFrame.new(car + Vector3.new(0, 0.6, 0)) * CFrame.Angles(0, 0, math.rad(90)), rgb(250, 230, 200), true, Enum.Material.Wood, Enum.PartType.Cylinder)
-	local spin = Instance.new("Model")
-	spin.Name = "Spin"
-	local pole = part(spin, Vector3.new(2, 16, 2), CFrame.new(car + Vector3.new(0, 9, 0)), GOLD, false, Enum.Material.Metal, Enum.PartType.Block)
-	spin.PrimaryPart = pole
-	local canopy = part(spin, Vector3.new(4, 32, 32), CFrame.new(car + Vector3.new(0, 18, 0)) * CFrame.Angles(0, 0, math.rad(90)), RED, false, Enum.Material.Fabric, Enum.PartType.Cylinder)
-	part(spin, Vector3.new(4.2, 26, 26), canopy.CFrame * CFrame.new(0.2, 0, 0), WHITE, false, Enum.Material.Fabric, Enum.PartType.Cylinder)
-	for i = 0, 7 do
-		local a = i / 8 * math.pi * 2
-		local p = car + Vector3.new(math.cos(a) * 11, 0, math.sin(a) * 11)
-		part(spin, Vector3.new(0.4, 14, 0.4), CFrame.new(p + Vector3.new(0, 9, 0)), GOLD, false, Enum.Material.Metal)
-		local horse = part(spin, Vector3.new(1.4, 2.4, 4), CFrame.lookAt(p + Vector3.new(0, 4 + (i % 2), 0), p + Vector3.new(-math.sin(a), 4 + (i % 2), math.cos(a))), ({ WHITE, rgb(230, 190, 120), rgb(120, 80, 50) })[i % 3 + 1], false)
-		horse.Name = "Horse"
-		part(spin, Vector3.new(1, 1.6, 1.4), horse.CFrame * CFrame.new(0, 1.6, -2), horse.Color, false)
-	end
-	for i = 0, 15 do
-		local a = i / 16 * math.pi * 2
-		part(spin, Vector3.new(0.7, 0.7, 0.7), CFrame.new(car + Vector3.new(math.cos(a) * 15.5, 16, math.sin(a) * 15.5)), (i % 2 == 0) and GOLD or WHITE, false, Enum.Material.Neon, Enum.PartType.Ball)
-	end
-	spin:SetAttribute("SpinDps", 30) -- a parent előtt, hogy a kliens scan-je már lássa
-	spin.Parent = f
-	warmLight(pole, 28, 1.5)
+	carousel(f, car)
 
 	-- bal oldal: korcsolyapálya + tűzrakóhely padokkal
 	local rink = Vector3.new(-172, 0.3, 300)

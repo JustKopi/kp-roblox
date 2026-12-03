@@ -60,13 +60,20 @@ local Config = {
         ["SqrtFactor"] = 1.3,
         ["MaxWalkBonus"] = 130,
         ["CarryMultiplier"] = 0.85,
-        ["TrainingTickSeconds"] = 1,
+        ["TrainingTickSeconds"] = 0.25,
+        -- Economy V3: csökkenő hozamú Speed-munka (design/ECONOMY_V3.md 2.2)
+        ["SoftCapScale"] = 2000,
+        ["OnlineWorkPerSecond"] = 0.08,
+        ["RunTrainingFactor"] = 0.35,
+        ["LoopTrainingFactor"] = 1.10,
+        ["MaxWorkPerSecondByBiome"] = { 0.50, 0.85, 1.60, 2.00, 2.40 },
+        ["RebirthWorkAdd"] = 0.10,
         ["RunTrainingPerSecond"] = 0.2,
         ["MinRunDisplacementPerSecond"] = 8,
         ["MaxRunTrainingPerSessionSecond"] = 0.2,
         ["ArenaWalkSpeed"] = 32,
         ["JumpHeight"] = 5,
-        ["PaidMultiplierCap"] = 2,
+        ["PaidMultiplierCap"] = 3,
         ["TrainingXPEverySeconds"] = 15,
         ["TrainingXP"] = 3,
         ["GateEjectZOffset"] = -8,
@@ -79,8 +86,9 @@ local Config = {
             ["Id"] = "T1",
             ["Name"] = "Wool Runner",
             ["Price"] = 0,
-            ["SpeedPerSecond"] = 1,
+            ["SpeedPerSecond"] = 0.40,
             ["RequiredLevel"] = 1,
+            ["RequiredBiome"] = 1,
             ["Model"] = "Treadmill1",
             ["PreservedOnRebirth"] = true,
         },
@@ -88,44 +96,49 @@ local Config = {
             ["Id"] = "T2",
             ["Name"] = "Ribbon Runner",
             ["Price"] = 300,
-            ["SpeedPerSecond"] = 3,
-            ["RequiredLevel"] = 3,
+            ["SpeedPerSecond"] = 0.50,
+            ["RequiredLevel"] = 2,
+            ["RequiredBiome"] = 1,
             ["Model"] = "Treadmill2",
             ["PreservedOnRebirth"] = true,
         },
         {
             ["Id"] = "T3",
             ["Name"] = "Peppermint Drive",
-            ["Price"] = 2500,
-            ["SpeedPerSecond"] = 8,
-            ["RequiredLevel"] = 8,
+            ["Price"] = 6000,
+            ["SpeedPerSecond"] = 0.90,
+            ["RequiredLevel"] = 4,
+            ["RequiredBiome"] = 2,
             ["Model"] = "Treadmill3",
             ["PreservedOnRebirth"] = true,
         },
         {
             ["Id"] = "T4",
             ["Name"] = "Glacier Belt",
-            ["Price"] = 18000,
-            ["SpeedPerSecond"] = 20,
-            ["RequiredLevel"] = 15,
+            ["Price"] = 150000,
+            ["SpeedPerSecond"] = 1.80,
+            ["RequiredLevel"] = 8,
+            ["RequiredBiome"] = 3,
             ["Model"] = "Treadmill4",
             ["PreservedOnRebirth"] = true,
         },
         {
             ["Id"] = "T5",
             ["Name"] = "Aurora Motor",
-            ["Price"] = 120000,
-            ["SpeedPerSecond"] = 45,
-            ["RequiredLevel"] = 25,
+            ["Price"] = 3000000,
+            ["SpeedPerSecond"] = 2.40,
+            ["RequiredLevel"] = 15,
+            ["RequiredBiome"] = 4,
             ["Model"] = "Treadmill5",
             ["PreservedOnRebirth"] = true,
         },
         {
             ["Id"] = "T6",
             ["Name"] = "Northstar Engine",
-            ["Price"] = 750000,
-            ["SpeedPerSecond"] = 90,
-            ["RequiredLevel"] = 35,
+            ["Price"] = 40000000,
+            ["SpeedPerSecond"] = 3.00,
+            ["RequiredLevel"] = 25,
+            ["RequiredBiome"] = 5,
             ["Model"] = "Treadmill6",
             ["PreservedOnRebirth"] = true,
         },
@@ -438,48 +451,59 @@ local Config = {
             {
                 ["Slot"] = 4,
                 ["Price"] = 200,
+                ["RequiredBiome"] = 1,
             },
             {
                 ["Slot"] = 5,
-                ["Price"] = 600,
+                ["Price"] = 1500,
+                ["RequiredBiome"] = 1,
             },
             {
                 ["Slot"] = 6,
-                ["Price"] = 1800,
+                ["Price"] = 8000,
+                ["RequiredBiome"] = 2,
             },
             {
                 ["Slot"] = 7,
-                ["Price"] = 6000,
+                ["Price"] = 40000,
+                ["RequiredBiome"] = 2,
             },
             {
                 ["Slot"] = 8,
-                ["Price"] = 18000,
+                ["Price"] = 200000,
+                ["RequiredBiome"] = 3,
             },
             {
                 ["Slot"] = 9,
-                ["Price"] = 60000,
+                ["Price"] = 1000000,
+                ["RequiredBiome"] = 3,
             },
             {
                 ["Slot"] = 10,
-                ["Price"] = 180000,
+                ["Price"] = 5000000,
+                ["RequiredBiome"] = 4,
             },
             {
                 ["Slot"] = 11,
-                ["Price"] = 600000,
+                ["Price"] = 25000000,
+                ["RequiredBiome"] = 4,
             },
             {
                 ["Slot"] = 12,
-                ["Price"] = 1800000,
+                ["Price"] = 125000000,
+                ["RequiredBiome"] = 5,
             },
         },
         ["HatcherUpgrades"] = {
             {
                 ["Hatchers"] = 2,
-                ["Price"] = 5000,
+                ["Price"] = 30000,
+                ["RequiredBiome"] = 2,
             },
             {
                 ["Hatchers"] = 3,
-                ["Price"] = 100000,
+                ["Price"] = 3000000,
+                ["RequiredBiome"] = 4,
             },
         },
         ["HouseUpgrades"] = {
@@ -492,13 +516,15 @@ local Config = {
             {
                 ["Tier"] = 2,
                 ["Name"] = "Holly Lodge",
-                ["Price"] = 25000,
+                ["Price"] = 2000000,
+                ["RequiredBiome"] = 3,
                 ["IncomeMultiplier"] = 1.1,
             },
             {
                 ["Tier"] = 3,
                 ["Name"] = "Aurora Lodge",
-                ["Price"] = 500000,
+                ["Price"] = 80000000,
+                ["RequiredBiome"] = 5,
                 ["IncomeMultiplier"] = 1.25,
             },
         },
@@ -532,7 +558,8 @@ local Config = {
         ["PetDisplayScale"] = 0.8,
         ["LockVolumeHeight"] = 40,
     },
-    ["Launchers"] = require(script.Launchers),
+    ["Launchers"] = require(script.Launchers), -- régi (migrációhoz); az új rendszer: Weapons
+    ["Weapons"] = require(script.Weapons),
     ["Combat"] = {
         ["PlayerHP"] = 100,
         ["BossOnlyLaunchers"] = true,
@@ -723,21 +750,46 @@ local Config = {
         ["CollectRequiresOwner"] = true,
         ["RewardCashAffectedByDoubleCash"] = false,
         ["Sinks"] = { "Treadmills", "Slots", "Hatchers", "House", "Launchers", "Rebirth" },
-        ["IncomeFormula"] = "PetBase * Mutation * Size * House * (1 + 0.15 * Rebirths) * Event",
+        ["IncomeFormula"] = "PetBase * Mutation * Size * House * (1 + 0.15 * Rebirths) * Event * Friend",
         ["RewardQueueOverflow"] = "CashFallback",
         ["RewardOverflowCash"] = 500,
         ["RewardGrantIdempotent"] = true,
         ["TutorialLastUpgrade"] = "Slot4",
         ["RunTrainingXPEverySeconds"] = 15,
         ["RunTrainingXP"] = 3,
+        -- Economy V3 ------------------------------------------------------------
+        ["ReferenceIncomeByBiome"] = { 3, 36, 480, 5200, 55000 },
+        ["PetSell"] = {
+            ["SecondsByRarity"] = { Common = 8, Uncommon = 10, Rare = 12, Epic = 15, Legendary = 18, Mythic = 22, Secret = 25 },
+            ["HatchFraction"] = 0.25,
+            ["CapByOriginBiome"] = { 20, 150, 1200, 9000, 75000 },
+            ["QuoteSeconds"] = 15,
+            ["ConfirmDelaySeconds"] = 2,
+            ["StandRange"] = 16,
+        },
+        ["DeliveryJob"] = {
+            ["CooldownSeconds"] = 600,
+            ["MinRouteSeconds"] = 60,
+            ["TimeoutSeconds"] = 360,
+            ["RewardIncomeSeconds"] = 30,
+            ["MinimumCash"] = 20,
+            ["XP"] = 8,
+            ["Stops"] = { { -70, 0, 266 }, { 70, 0, 309 }, { -70, 0, 354 } }, -- a vásári bódék közötti résekben
+            ["Range"] = 14,
+            ["CarryMultiplier"] = 0.85,
+        },
     },
     ["Levels"] = require(script.Levels),
     ["Rebirth"] = {
         ["Max"] = 5,
-        ["RequiredLevel"] = 50,
-        ["Costs"] = { 250000, 750000, 2000000, 6000000, 18000000 },
+        ["RequiredLevel"] = 25,
+        ["RequiredLevels"] = { 25, 30, 35, 40, 45 },
+        ["Costs"] = { 50000000, 150000000, 450000000, 1350000000, 4000000000 },
+        ["RequiredSpeed"] = 14000,
+        ["RequiredRunOnlineSeconds"] = { 43200, 57600, 72000, 86400, 108000 },
+        ["RequiredRunHatches"] = { 20, 30, 40, 50, 60 },
         ["IncomeAddPerRebirth"] = 0.15,
-        ["TrainingAddPerRebirth"] = 0.2,
+        ["TrainingAddPerRebirth"] = 0.1,
         ["ResetCashTo"] = 50,
         ["ResetSpeedTo"] = 0,
         ["ResetXPTo"] = 0,
@@ -1129,16 +1181,68 @@ function Config.WalkSpeed(speed, carrying, sizeId, precision)
     return result
 end
 
--- Saját fejlődéssel növő passzív jövedelem-szorzó (szint + Speed): L1/0 Speed = x1, L50/20k Speed ≈ x3
-function Config.ProgressIncomeMult(level, speed)
-    local lv = math.max(1, math.min(50, math.floor(level or 1)))
-    local sp = math.max(0, math.min(Config.Speed.Cap, speed or 0))
-    return (1 + 0.03 * (lv - 1)) * (1 + 0.1 * math.log10(1 + sp / 100))
+-- Economy V3: a szint és a Speed már nem szorozza a pénzt (a Speed hozzáférést ad, a szint shop-jogot)
+function Config.ProgressIncomeMult(_level, _speed)
+    return 1
 end
 
--- Online passzív Speed 5 mp-enként: a saját edzési rátával és szinttel nő (min. 1)
-function Config.PassiveSpeedPerTick(trainRate, level)
-    return math.max(1, math.floor((trainRate or 1) * 0.5 + (level or 1) * 0.2))
+-- A jelenlegi Speed alapján elérhető legmagasabb biome indexe (1..5)
+function Config.HighestBiome(speed)
+    local b = 1
+    for i, biome in ipairs(Config.Biomes) do
+        if (speed or 0) >= biome.RequiredSpeed then
+            b = math.max(b, i)
+        end
+    end
+    return b
+end
+
+-- A megvett futópad-fokozatból ténylegesen használható: min(owned, b+1, 6). Legacy profilnál nincs korlát.
+function Config.EffectiveTrainingTier(ownedTier, speed, legacy)
+    local owned = math.max(1, math.min(#Config.Treadmills, math.floor(ownedTier or 1)))
+    if legacy then
+        return owned
+    end
+    return math.min(owned, Config.HighestBiome(speed) + 1)
+end
+
+-- Aktív alapmunka/s egy tevékenységhez ("Pad" | "Loop" | "Run" | nil)
+function Config.ActivityWork(tier, activity, crowd)
+    local T = Config.Treadmills[math.max(1, math.min(#Config.Treadmills, tier))].SpeedPerSecond
+    if activity == "Pad" then
+        return T
+    elseif activity == "Loop" then
+        return Config.Speed.LoopTrainingFactor * T * (crowd or 1)
+    elseif activity == "Run" then
+        return Config.Speed.RunTrainingFactor * T
+    end
+    return 0
+end
+
+-- Teljes munka/s plafonnal: W = min(cap[b], .08 + active * P * E)
+function Config.TrainingWork(activeWork, speed, passMultiplier, boostActive, partyActive)
+    local SP = Config.Speed
+    local P = math.min(SP.PaidMultiplierCap, math.max(1, passMultiplier or 1, boostActive and 2 or 1))
+    local E = partyActive and 1.25 or 1
+    local cap = SP.MaxWorkPerSecondByBiome[Config.HighestBiome(speed)]
+    return math.min(cap, SP.OnlineWorkPerSecond + (activeWork or 0) * P * E)
+end
+
+-- Munka hozzáadása a Speedhez csökkenő hozammal: F(S) = S + S²/(2·scale), dS/dt = W·R / (1 + S/scale)
+function Config.AddSpeedWork(speed, work, rebirths)
+    local SP = Config.Speed
+    local k = SP.SoftCapScale
+    local R = 1 + SP.RebirthWorkAdd * math.max(0, math.min(5, math.floor(rebirths or 0)))
+    local S = math.max(0, speed)
+    local F = S + S * S / (2 * k) + math.max(0, work) * R
+    -- S = k·(sqrt(1 + 2F/k) − 1)
+    return math.min(SP.Cap, k * (math.sqrt(1 + 2 * F / k) - 1))
+end
+
+-- Pillanatnyi tényleges Speed/s (kijelzéshez)
+function Config.EffectiveSpeedGain(speed, work, rebirths)
+    local R = 1 + Config.Speed.RebirthWorkAdd * math.max(0, math.min(5, math.floor(rebirths or 0)))
+    return work * R / (1 + math.max(0, speed) / Config.Speed.SoftCapScale)
 end
 
 function Config.CanEnterBiome(speed, biomeId)
@@ -1150,11 +1254,10 @@ function Config.CanEnterBiome(speed, biomeId)
     return false
 end
 
-function Config.TrainingRate(tier, rebirths, passMultiplier, boostActive, partyActive)
-    local treadmill = Config.Treadmills[math.max(1, math.min(#Config.Treadmills, math.floor(tier)))]
-    local paid = math.min(3, math.max(1, passMultiplier, boostActive and 2 or 1))
-    local prestige = 1 + .2 * math.max(0, math.min(5, math.floor(rebirths)))
-    return treadmill.SpeedPerSecond * prestige * paid * (partyActive and 1.25 or 1)
+-- Régi API: a tier alap munkája/s (V3-ban már nem tartalmaz rebirth/pass szorzót)
+function Config.TrainingRate(tier)
+    local treadmill = Config.Treadmills[math.max(1, math.min(#Config.Treadmills, math.floor(tier or 1)))]
+    return treadmill.SpeedPerSecond
 end
 
 function Config.LevelForXP(xp)
@@ -1192,12 +1295,22 @@ function Config.PetIncome(petId, mutationId, sizeId, houseTier, rebirths, double
     return base * mutation * size * house * (1 + .15 * math.max(0, math.min(5, math.floor(rebirths)))) * (doubleCash and 2 or 1)
 end
 
+-- Elhelyezett petek alapjövedelme globális szorzók nélkül (jutalom-képletekhez)
+function Config.BaseIncomeSum(pets)
+    local total = 0
+    for _, pet in pairs(pets or {}) do
+        total += Config.PetIncome(pet.PetId, pet.MutationId, pet.SizeId, 1, 0, false)
+    end
+    return total
+end
+
 function Config.KrampusHP(players)
-    return 3000 + 1500 * (math.max(1, math.min(8, math.floor(players))) - 1)
+    return 30000 + 15000 * (math.max(1, math.min(8, math.floor(players))) - 1)
 end
 
 function Config.KrampusCash(damage)
-    return math.min(50000, 500 + 2 * math.max(0, math.floor(damage)))
+    -- a HP 10x lett (fegyverek), a kifizetés ugyanannyi marad: 0.2 Cash / sebzés
+    return math.min(50000, 500 + math.floor(0.2 * math.max(0, damage)))
 end
 
 function Config.ContributionGoal(maxHP, fraction, minimum)
@@ -1208,8 +1321,46 @@ function Config.RebirthCost(completed)
     return Config.Rebirth.Costs[math.floor(completed) + 1]
 end
 
+-- Pet eredet-biome és leggyorsabb hatch-idő (cache-elve, egg poolokból)
+local petOrigin, petHmin = nil, nil
+local function buildPetOrigin()
+    petOrigin, petHmin = {}, {}
+    for _, egg in ipairs(Config.Eggs) do
+        local bi = tonumber(tostring(egg.Biome):match("^B(%d)$")) or 5 -- boss pool = B5
+        for _, row in ipairs(egg.PetPool or {}) do
+            local id = row.Pet
+            petOrigin[id] = math.min(petOrigin[id] or 99, bi)
+            petHmin[id] = math.min(petHmin[id] or math.huge, egg.HatchSeconds or 60)
+        end
+    end
+end
+
+function Config.PetOriginBiome(petId)
+    if not petOrigin then buildPetOrigin() end
+    return petOrigin[petId]
+end
+
+-- Ref. pet-jövedelem a biome-hoz (jutalom-plafonokhoz)
+function Config.ReferenceIncome(biomeIndex)
+    local t = Config.Economy.ReferenceIncomeByBiome
+    return t[math.max(1, math.min(#t, biomeIndex or 1))]
+end
+
+-- Eladási ár (V3): min(I * min(sec[rarity], .25*Hmin), cap[originBiome])
 function Config.PetSellValue(petId, mutationId, sizeId)
-    return math.floor(Config.PetIncome(petId, mutationId, sizeId, 1, 0, false) * 30)
+    if not petOrigin then buildPetOrigin() end
+    local def
+    for _, pet in ipairs(Config.Pets) do
+        if pet.Id == petId then def = pet end
+    end
+    local origin, hmin = petOrigin[petId], petHmin[petId]
+    if not def or not origin or not hmin then
+        return 0
+    end
+    local PS = Config.Economy.PetSell
+    local I = Config.PetIncome(petId, mutationId, sizeId, 1, 0, false)
+    local secs = math.min(PS.SecondsByRarity[def.Rarity] or 8, PS.HatchFraction * hmin)
+    return math.max(1, math.floor(math.min(I * secs, PS.CapByOriginBiome[origin])))
 end
 
 function Config.NextKrampusUnix(now)

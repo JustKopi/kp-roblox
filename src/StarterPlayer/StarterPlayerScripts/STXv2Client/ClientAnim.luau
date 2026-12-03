@@ -229,7 +229,9 @@ local function poseRig(st, rig, body: CFrame)
 	local headPose = body
 	local h = rig.Head
 	if h then
-		local C = body * h.JCF * CFrame.fromEulerAnglesYXZ(P.HeadPitch, P.HeadYaw, P.HeadRoll)
+		-- darabolt mesh-eknél (külön vágott fej) a nagy fejforgatás kinyitja a nyakat: Flex + Lim korlátoz
+		local fx, lim = h.Flex or 1, h.Lim or 10
+		local C = body * h.JCF * CFrame.fromEulerAnglesYXZ(math.clamp(P.HeadPitch * fx, -lim, lim), math.clamp(P.HeadYaw * fx, -lim, lim), math.clamp(P.HeadRoll * fx, -lim, lim))
 		poseGroup(st, h, C, ky)
 		headPose = C * h.NegJ
 	end

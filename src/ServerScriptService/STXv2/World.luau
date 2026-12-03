@@ -56,7 +56,7 @@ local function sign(parent: Instance, cf: CFrame, text: string, size: Vector2?, 
 		local l = Instance.new("TextLabel")
 		l.Size = UDim2.fromScale(1, 1)
 		l.BackgroundTransparency = 1
-		l.Font = Enum.Font.FredokaOne
+		l.FontFace = Font.new("rbxasset://fonts/families/Montserrat.json", Enum.FontWeight.ExtraBold)
 		l.TextScaled = true
 		l.TextColor3 = PALETTE.Snow
 		l.TextStrokeTransparency = 0.4
@@ -144,25 +144,23 @@ local function buildPlot(def, parent)
 	base.Parent = f
 	local floor = base:FindFirstChild("Floor")
 	if floor then
-		floor.Color = PALETTE.Snow
-		floor.Material = Enum.Material.Snow
-		floor.MaterialVariant = "STX_WhiteSnow" -- AI-generált valósághű hó (MaterialService)
+		-- a pajta belseje: meleg deszkapadló
+		floor.Color = Color3.fromRGB(156, 112, 74)
+		floor.Material = Enum.Material.WoodPlanks
+		floor.MaterialVariant = ""
 		-- a padló teteje egy síkban volt a hub talajával (és a sakktábla lapjai fölötte): villogott (z-fighting)
 		floor.CFrame += Vector3.new(0, 0.1, 0)
 	end
-	local signPart = sign(f, origin * CFrame.new(0, 9, 42), "Empty Lodge", Vector2.new(24, 5))
-	-- decorative lights along the fence
-	for i = -2, 2 do
-		local bulb = Instance.new("Part")
-		bulb.Shape = Enum.PartType.Ball
-		bulb.Size = Vector3.new(1.2, 1.2, 1.2)
-		bulb.Material = Enum.Material.Neon
-		bulb.Color = (i % 2 == 0) and PALETTE.Red or PALETTE.Gold
-		bulb.Anchored = true
-		bulb.CanCollide = false
-		bulb.CFrame = origin * CFrame.new(i * 20, 5.6, 44)
-		bulb.Parent = f
+	-- a régi kerítés helyett zárt pajta (Barn.luau); a kapu a -Z oldalon, a hub közepe felé
+	for _, n in ipairs({ "FenceBack", "FenceLeft", "FenceRight", "FenceFrontL", "FenceFrontR", "Sign", "DoorRibbon" }) do
+		local fp = base:FindFirstChild(n)
+		if fp then
+			fp:Destroy()
+		end
 	end
+	require(script.Parent.Barn).Build(f, origin)
+	-- névtábla a kapu fölött, kívül (a koszorú fölött)
+	local signPart = sign(f, origin * CFrame.new(0, 24.5, -45.6), "Empty Lodge", Vector2.new(24, 5))
 
 	local plot = {
 		Id = def.Id,
@@ -235,12 +233,6 @@ local function buildPlot(def, parent)
 	ff.Transparency = 1
 	ff.Parent = f
 	plot.LockField = ff
-	-- private treadmill in front of the lodge
-	local tcf = origin * CFrame.new(V3(Config.Base.TreadmillOffset))
-	local tm = RB.Get("Treadmill", Config.Models.Treadmill1, 7)
-	tm:PivotTo(tcf)
-	tm.Parent = f
-	plot.Treadmill = tm
 	return plot
 end
 
@@ -268,6 +260,25 @@ function World.SpawnCF(plot): CFrame
 end
 
 -- Map ------------------------------------------------------------------------------
+-- Elkapás után: rövid repülés/kábulás, majd vissza a saját pajtába (kezdőpont)
+function World.SendHome(player: Player, delaySeconds: number?)
+	task.delay(delaySeconds or 1.2, function()
+		local s = Core.S[player]
+		local root = Core.Root(player)
+		local plot = s and s.plotId and World.Plots[s.plotId]
+		if not root or not plot then
+			return
+		end
+		local hum = Core.Humanoid(player)
+		if hum then
+			hum.PlatformStand = false
+		end
+		root.AssemblyLinearVelocity = Vector3.zero
+		root.CFrame = World.SpawnCF(plot) + Vector3.new(0, 3, 0)
+		Core.Effect("Caught", { Pos = root.Position })
+	end)
+end
+
 function World.Build()
 	local old = workspace:FindFirstChild("STXv2World")
 	if old then
@@ -307,7 +318,66 @@ function World.Build()
 
 	-- decorations
 	local deco = folder("Decor", root)
+	-- A Village.woodSign mintájára készült önálló útjelző; nincs Village-függőség.
+	local function woodSign(d)
+		local m = Instance.new("Model")
+		m.Name = "BiomeSign_" .. tostring(d.Position[3])
+		local wood, dark = Color3.fromRGB(140, 92, 58), Color3.fromRGB(110, 70, 44)
+		-- A teljes tábla az út jobb szélétől legalább 8 studra marad.
+		local cf = CFrame.new((M.TrackWidth or 96) / 2 + 17, d.Position[2], d.Position[3])
+		local function p(size, offset, color, material, shape)
+			local v = Instance.new("Part")
+			v.Anchored, v.CanCollide, v.CanQuery, v.CanTouch = true, false, false, false
+			v.Size, v.CFrame, v.Color, v.Material = size, cf * offset, color, material
+			v.TopSurface, v.BottomSurface = Enum.SurfaceType.Smooth, Enum.SurfaceType.Smooth
+			if shape then
+				v.Shape = shape
+			end
+			v.Parent = m
+			return v
+		end
+		for _, side in ipairs({ -1, 1 }) do
+			p(Vector3.new(10, 1.4, 1.4), CFrame.new(side * 7, 5, 0) * CFrame.Angles(0, 0, math.pi / 2), dark, Enum.Material.Wood, Enum.PartType.Cylinder)
+			p(Vector3.new(2.2, 0.8, 2.2), CFrame.new(side * 7, 0.4, 0), Color3.fromRGB(150, 150, 158), Enum.Material.Cobblestone)
+		end
+		local board = p(Vector3.new(15, 4, 0.7), CFrame.new(0, 6.8, 0), wood, Enum.Material.WoodPlanks)
+		board.Name = "BiomeLabel"
+		for _, side in ipairs({ -1, 1 }) do
+			p(Vector3.new(15.6, 0.4, 1), CFrame.new(0, 6.8 + side * 2.1, 0), dark, Enum.Material.Wood)
+		end
+		p(Vector3.new(16.2, 0.5, 2.4), CFrame.new(0, 9.5, 0), dark, Enum.Material.WoodPlanks)
+		local cap = p(Vector3.new(16.4, 0.6, 2.6), CFrame.new(0, 10, 0), PALETTE.Snow, Enum.Material.Snow)
+		cap.MaterialVariant = "STX_WhiteSnow"
+		local b = Data.BiomeAtZ(d.Position[3] + 1)
+		local need = b and b.RequiredSpeed or 0
+		local text = d.Label .. (need > 0 and ("\n" .. Core.Format.Money(need) .. " Speed") or "")
+		for _, face in ipairs({ Enum.NormalId.Front, Enum.NormalId.Back }) do
+			local gui = Instance.new("SurfaceGui")
+			gui.Face, gui.SizingMode, gui.PixelsPerStud = face, Enum.SurfaceGuiSizingMode.PixelsPerStud, 32
+			gui.LightInfluence, gui.Parent = 0, board
+			local label = Instance.new("TextLabel")
+			label.Size, label.Position = UDim2.fromScale(0.92, 0.84), UDim2.fromScale(0.04, 0.08)
+			label.BackgroundTransparency = 1
+			label.FontFace = Font.new("rbxasset://fonts/families/Montserrat.json", Enum.FontWeight.ExtraBold)
+			label.Text, label.TextScaled, label.TextColor3 = text, true, PALETTE.Gold
+			label.TextStrokeTransparency, label.Parent = 0.4, gui
+		end
+		local metal = Color3.fromRGB(48, 52, 58)
+		p(Vector3.new(1.7, 0.25, 1.7), CFrame.new(5, 10.5, 0), metal, Enum.Material.Metal)
+		local lamp = p(Vector3.new(1.1, 1.4, 1.1), CFrame.new(5, 11.3, 0), Color3.fromRGB(255, 195, 115), Enum.Material.Neon)
+		p(Vector3.new(1.8, 0.3, 1.8), CFrame.new(5, 12.15, 0), dark, Enum.Material.Wood)
+		local light = Instance.new("PointLight")
+		light.Color, light.Range, light.Brightness, light.Shadows = lamp.Color, 14, 1.2, false
+		light.Parent = lamp
+		m.Parent = deco
+	end
 	for _, d in ipairs(M.Decorations) do
+		if d.Model == "Gate" then
+			if d.Label ~= "" then
+				woodSign(d)
+			end
+			continue
+		end
 		local m
 		if d.Model == "GiantEgg" then
 			-- óriás gömbdísz a hub közepén (a régi óriástojás helyett)
@@ -317,12 +387,6 @@ function World.Build()
 			m = RB.Build(Config.Models[d.Model], d.Model)
 		end
 		place(m, d.Position, d.Yaw, deco)
-		if d.Model == "Gate" and d.Label ~= "" then
-			local b = Data.BiomeAtZ(d.Position[3] + 1)
-			local need = b and b.RequiredSpeed or 0
-			local txt = d.Label .. (need > 0 and ("  •  " .. Core.Format.Money(need) .. " Speed") or "")
-			sign(deco, CFrame.new(d.Position[1], 30, d.Position[3] - 2) * CFrame.Angles(0, math.pi, 0), txt, Vector2.new(60, 7), PALETTE.Pine)
-		end
 	end
 
 	-- biome gates (server ejects; clients collide locally when locked)
@@ -403,6 +467,9 @@ function World.Build()
 	end
 	sign(training, CFrame.new(0, 14, -456), "TRAIN YOUR SPEED", Vector2.new(46, 6), PALETTE.Pine)
 	for _, z in ipairs(M.TrainingZones) do
+		if z.Id:match("^PlotTraining") then
+			continue -- a területek előtti saját futópadok megszűntek (pajták lettek)
+		end
 		local part = zonePart(z.Id, z.Position, z.Size, training)
 		table.insert(World.TrainingZones, { Id = z.Id, Part = part, Center = V3(z.Position), Size = V3(z.Size) })
 	end
@@ -422,15 +489,69 @@ function World.Build()
 		end
 	end
 
-	-- shops
+	-- shops: igényes fabódék (Stall.luau), az árus NPC a pult mögött áll (Life.luau, beszélgethető)
+	local Stall = require(script.Parent.Stall)
+	local SP = Stall.Part
+	local function rgb(r, g, b)
+		return Color3.fromRGB(r, g, b)
+	end
+	local SHOPSTYLE = {
+		TreadmillShop = { { rgb(40, 110, 200), rgb(250, 250, 252) }, rgb(30, 70, 140), function(m, top)
+			SP(m, Vector3.new(5, 0.4, 2), top * CFrame.new(-3, 0.3, 0), rgb(40, 40, 46), false, Enum.Material.Rubber)
+			SP(m, Vector3.new(0.3, 1.8, 0.3), top * CFrame.new(-5.3, 1, -0.6), rgb(200, 200, 210), false, Enum.Material.Metal)
+			SP(m, Vector3.new(0.3, 1.8, 0.3), top * CFrame.new(-5.3, 1, 0.6), rgb(200, 200, 210), false, Enum.Material.Metal)
+			SP(m, Vector3.new(1.4, 1, 1), top * CFrame.new(3, 0.5, 0), rgb(220, 40, 50), false)
+			SP(m, Vector3.new(1.4, 0.4, 1.05), top * CFrame.new(3, 0.2, 0), rgb(250, 250, 252), false)
+		end },
+		BaseShop = { { rgb(32, 128, 66), rgb(250, 250, 252) }, rgb(120, 60, 36), function(m, top)
+			for i, x in ipairs({ -3.5, 0, 3.5 }) do
+				SP(m, Vector3.new(2, 1.5, 1.6), top * CFrame.new(x, 0.75, 0), ({ rgb(190, 60, 50), rgb(160, 110, 70), rgb(70, 120, 180) })[i], false, Enum.Material.WoodPlanks)
+				SP(m, Vector3.new(2.3, 0.4, 1.9), top * CFrame.new(x, 1.7, 0), rgb(250, 250, 255), false, Enum.Material.Snow)
+			end
+		end },
+		LauncherShop = { { rgb(90, 160, 230), rgb(250, 250, 252) }, rgb(40, 80, 140), function(m, top)
+			for _, p in ipairs({ { -1, 0 }, { 0, 0 }, { 1, 0 }, { -0.5, 0.85 }, { 0.5, 0.85 }, { 0, 1.7 } }) do
+				SP(m, Vector3.new(1, 1, 1), top * CFrame.new(-3 + p[1], 0.5 + p[2], 0), rgb(245, 250, 255), false, Enum.Material.Snow, Enum.PartType.Ball)
+			end
+			SP(m, Vector3.new(3, 0.9, 0.9), top * CFrame.new(3, 0.5, 0), rgb(36, 127, 95), false)
+			SP(m, Vector3.new(1.6, 0.5, 0.5), top * CFrame.new(5, 0.5, 0) * CFrame.Angles(0, 0, math.rad(90)), rgb(255, 235, 200), false, Enum.Material.SmoothPlastic, Enum.PartType.Cylinder)
+		end },
+		StyleShop = { { rgb(150, 70, 190), rgb(255, 210, 90) }, rgb(90, 40, 120), function(m, top)
+			for i = -2, 2 do
+				SP(m, Vector3.new(1.2, 1.2, 1.2), top * CFrame.new(i * 1.7, 0.6, 0) * CFrame.Angles(0, 0, math.rad(90)), ({ rgb(220, 40, 50), rgb(255, 200, 80), rgb(40, 160, 90), rgb(80, 140, 255), rgb(240, 120, 200) })[i + 3], false, Enum.Material.Fabric, Enum.PartType.Cylinder)
+			end
+		end },
+		PetSellStand = { { rgb(230, 140, 40), rgb(250, 250, 252) }, rgb(140, 80, 30), function(m, top)
+			for i, x in ipairs({ -3.5, 0, 3.5 }) do
+				local c = ({ rgb(250, 240, 230), rgb(190, 140, 90), rgb(160, 200, 240) })[i]
+				SP(m, Vector3.new(1.5, 1.5, 1.5), top * CFrame.new(x, 0.75, 0), c, false, Enum.Material.Fabric, Enum.PartType.Ball)
+				SP(m, Vector3.new(1, 1, 1), top * CFrame.new(x, 1.8, 0), c, false, Enum.Material.Fabric, Enum.PartType.Ball)
+				for _, s in ipairs({ -1, 1 }) do
+					SP(m, Vector3.new(0.35, 0.35, 0.35), top * CFrame.new(x + s * 0.35, 2.3, 0), c, false, Enum.Material.Fabric, Enum.PartType.Ball)
+				end
+				SP(m, Vector3.new(0.6, 0.4, 0.05), top * CFrame.new(x + 0.6, 0.9, -0.75), rgb(255, 220, 90), false)
+			end
+		end },
+		GiftDeliveryBoard = { { rgb(220, 40, 50), rgb(40, 150, 90) }, rgb(150, 30, 40), function(m, top)
+			for i, p in ipairs({ { -3, 0, 1.4 }, { -1.2, 0, 1.1 }, { 1, 0, 1.6 }, { 3.2, 0, 1.2 }, { -2, 1.3, 1 } }) do
+				local sz = p[3]
+				local b = SP(m, Vector3.new(sz, sz, sz), top * CFrame.new(p[1], p[2] + sz / 2, 0), ({ rgb(220, 50, 60), rgb(40, 150, 90), rgb(60, 110, 210), rgb(240, 190, 60), rgb(150, 70, 190) })[i], false)
+				SP(m, Vector3.new(sz + 0.05, sz + 0.05, sz * 0.2), b.CFrame, rgb(255, 245, 220), false)
+			end
+		end },
+	}
+	World.ShopVendors = {}
 	local shops = folder("Shops", root)
 	for _, sdef in ipairs(M.Shops) do
-		local m = RB.Build(Config.Models.Shop, sdef.Id)
-		place(m, sdef.Position, sdef.Yaw, shops)
-		local counter = m:FindFirstChild("Counter") :: BasePart
+		local st = SHOPSTYLE[sdef.Id] or SHOPSTYLE.BaseShop
+		local cf = CFrame.new(V3(sdef.Position)) * CFrame.Angles(0, math.rad((sdef.Yaw or 0) + 180), 0) -- eleje a hub közepe (+Z) felé
+		local m, counter, vendorCF = Stall.Build(shops, cf, { Name = sdef.Name, ModelName = sdef.Id, Width = 18, Depth = 11, Awning = st[1], SignColor = st[2], Goods = st[3], Seed = #sdef.Id * 13 })
+		World.ShopCounters = World.ShopCounters or {}
+		World.ShopCounters[sdef.Id] = counter
 		local pp = prompt(counter, "Open", sdef.Name, 0, 14)
 		pp:SetAttribute("OpenPanel", sdef.Id)
-		sign(shops, CFrame.new(V3(sdef.Position) + Vector3.new(0, 12.5, 3)) * CFrame.Angles(0, math.pi, 0), sdef.Name, Vector2.new(20, 3.5), PALETTE.Red)
+		table.insert(World.ShopVendors, { Id = sdef.Id, CF = vendorCF })
+		local _ = m
 	end
 
 	-- Krampus arena portal (hub) + return pad

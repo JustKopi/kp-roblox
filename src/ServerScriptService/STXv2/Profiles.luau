@@ -39,12 +39,28 @@ function Profiles.Default()
 		BoostSeconds = 0,
 		Daily = { SpinDay = -1, PlayDay = 0, PlaySeconds = 0, Claimed = {} },
 		MusicOff = false,
+		Settings = { Music = 0.6, Sfx = 1, Lang = "en" }, -- beállítások menü (hangerők 0..1, nyelv)
 		Trail = "Snow",
 		TrailPicked = false,
 		Quests = {},
 		Seals = { LastDay = -1, Step = 0, Open = false, TitleDone = false },
 		ProcessedReceipts = {},
 		Stats = { Steals = 0, Hatches = 0, BossKills = 0 },
+		-- Economy V3 (design/ECONOMY_V3.md 6.)
+		EconomyVersion = 3,
+		LegacyRun = false, -- régi (V2) mentés: az első V3 rebirthig nincs tier-korlát és online/hatch feltétel
+		RunOnlineSeconds = 0, -- e körben (rebirth óta) online töltött idő
+		RunHatches = 0, -- e körben kikelt petek
+		NextJobAcceptAt = 0, -- Gift Delivery cooldown (UTC)
+		LoopCashTokens = 0, -- Jingle Loop körpénz-keret
+		-- Fegyverek (design/WEAPONS.md): tartós tulajdon, rebirth után is megmarad
+		WeaponDataVersion = 1,
+		Weapons = { W01 = true }, -- megvett hóvetők
+		Weapon = "W01", -- felszerelt hóvető
+		Snowballs = { SnowFluff = true }, -- megvett hógolyó-receptek
+		Snowball = "SnowFluff", -- aktív recept
+		Specials = {}, -- megvett dobható eszközök
+		Special = "", -- felszerelt dobható ("" = nincs)
 	}
 end
 
@@ -52,6 +68,23 @@ local function reconcile(data)
 	local def = Profiles.Default()
 	if type(data) ~= "table" then
 		return def
+	end
+	-- V2 -> V3 migráció: a meglévő haladás megmarad, csak a legacy jelzőt kapja meg
+	if data.EconomyVersion == nil then
+		local hasProgress = (tonumber(data.Speed) or 0) > 0 or (tonumber(data.Rebirths) or 0) > 0 or (type(data.Pets) == "table" and next(data.Pets) ~= nil)
+		data.EconomyVersion = 3
+		data.LegacyRun = hasProgress
+	end
+	-- régi launcher -> új fegyverek: a régi tierig minden fő fegyver jár (L3: W01+W03+W05), a legjobb felszerelve
+	if data.WeaponDataVersion == nil then
+		local map = Config.Weapons.Migration.LauncherTierToWeapon
+		local tier = math.clamp(math.floor(tonumber(data.LauncherTier) or 1), 1, #map)
+		data.Weapons = type(data.Weapons) == "table" and data.Weapons or {}
+		for i = 1, tier do
+			data.Weapons[map[i]] = true
+		end
+		data.Weapon = map[tier]
+		data.WeaponDataVersion = 1
 	end
 	for k, v in pairs(def) do
 		if data[k] == nil or type(data[k]) ~= type(v) then
@@ -62,6 +95,19 @@ local function reconcile(data)
 	-- régi profilok: aki még sosem választott trailt, megkapja az ingyenes alapot
 	if data.Trail == "" and not data.TrailPicked then
 		data.Trail = "Snow"
+	end
+	-- fegyver sanity: ismeretlen / nem birtokolt felszerelés -> alap
+	local WB = Config.Weapons.ById
+	data.Weapons.W01 = true
+	data.Snowballs.SnowFluff = true
+	if not (WB[data.Weapon] and data.Weapons[data.Weapon]) then
+		data.Weapon = "W01"
+	end
+	if not (WB[data.Snowball] and data.Snowballs[data.Snowball]) then
+		data.Snowball = "SnowFluff"
+	end
+	if data.Special ~= "" and not (WB[data.Special] and data.Specials[data.Special]) then
+		data.Special = ""
 	end
 	-- slot sanity: drop entries pointing outside the pen
 	for guid, e in pairs(data.Eggs) do

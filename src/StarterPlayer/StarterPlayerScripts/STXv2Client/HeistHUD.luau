@@ -40,7 +40,7 @@ local function build()
 	title.BackgroundTransparency = 1
 	title.Size = UDim2.new(1, -20, 0, 34)
 	title.Position = UDim2.fromOffset(10, 4)
-	title.Font = Enum.Font.FredokaOne
+	title.FontFace = Font.new("rbxasset://fonts/families/Montserrat.json", Enum.FontWeight.ExtraBold)
 	title.TextScaled = true
 	title.TextColor3 = Color3.fromRGB(255, 225, 120)
 	title.TextStrokeTransparency = 0.4
@@ -71,7 +71,7 @@ local function build()
 	markerLbl = Instance.new("TextLabel")
 	markerLbl.BackgroundTransparency = 1
 	markerLbl.Size = UDim2.fromScale(1, 1)
-	markerLbl.Font = Enum.Font.FredokaOne
+	markerLbl.FontFace = Font.new("rbxasset://fonts/families/Montserrat.json", Enum.FontWeight.ExtraBold)
 	markerLbl.TextScaled = true
 	markerLbl.TextColor3 = Color3.fromRGB(255, 220, 90)
 	markerLbl.TextStrokeTransparency = 0.2

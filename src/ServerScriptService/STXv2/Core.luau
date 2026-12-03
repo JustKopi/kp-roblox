@@ -69,7 +69,7 @@ function Core.Toast(player: Player, text: string, kind: string?)
 	Core.NotifyRemote:FireClient(player, "Toast", { Text = text, Kind = kind or "Info" })
 end
 function Core.ToastAll(text: string, kind: string?)
-	Core.NotifyRemote:FireAllClients("Toast", { Text = text, Kind = kind or "Info" })
+	Core.NotifyRemote:FireAllClients("Toast", { Text = text, Kind = kind or "Info", All = true })
 end
 function Core.Effect(kind: string, data)
 	Core.NotifyRemote:FireAllClients("Effect", { Kind = kind, Data = data })

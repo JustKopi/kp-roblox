@@ -225,7 +225,7 @@ function RB.Label(parent: Instance, text: string, color: Color3?, sizeY: number?
 	l.BackgroundTransparency = 1
 	l.Size = UDim2.new(1, 0, 0, sizeY or 20)
 	l.Position = UDim2.new(0, 0, 0, posY or 0)
-	l.Font = Enum.Font.FredokaOne
+	l.FontFace = Font.new("rbxasset://fonts/families/Montserrat.json", Enum.FontWeight.ExtraBold)
 	l.TextScaled = true
 	l.Text = text
 	l.TextColor3 = color or Color3.new(1, 1, 1)

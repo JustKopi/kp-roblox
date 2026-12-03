@@ -9,7 +9,7 @@
 -- Szándékosan nincs require ebben a modulban, hogy Edit módban is futtatható legyen.
 local Mountains = {}
 
-local VERSION = 4
+local VERSION = 6
 local CHUNK = 28 -- egy gerinc-darab hossza a fal mentén (rövid, hogy a magasság-váltás finom legyen)
 local SNOW_COLOR = Color3.fromRGB(226, 232, 242)
 local ROCK_COLOR = Color3.fromRGB(112, 116, 126)
@@ -147,7 +147,23 @@ function Mountains.BuildFromData(data, yield: boolean?)
 			local c0, c1 = total * k / n, total * (k + 1) / n
 			local mid = (c0 + c1) / 2
 			local P = a + dir * mid
-			if onFloor(P + out * 12) then
+			-- ha a gerinc mélységén belül bárhol pálya-padló van, a kivágás lyukat ütne a hegybe:
+			-- ilyenkor is keskeny sziklagerinc kell
+			-- a darab két végén is nézzük (különben a padló szélén átlógó darab gerinc lesz, amit a kivágás kilyukaszt)
+			local blocked = false
+			local half = (c1 - c0) / 2 - 1
+			for _, along in ipairs({ 0, -half, half }) do
+				for _, dist in ipairs({ 12, 30, 50, 75, 100 }) do
+					if onFloor(P + dir * along + out * dist) then
+						blocked = true
+						break
+					end
+				end
+				if blocked then
+					break
+				end
+			end
+			if blocked then
 				-- két pálya-rész közti fal: keskeny sziklagerinc lesz (a kivágás után épül)
 				table.insert(dividers, { P + out * 3, dir, c1 - c0 })
 			else

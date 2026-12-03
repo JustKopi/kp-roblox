@@ -30,6 +30,9 @@ Events.Start()
 Rewards.Start()
 TrackBuilder.Start()
 require(script.Parent.Heist).Start()
+local DeliveryJob = require(script.Parent.DeliveryJob)
+DeliveryJob.Start()
+require(script.Parent.Arsenal).Start()
 require(script.Parent.Admin).Start()
 
 -- Tutorial ------------------------------------------------------------------------------------------
@@ -120,9 +123,17 @@ local function snapshot(player: Player, s)
 		Cash = p.Cash,
 		Uncollected = p.Uncollected,
 		Income = s.income or 0,
-		IncomeMult = Config.ProgressIncomeMult(level, p.Speed),
+		IncomeMult = 1,
 		Speed = p.Speed,
-		TrainRate = Speed.Rate(s),
+		TrainRate = s.gain or Speed.Rate(s),
+		Activity = s.activity,
+		EffTier = Speed.Tier(s),
+		WorkCap = Config.Speed.MaxWorkPerSecondByBiome[Config.HighestBiome(p.Speed)],
+		Biome = Config.HighestBiome(p.Speed),
+		Legacy = p.LegacyRun == true,
+		RebirthReq = Shop.RebirthReq(p, level),
+		SellQuote = s.sellQuote and { GUID = s.sellQuote.GUID, Token = s.sellQuote.Token, Price = s.sellQuote.Price, ReadyIn = math.max(0, s.sellQuote.NotBefore - t), ExpiresIn = math.max(0, s.sellQuote.Expires - t) } or nil,
+		Job = DeliveryJob.State(s),
 		XP = p.XP,
 		Level = level,
 		LevelXP = row.TotalXP,
@@ -134,6 +145,15 @@ local function snapshot(player: Player, s)
 		Hatchers = p.Hatchers,
 		HouseTier = p.HouseTier,
 		LauncherTier = p.LauncherTier,
+		Gear = {
+			Weapons = p.Weapons,
+			Weapon = p.Weapon,
+			Snowballs = p.Snowballs,
+			Snowball = p.Snowball,
+			Specials = p.Specials,
+			Special = p.Special,
+			SpecialIn = math.max(0, (s.specialReady or 0) - t),
+		},
 		Pets = pets,
 		Eggs = eggs,
 		Carrying = E and { EggId = E.EggId, PetId = E.PetId, MutationId = E.MutationId, Source = E.Source } or nil,
@@ -154,6 +174,11 @@ local function snapshot(player: Player, s)
 		Deliveries = p.Deliveries,
 		Daily = Rewards.State(s),
 		MusicOff = p.MusicOff == true,
+		Settings = {
+			Music = (p.Settings and p.Settings.Music) or (p.MusicOff and 0 or 0.6),
+			Sfx = (p.Settings and p.Settings.Sfx) or 1,
+			Lang = (p.Settings and p.Settings.Lang) or "en",
+		},
 		Trail = p.Trail,
 		TrailsOwned = Shop.TrailsOwned(s),
 	}

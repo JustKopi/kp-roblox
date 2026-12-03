@@ -35,9 +35,13 @@ end
 Combat.MiniZoneAt = miniZoneAt
 Combat.InArena = inArena
 
+local moveFactor -- (lent definiálva: lassítás / fagyasztás)
+
 -- Entities -------------------------------------------------------------------------------------
-local function hpBar(root: BasePart, height: number, name: string)
-	local bb = RB.Billboard(root, height + 3, 260, 56, 400)
+local function hpBar(root: BasePart, height: number, name: string, maxDist: number?)
+	-- csak a harc közelében látszik (messziről nem zavar)
+	local bb = RB.Billboard(root, height + 3, 260, 56, maxDist or 80)
+	bb.AlwaysOnTop = (maxDist or 80) >= 200 -- a mini-bossok sávja ne látsszon át hegyen/falon
 	RB.Label(bb, name, Color3.fromRGB(255, 120, 120), 24, 0)
 	local back = Instance.new("Frame")
 	back.Size = UDim2.new(1, 0, 0, 18)
@@ -71,7 +75,7 @@ local function newEntity(kind: string, model: Model, cf: CFrame, hp: number, nam
 	local _, size = model:GetBoundingBox()
 	e.Radius = math.max(size.X, size.Z) / 2
 	e.Height = size.Y
-	e.Fill = hpBar(npc.Root, size.Y, name)
+	e.Fill = hpBar(npc.Root, size.Y, name, kind == "Boss" and 220 or (kind == "Minion" and 60 or 80))
 	for k, v in pairs(extra or {}) do
 		e[k] = v
 	end
@@ -94,7 +98,7 @@ local function damageEntity(e, player: Player, amount: number)
 	if e.Dead then
 		return
 	end
-	amount = math.min(amount, BOSS.DamageCapPerHit)
+	amount = math.max(1, math.floor(math.min(amount, BOSS.DamageCapPerHit) + 0.5))
 	e.HP = math.max(0, e.HP - amount)
 	if e.Kind ~= "Minion" or not e.Parent then
 		e.Damage[player] = (e.Damage[player] or 0) + amount
@@ -277,7 +281,7 @@ local function minionTick()
 				end
 				if best then
 					local r = Core.Root(best)
-					m.Npc:MoveTo(r.Position, m.Speed, 0)
+					m.Npc:MoveTo(r.Position, m.Speed * moveFactor(m), 0)
 					if bd < 5 and t - (m.Touch[best] or 0) > BOSS.Minion.ContactCooldownSeconds then
 						m.Touch[best] = t
 						m.Npc:SignalAttack("Pounce", 0.1) -- kliens-animáció (attribútum)
@@ -289,7 +293,11 @@ local function minionTick()
 	end
 end
 
--- Player projectiles -----------------------------------------------------------------------------------
+-- Player projectiles (havas fegyverek, design/WEAPONS.md) ---------------------------------------------
+local WCFG = Config.Weapons
+local WR = WCFG.Rules
+local GRAVITY_DOWN = Vector3.new(0, -1, 0)
+
 local function segPointDist(a: Vector3, b: Vector3, p: Vector3)
 	local ab = b - a
 	local len2 = ab:Dot(ab)
@@ -297,30 +305,151 @@ local function segPointDist(a: Vector3, b: Vector3, p: Vector3)
 	return (a + ab * tt - p).Magnitude
 end
 
+local function entityCenter(e)
+	return e.Npc:Position() + Vector3.new(0, e.Height / 2, 0)
+end
+
+-- lassítás / fagyasztás: bossok legfeljebb 10% / 2 s, fagyasztásra immunisak; minion 40%, 0.6 s fagy + 4 s immunitás
+local function applySlow(e, pct: number, seconds: number, freeze: number)
+	local t = os.clock()
+	if e.Kind == "Minion" then
+		pct = math.min(pct, WR.MinionSlowCapPercent)
+		if freeze > 0 and t >= (e.FreezeImmuneUntil or 0) then
+			local f = math.min(freeze, WR.MinionFreezeMaxSeconds)
+			e.FrozenUntil = t + f
+			e.FreezeImmuneUntil = t + f + WR.MinionFreezeImmunitySeconds
+		end
+	else
+		pct = math.min(pct, WR.BossSlowCapPercent)
+		seconds = math.min(seconds, WR.BossSlowMaxSeconds)
+	end
+	if pct <= 0 or seconds <= 0 then
+		return
+	end
+	-- nem adódnak össze: a legerősebb aktív hatás él
+	if t >= (e.SlowUntil or 0) or pct >= (e.SlowPct or 0) then
+		e.SlowPct = pct
+		e.SlowUntil = t + seconds
+	end
+end
+
+-- mozgási szorzó (0 = fagyott)
+function moveFactor(e): number
+	local t = os.clock()
+	if (e.FrozenUntil or 0) > t then
+		return 0
+	end
+	if (e.SlowUntil or 0) > t then
+		return 1 - (e.SlowPct or 0) / 100
+	end
+	return 1
+end
+Combat.MoveFactor = moveFactor
+
+local rayParams = RaycastParams.new()
+rayParams.FilterType = Enum.RaycastFilterType.Exclude
+rayParams.IgnoreWater = true
+local function refreshRayFilter()
+	local list = { World.NPCFolder }
+	for _, p in ipairs(Players:GetPlayers()) do
+		if p.Character then
+			table.insert(list, p.Character)
+		end
+	end
+	local life = workspace:FindFirstChild("STXv2World") and workspace.STXv2World:FindFirstChild("Life", true)
+	if life then
+		table.insert(list, life)
+	end
+	rayParams.FilterDescendantsInstances = list
+end
+
+local function explode(pr, at: Vector3, direct)
+	Core.Effect("SnowBurst", { Pos = at, Radius = pr.Splash, Color = pr.Color })
+	for _, e in ipairs(table.clone(Combat.Entities)) do
+		if not e.Dead and e ~= direct and not pr.Hit[e] then
+			local c = entityCenter(e)
+			local d = math.max(0, (c - at).Magnitude - e.Radius)
+			if d <= pr.Splash then
+				local k = 1 - (1 - pr.SplashEdge) * (d / pr.Splash)
+				pr.Hit[e] = true
+				damageEntity(e, pr.Owner, pr.Damage * k)
+				applySlow(e, pr.SlowPct, pr.SlowSec, pr.Freeze)
+			end
+		end
+	end
+end
+
 local function stepProjectiles(dt)
+	if #projectiles > 0 then
+		refreshRayFilter()
+	end
 	for i = #projectiles, 1, -1 do
 		local pr = projectiles[i]
-		local step = math.min(pr.Left, pr.Speed * dt)
-		local a = pr.Pos
-		local b = a + pr.Dir * step
-		local hit = nil
-		for _, e in ipairs(Combat.Entities) do
-			if not e.Dead then
-				local base = e.Npc:Position()
-				local center = base + Vector3.new(0, e.Height / 2, 0)
-				local d = segPointDist(a, b, center)
-				if d <= math.max(e.Radius, e.Height / 2) + CB.ProjectileRadius then
-					hit = e
-					break
+		local remove = false
+		-- célkövetés: korlátozott fordulás a kiválasztott cél felé
+		if pr.Target and not pr.Target.Dead then
+			local want = entityCenter(pr.Target) - pr.Pos
+			if want.Magnitude > 0.5 then
+				local cur = pr.Vel.Unit
+				local ang = math.acos(math.clamp(cur:Dot(want.Unit), -1, 1))
+				local maxT = math.rad(pr.Turn) * dt
+				if ang > 1e-3 then
+					local axis = cur:Cross(want.Unit)
+					if axis.Magnitude > 1e-4 then
+						pr.Vel = CFrame.fromAxisAngle(axis.Unit, math.min(ang, maxT)):VectorToWorldSpace(cur) * pr.Vel.Magnitude
+					end
 				end
 			end
 		end
-		pr.Pos = b
-		pr.Left -= step
-		if hit then
+		if pr.Gravity > 0 then
+			pr.Vel += GRAVITY_DOWN * pr.Gravity * dt
+		end
+		local move = pr.Vel * dt
+		local len = math.min(move.Magnitude, pr.Left)
+		local a = pr.Pos
+		local b = a + (move.Magnitude > 0 and move.Unit * len or Vector3.zero)
+		-- NPC találat (a legközelebbi a szakaszon)
+		local hit, hitT = nil, math.huge
+		for _, e in ipairs(Combat.Entities) do
+			if not e.Dead and not pr.Hit[e] then
+				local c = entityCenter(e)
+				if segPointDist(a, b, c) <= math.max(e.Radius, e.Height / 2) + WR.DirectHitRadius then
+					local tt = (c - a):Dot(b - a)
+					if tt < hitT then
+						hit, hitT = e, tt
+					end
+				end
+			end
+		end
+		-- fal / talaj (ívelt és robbanó lövedéknél fontos; a fal mögé nem lehet lőni)
+		local wall = nil
+		if len > 0 then
+			wall = workspace:Raycast(a, b - a, rayParams)
+		end
+		if wall and (not hit or (wall.Position - a).Magnitude < (entityCenter(hit) - a).Magnitude - hit.Radius) then
+			if pr.Splash > 0 then
+				explode(pr, wall.Position, nil)
+			end
+			remove = true
+		elseif hit then
+			pr.Hit[hit] = true
 			damageEntity(hit, pr.Owner, pr.Damage)
-			table.remove(projectiles, i)
-		elseif pr.Left <= 0 then
+			applySlow(hit, pr.SlowPct, pr.SlowSec, pr.Freeze)
+			if pr.Splash > 0 then
+				explode(pr, entityCenter(hit), hit)
+				remove = true
+			elseif pr.Pierce > 0 then
+				pr.Pierce -= 1
+			else
+				remove = true
+			end
+		end
+		pr.Pos = b
+		pr.Left -= len
+		if pr.Left <= 0 or os.clock() > pr.Dies then
+			remove = true
+		end
+		if remove then
 			table.remove(projectiles, i)
 		end
 	end
@@ -346,37 +475,155 @@ local function stepProjectiles(dt)
 	end
 end
 
-local function fire(player: Player, payload, s)
-	local dir = payload.Dir
-	if typeof(dir) ~= "Vector3" or dir.Magnitude < 0.5 or dir.Magnitude > 1.5 then
-		return
-	end
-	dir = dir.Unit
-	local root = Core.Root(player)
-	if not root or not Core.Humanoid(player) then
-		return
-	end
-	if CB.FireRequiresArenaOrMiniBossZone and not inArena(root.Position) and not miniZoneAt(root.Position) then
-		return
-	end
-	local l = Config.Launchers[s.profile.LauncherTier] or Config.Launchers[1]
-	local t = os.clock()
-	if (s.fireReady or 0) > t then
-		return
-	end
-	s.fireReady = t + l.CooldownSeconds * 0.95
-	local count = 0
+local function ownedCount(player: Player)
+	local n = 0
 	for _, pr in ipairs(projectiles) do
 		if pr.Owner == player then
-			count += 1
+			n += 1
 		end
 	end
-	if count >= CB.MaxProjectilesPerPlayer then
+	return n
+end
+
+-- célkövetés: induláskor a célzási iránytól legfeljebb Cone fokra, Range-en belül a legközelebbi cél
+local function acquire(origin: Vector3, dir: Vector3, range: number, cone: number)
+	local best, bd = nil, math.huge
+	local cosMax = math.cos(math.rad(cone))
+	for _, e in ipairs(Combat.Entities) do
+		if not e.Dead then
+			local v = entityCenter(e) - origin
+			local d = v.Magnitude
+			if d <= range and d > 0.1 and v.Unit:Dot(dir) >= cosMax and d < bd then
+				best, bd = e, d
+			end
+		end
+	end
+	return best
+end
+
+local function launch(player: Player, def, dir: Vector3, damage: number, color, isSpecial: boolean?)
+	local root = Core.Root(player)
+	if not root then
+		return
+	end
+	if ownedCount(player) >= WR.MaxProjectilesPerPlayer or #projectiles >= WR.MaxProjectilesPerServer then
 		return
 	end
 	local origin = root.Position + Vector3.new(0, 1.5, 0) + dir * 2
-	table.insert(projectiles, { Owner = player, Pos = origin, Dir = dir, Speed = l.ProjectileSpeed, Left = l.Range, Damage = l.Damage })
-	Core.Effect("Shot", { From = origin, Dir = dir, Speed = l.ProjectileSpeed, Range = l.Range, UserId = player.UserId, Tier = s.profile.LauncherTier })
+	local pr = {
+		Owner = player,
+		Pos = origin,
+		Vel = dir * def.Speed,
+		Gravity = def.Gravity or 0,
+		Left = def.Range,
+		Dies = os.clock() + WR.ProjectileMaxLifetimeSeconds,
+		Damage = math.min(damage, WR.MainDamageSanityCapPerProjectile),
+		Splash = def.Splash or 0,
+		SplashEdge = def.SplashEdge or 1,
+		Pierce = def.Pierce or 0,
+		SlowPct = def.SlowPercent or 0,
+		SlowSec = def.SlowSeconds or 0,
+		Freeze = def.Freeze or 0,
+		Turn = def.HomingTurn or 0,
+		Hit = {},
+		Color = color,
+	}
+	if (def.HomingRange or 0) > 0 then
+		pr.Target = acquire(origin, dir, def.HomingRange, def.HomingCone)
+	end
+	table.insert(projectiles, pr)
+	Core.Effect("Shot", {
+		From = origin,
+		Dir = dir,
+		Speed = def.Speed,
+		Range = def.Range,
+		Gravity = pr.Gravity,
+		Color = color,
+		Size = def.Size,
+		Turn = pr.Turn,
+		Target = pr.Target and pr.Target.Npc and pr.Target.Npc.Model or nil,
+		Special = isSpecial,
+		UserId = player.UserId,
+	})
+end
+
+local function validDir(dir)
+	if typeof(dir) ~= "Vector3" or dir.Magnitude < 0.5 or dir.Magnitude > 1.5 or dir.X ~= dir.X or dir.Y ~= dir.Y or dir.Z ~= dir.Z then
+		return nil
+	end
+	return dir.Unit
+end
+
+local function combatReady(player: Player)
+	local root = Core.Root(player)
+	local hum = Core.Humanoid(player)
+	if not root or not hum or hum.Health <= 0 then
+		return nil
+	end
+	if CB.FireRequiresArenaOrMiniBossZone and not inArena(root.Position) and not miniZoneAt(root.Position) then
+		return nil
+	end
+	return root
+end
+
+-- töltős fegyver: a szerver méri a töltést (ChargeStart -> Fire)
+local function chargeStart(player: Player, _, s)
+	local w = WCFG.ById[s.profile.Weapon]
+	if w and w.Charge > 0 and combatReady(player) then
+		s.chargeAt = os.clock()
+	end
+end
+
+local function fire(player: Player, payload, s)
+	local dir = validDir(payload and payload.Dir)
+	if not dir or not combatReady(player) then
+		return
+	end
+	local p = s.profile
+	local w = WCFG.ById[p.Weapon] or WCFG.Weapons[1]
+	local ammo = WCFG.ById[p.Snowball] or WCFG.Snowballs[1]
+	local t = os.clock()
+	if (s.fireReady or 0) > t or (s.attackLock or 0) > t then
+		return
+	end
+	if w.Charge > 0 then
+		-- teljes töltés kell (kis hálózati tűrés)
+		if not s.chargeAt or t - s.chargeAt < w.Charge - 0.2 then
+			return
+		end
+		s.chargeAt = nil
+	end
+	s.fireReady = t + w.Cooldown
+	local damage = w.Damage * (ammo.Mult or 1)
+	local color = (ammo.Id ~= "SnowFluff") and ammo.Color or w.Color
+	launch(player, w, dir, damage, color)
+	for i = 2, w.Projectiles do
+		task.delay((i - 1) * math.max(0.05, w.BurstInterval), function()
+			if combatReady(player) then
+				launch(player, w, dir, damage, color)
+			end
+		end)
+	end
+end
+
+local function throwSpecial(player: Player, payload, s)
+	local dir = validDir(payload and payload.Dir)
+	if not dir or not combatReady(player) then
+		return
+	end
+	local p = s.profile
+	local sp = p.Special ~= "" and WCFG.ById[p.Special]
+	if not sp or not p.Specials[sp.Id] then
+		return Core.Toast(player, "No special equipped", "Info")
+	end
+	local t = os.clock()
+	if (s.specialReady or 0) > t or (s.attackLock or 0) > t then
+		return
+	end
+	s.specialReady = t + sp.Cooldown
+	s.attackLock = t + (sp.Lock or WR.SharedAttackLockSeconds)
+	s.chargeAt = nil
+	launch(player, sp, dir, sp.Damage, sp.Color, true)
 end
 
 -- Krampus ---------------------------------------------------------------------------------------------------
@@ -600,7 +847,7 @@ local function miniLoop(def)
 				if r then
 					local d = (Vector3.new(r.Position.X, 0, r.Position.Z) - Vector3.new(home.X, 0, home.Z))
 					local goal = home + (d.Magnitude > 50 and d.Unit * 50 or d)
-					e.Npc:MoveTo(goal, def.MoveSpeed, home.Y)
+					e.Npc:MoveTo(goal, def.MoveSpeed * moveFactor(e), home.Y)
 				end
 				local atkId = def.Rotation[rot]
 				rot = rot % #def.Rotation + 1
@@ -656,6 +903,8 @@ end
 function Combat.Start()
 	pub:SetAttribute("BossState", "Waiting")
 	Core.Handle("Fire", fire)
+	Core.Handle("ChargeStart", chargeStart)
+	Core.Handle("ThrowSpecial", throwSpecial)
 	Core.Handle("ArenaEnter", arenaEnter)
 	Core.Handle("ArenaLeave", arenaLeave)
 	local portalPrompt = World.ArenaPortal:FindFirstChildOfClass("ProximityPrompt")

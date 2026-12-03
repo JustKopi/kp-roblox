@@ -221,6 +221,9 @@ function Eggs.TryPickup(player: Player, E)
 	if s.carrying then
 		return Core.Toast(player, "You are already carrying an ornament!", "Warn")
 	end
+	if s.job then
+		return Core.Toast(player, "Deliver your gifts first!", "Warn")
+	end
 	if (s.stunUntil or 0) > now() then
 		return
 	end
@@ -686,17 +689,91 @@ function Eggs.Collect(player: Player)
 	plot.CollectLabel.Text = "Collect $0"
 end
 
--- Sell a pet --------------------------------------------------------------------------------------
-function Eggs.Sell(player: Player, guid: string)
-	local s = Core.S[player]
-	local pet = s and s.profile.Pets[guid]
+-- Sell a pet (V3): csak a Pet Sell Standnál, szerveres ajánlat + 2 mp-es megerősítés ---------------------------
+local PS = Config.Economy.PetSell
+
+local function nearStand(player: Player): boolean
+	local counter = World.ShopCounters and World.ShopCounters.PetSellStand
+	local pos = Core.Pos(player)
+	return counter ~= nil and pos ~= nil and (pos - counter.Position).Magnitude <= PS.StandRange
+end
+
+local function sellBlocked(player: Player, s, guid: string): string?
+	local p = s.profile
+	if not nearStand(player) then
+		return "Visit the Pet Sell Stand in the hub to sell pets."
+	end
+	if s.carrying or s.job or s.heist or s.inArena then
+		return "Your hands are full right now."
+	end
+	if p.TutorialStep <= 5 then
+		return "Finish the tutorial before selling pets."
+	end
+	local pet = p.Pets[guid]
 	if not pet then
+		return "That pet is no longer in your pen."
+	end
+	local n = 0
+	for _ in pairs(p.Pets) do
+		n += 1
+	end
+	if n < 2 then
+		return "You can't sell your last pet."
+	end
+	if Config.PetSellValue(pet.PetId, pet.MutationId, pet.SizeId) <= 0 then
+		return "This pet can't be sold."
+	end
+	return nil
+end
+
+function Eggs.SellQuote(player: Player, guid: string)
+	local s = Core.S[player]
+	if not s then
 		return
 	end
+	local err = sellBlocked(player, s, guid)
+	if err then
+		s.sellQuote = nil
+		s.dirty = true
+		return Core.Toast(player, err, "Warn")
+	end
+	local pet = s.profile.Pets[guid]
+	local t = os.clock()
+	s.sellQuote = {
+		GUID = guid,
+		Token = Core.GUID(),
+		Price = Config.PetSellValue(pet.PetId, pet.MutationId, pet.SizeId),
+		NotBefore = t + PS.ConfirmDelaySeconds,
+		Expires = t + PS.QuoteSeconds,
+	}
+	s.dirty = true
+end
+
+function Eggs.SellConfirm(player: Player, guid: string, token: string)
+	local s = Core.S[player]
+	local q = s and s.sellQuote
+	if not q or q.GUID ~= guid or q.Token ~= token then
+		return
+	end
+	local t = os.clock()
+	if t < q.NotBefore then
+		return
+	end
+	s.sellQuote = nil -- egyszer használatos
+	s.dirty = true
+	if t > q.Expires then
+		return Core.Toast(player, "The offer expired – try again.", "Warn")
+	end
+	local err = sellBlocked(player, s, guid)
+	if err then
+		return Core.Toast(player, err, "Warn")
+	end
+	local pet = s.profile.Pets[guid]
 	local value = Config.PetSellValue(pet.PetId, pet.MutationId, pet.SizeId)
-	s.profile.Pets[guid] = nil
+	s.profile.Pets[guid] = nil -- törlés és jóváírás egy lépésben (nincs yield köztük)
 	Core.AddCash(player, value)
 	Core.Toast(player, "Sold " .. Data.Pet[pet.PetId].Name .. " for $" .. Format.Money(value), "Good")
+	Core.Effect("Purchase", { UserId = player.UserId })
 	Eggs.RenderPlot(player)
 end
 
@@ -744,6 +821,7 @@ local function secondTick()
 					local first = not p.Collection[e.PetId]
 					p.Collection[e.PetId] = true
 					p.Stats.Hatches = (p.Stats.Hatches or 0) + 1
+					p.RunHatches = (p.RunHatches or 0) + 1
 					Core.AddXP(player, Config.Economy.HatchXPByRarity[def.Rarity] or 10)
 					Core.Popup(player, { Kind = "Hatched", PetId = e.PetId, MutationId = e.MutationId, SizeId = e.SizeId, New = first })
 					Core.Effect("Hatch", { Pos = World.Plots[s.plotId].SlotCF[e.Slot].Position, Rarity = def.Rarity })
@@ -826,10 +904,19 @@ function Eggs.Start()
 	Core.Handle("Collect", function(player)
 		Eggs.Collect(player)
 	end)
-	Core.Handle("Sell", function(player, payload)
-		if type(payload.GUID) == "string" then
-			Eggs.Sell(player, payload.GUID)
+	Core.Handle("SellQuote", function(player, payload)
+		if type(payload.GUID) == "string" and #payload.GUID <= 64 then
+			Eggs.SellQuote(player, payload.GUID)
 		end
+	end)
+	Core.Handle("SellConfirm", function(player, payload)
+		if type(payload.GUID) == "string" and type(payload.Token) == "string" then
+			Eggs.SellConfirm(player, payload.GUID, payload.Token)
+		end
+	end)
+	Core.Handle("SellCancel", function(player, _, s)
+		s.sellQuote = nil
+		s.dirty = true
 	end)
 	-- an owner leaving cancels raids on their eggs (no duplication / no loss)
 	Players.PlayerRemoving:Connect(function(player)

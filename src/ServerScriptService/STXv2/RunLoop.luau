@@ -16,8 +16,8 @@ local HALF_L = 60 -- egyenes szakasz fél-hossza (Z mentén)
 local W = 18 -- sávszélesség
 local ANNEX = { X1 = -580, X2 = -260, Z1 = -660, Z2 = -300 } -- melléktér belső élei
 RunLoop.Opening = { -480, -420 } -- nyílás a hub nyugati falán (Z tartomány)
-RunLoop.TrainFactor = 0.6
-RunLoop.CrowdStep = 0.1
+RunLoop.TrainFactor = Config.Speed.LoopTrainingFactor
+RunLoop.CrowdStep = 0.02
 RunLoop.CrowdMax = 5
 RunLoop.MinLapSeconds = 8
 
@@ -120,7 +120,7 @@ local function billboardSign(parent, cf: CFrame, size: Vector2, text: string, co
 		l.Name = "Text"
 		l.Size = UDim2.fromScale(1, 1)
 		l.BackgroundTransparency = 1
-		l.Font = Enum.Font.FredokaOne
+		l.FontFace = Font.new("rbxasset://fonts/families/Montserrat.json", Enum.FontWeight.ExtraBold)
 		l.TextScaled = true
 		l.TextColor3 = WHITE
 		l.TextStrokeTransparency = 0.3
@@ -243,7 +243,7 @@ function RunLoop.SetRunners(n: number)
 	end
 	runners = n
 	if signLabel then
-		local txt = n > 0 and ("RUNNERS: %d  •  CROWD BONUS x%.1f"):format(n, RunLoop.CrowdMult()) or "RUN LAPS TOGETHER!"
+		local txt = n > 0 and ("RUNNERS: %d  •  CROWD BONUS x%.2f"):format(n, RunLoop.CrowdMult()) or "RUN LAPS TOGETHER!"
 		for _, g in ipairs(RunLoop.Board:GetChildren()) do
 			local l = g:FindFirstChild("Text")
 			if l then
@@ -283,12 +283,22 @@ function RunLoop.Track(player: Player, s, pos: Vector3, moving: boolean): boolea
 		s.loopAcc -= (s.loopAcc > 0 and 1 or -1) * 2 * math.pi
 		local t = os.clock()
 		if t - (s.loopStart or 0) >= RunLoop.MinLapSeconds then
-			local level = Data.Level(s.profile.XP)
-			local cash = math.floor((15 + 10 * level) * RunLoop.CrowdMult())
+			-- V3: körpénz = 2 mp referencia-jövedelem, token-kerettel (max ~20% ref. jövedelem folyamatos futásnál)
+			local p = s.profile
+			local iref = Config.ReferenceIncome(Config.HighestBiome(p.Speed))
+			local nowU = os.time()
+			local cap = 12 * iref
+			p.LoopCashTokens = math.min(cap, (p.LoopCashTokens or 0) + math.max(0, nowU - (s.loopTokenAt or (nowU - 60))) * 0.2 * iref)
+			s.loopTokenAt = nowU
+			local want = math.max(2, math.floor(2 * math.min(Config.BaseIncomeSum(p.Pets), iref)))
+			local cash = math.floor(math.min(want, p.LoopCashTokens))
+			p.LoopCashTokens -= cash
 			s.loopLaps = (s.loopLaps or 0) + 1
-			Core.AddCash(player, cash, "Lap")
+			if cash > 0 then
+				Core.AddCash(player, cash, "Lap")
+			end
 			Core.AddXP(player, 4)
-			Core.Toast(player, ("Lap %d!  +$%s%s"):format(s.loopLaps, Core.Format.Money(cash), runners > 1 and ("  (crowd x%.1f)"):format(RunLoop.CrowdMult()) or ""), "Good")
+			Core.Toast(player, ("Lap %d!  +$%s  +4 XP"):format(s.loopLaps, Core.Format.Money(cash)), "Good")
 			Core.Fire("Lap", player, s.loopLaps)
 		end
 		s.loopStart = t

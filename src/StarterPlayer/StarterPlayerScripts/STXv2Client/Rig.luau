@@ -66,6 +66,15 @@ local function classify(n: string): string?
 end
 Rig.Classify = classify
 
+-- Modellenkénti javítások a mesh-darabolás hibáira (a kulcs a modell neve, a Kinds kulcsa a rész kisbetűs neve).
+--   Kinds: a rész fajtájának felülírása (pl. a kapibara "fülei" valójában bögrék és egy fül -> Body = nem mozognak külön)
+--   HeadFlex / HeadLim: a fejforgatás szorzója és határa (radián)
+local OVERRIDES = {
+	P31 = { HeadFlex = 0.3, HeadLim = math.rad(9) }, -- Stocking Stoat: hosszú nyak, a vágás kilátszik
+	P33 = { Kinds = { head = "Body", earl = "Body", earr = "Body" } }, -- Cocoa Capybara: egy darabban billeg
+}
+Rig.Overrides = OVERRIDES
+
 -- Befoglaló doboz (Root-tér, tengelyhez igazított): { minX, minY, minZ, maxX, maxY, maxZ }
 local function newBox()
 	return { math.huge, math.huge, math.huge, -math.huge, -math.huge, -math.huge }
@@ -135,6 +144,8 @@ end
 -- Visszaad: rig tábla, vagy nil ha nincs animálható rész.
 function Rig.Build(model: Model, root: BasePart, getRest, welds)
 	local entries = {}
+	local ov = OVERRIDES[model.Name] or OVERRIDES[model:GetAttribute("Model") or ""] or {}
+	local kinds = ov.Kinds or {}
 	for _, d in ipairs(model:GetDescendants()) do
 		if d:IsA("BasePart") and d ~= root then
 			local rest = getRest(d)
@@ -144,7 +155,8 @@ function Rig.Build(model: Model, root: BasePart, getRest, welds)
 				local kind, key = nil, nil
 				local inst: Instance? = d
 				while inst and inst ~= model do
-					local k = classify(string.lower(inst.Name))
+					local ln = string.lower(inst.Name)
+					local k = kinds[ln] or classify(ln)
 					if k == "Skip" then
 						kind, key = k, inst
 						break
@@ -254,6 +266,22 @@ function Rig.Build(model: Model, root: BasePart, getRest, welds)
 			neck = edgeToward(head.C, head.S, bodyC, 0.75)
 		end
 		head.Joint = neck
+		-- darabolt mesh (a fej és a test külön MeshPart): kisebb fejmozgás, különben kilátszik a vágás
+		local cut = body ~= nil
+		for _, e in ipairs(head.Parts) do
+			if not e.P:IsA("MeshPart") then
+				cut = false
+			end
+		end
+		if cut then
+			for _, e in ipairs(body.Parts) do
+				if not e.P:IsA("MeshPart") then
+					cut = false
+				end
+			end
+		end
+		head.Flex = ov.HeadFlex or (cut and 0.45 or 1)
+		head.Lim = ov.HeadLim or (cut and math.rad(14) or 10)
 	end
 
 	-- lábak: csípő/váll, oldal, elöl/hátul, fázis

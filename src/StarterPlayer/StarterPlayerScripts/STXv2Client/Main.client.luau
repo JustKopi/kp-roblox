@@ -27,6 +27,7 @@ task.spawn(require(script.Parent:WaitForChild("Ambient")).Init) -- sebesség-ér
 task.spawn(require(script.Parent:WaitForChild("TreadmillLock")).Init) -- szorzós futópadon nem lehet átfutni
 task.spawn(require(script.Parent:WaitForChild("AdminPanel")).Init) -- csak adminoknak (Studio-ban mindenkinek)
 task.spawn(require(script.Parent:WaitForChild("HeistHUD")).Init) -- Great Tree Heist kijelző
+task.spawn(require(script.Parent:WaitForChild("BarnView")).Init) -- pajta-tető elhalványítása, ha bent vagy
 
 UI.ShakeFn = FX.Shake
 
@@ -38,7 +39,7 @@ end)
 
 Remotes:WaitForChild("Notify").OnClientEvent:Connect(function(kind, d)
 	if kind == "Toast" then
-		UI.Toast(d.Text, d.Kind)
+		UI.Toast(d.Text, d.Kind, d.All)
 	elseif kind == "Popup" then
 		UI.Popup(d)
 	elseif kind == "Spin" then
@@ -162,11 +163,23 @@ player:GetAttributeChangedSignal("PlotId"):Connect(function()
 	end
 end)
 
+local Guides = require(game:GetService("ReplicatedStorage").STXv2.GameConfig.Guides)
 ProximityPromptService.PromptTriggered:Connect(function(pp)
+	local guide = pp:GetAttribute("GuideId")
+	if guide then
+		UI.Dialog(Guides[guide], pp.Parent)
+		return
+	end
 	local panel = pp:GetAttribute("OpenPanel")
 	if panel then
 		if panel == "StyleShop" then
 			UI.Open("Styles")
+		elseif panel == "PetSellStand" then
+			UI.Open("SellStand")
+		elseif panel == "GiftDeliveryBoard" then
+			UI.Open("Delivery")
+		elseif panel == "LauncherShop" then
+			UI.Open("Workshop")
 		else
 			UI.Open("Shop")
 		end
@@ -178,10 +191,42 @@ ProximityPromptService.PromptTriggered:Connect(function(pp)
 	end
 end)
 
--- Throwing --------------------------------------------------------------------------------------------------
-local lastFire = 0
+-- Throwing (havas fegyverek) --------------------------------------------------------------------------------
+local WCFG = Config.Weapons
+local lastFire = -99
+local lastSpecial = -99
+local chargeFrom = nil -- os.clock(), amikor a töltés elkezdődött
 local function canThrow()
 	return player:GetAttribute("InArena") == true or player:GetAttribute("MiniZone") ~= nil
+end
+local function gear()
+	local G = state and state.Gear or {}
+	return WCFG.ById[G.Weapon or "W01"] or WCFG.Weapons[1], WCFG.ById[G.Snowball or "SnowFluff"] or WCFG.Snowballs[1], (G.Special and G.Special ~= "") and WCFG.ById[G.Special] or nil
+end
+UI.Gear = gear
+
+-- irány: egyenes lövésnél a cél felé; ívesnél a kisebb dobási szög (vízszintes táv + magasság közelítés)
+local function aimDir(origin: Vector3, target: Vector3, speed: number, g: number): Vector3
+	local d = target - origin
+	if g <= 0 then
+		return d.Unit
+	end
+	local flat = Vector3.new(d.X, 0, d.Z)
+	local x = math.max(1, flat.Magnitude)
+	local v2 = speed * speed
+	local disc = v2 * v2 - g * (g * x * x + 2 * d.Y * v2)
+	local ang
+	if disc < 0 then
+		ang = math.rad(45) -- nem éri el: a legmesszebbre dob
+	else
+		ang = math.atan((v2 - math.sqrt(disc)) / (g * x))
+	end
+	return (flat.Unit * math.cos(ang) + Vector3.new(0, math.sin(ang), 0)).Unit
+end
+
+local function shotFX(def, ammo, origin: Vector3, dir: Vector3, special: boolean?)
+	local color = (not special and ammo and ammo.Id ~= "SnowFluff") and ammo.Color or def.Color
+	FX.Handle("LocalShot", { From = origin + dir * 2, Dir = dir, Speed = def.Speed, Range = def.Range, Gravity = def.Gravity, Color = color, Size = def.Size, Special = special }, UI)
 end
 
 local function fireAt(target: Vector3)
@@ -189,19 +234,73 @@ local function fireAt(target: Vector3)
 	if not root or not state then
 		return
 	end
-	local l = Config.Launchers[state.LauncherTier] or Config.Launchers[1]
-	if os.clock() - lastFire < l.CooldownSeconds then
+	local w, ammo = gear()
+	local now = os.clock()
+	if now - lastFire < w.Cooldown or now - lastSpecial < WCFG.Rules.SharedAttackLockSeconds then
 		return
 	end
-	lastFire = os.clock()
 	local origin = root.Position + Vector3.new(0, 1.5, 0)
-	local dir = (target - origin)
-	if dir.Magnitude < 0.1 then
+	if (target - origin).Magnitude < 0.1 then
 		return
 	end
-	dir = dir.Unit
+	if w.Charge > 0 then
+		-- töltés: első kérés indítja, teljes töltéskor magától lő
+		if not chargeFrom then
+			chargeFrom = now
+			send("ChargeStart")
+			UI.SetCharge(0)
+			return
+		end
+		local k = (now - chargeFrom) / w.Charge
+		UI.SetCharge(math.min(1, k))
+		if k < 1 then
+			return
+		end
+		chargeFrom = nil
+		UI.SetCharge(nil)
+	end
+	lastFire = now
+	local dir = aimDir(origin, target, w.Speed, w.Gravity)
 	send("Fire", { Dir = dir })
-	FX.Handle("LocalShot", { From = origin + dir * 2, Dir = dir, Speed = l.ProjectileSpeed, Range = l.Range, Tier = state.LauncherTier }, UI)
+	shotFX(w, ammo, origin, dir)
+	for i = 2, w.Projectiles do
+		task.delay((i - 1) * math.max(0.05, w.BurstInterval), function()
+			local r = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+			if r then
+				shotFX(w, ammo, r.Position + Vector3.new(0, 1.5, 0), dir)
+			end
+		end)
+	end
+end
+
+local function throwAt(target: Vector3)
+	local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+	local _, _, sp = gear()
+	if not root or not sp then
+		if not sp then
+			UI.Toast("No special equipped", "Info")
+		end
+		return
+	end
+	local now = os.clock()
+	if now - lastSpecial < sp.Cooldown then
+		return
+	end
+	lastSpecial = now
+	chargeFrom = nil
+	UI.SetCharge(nil)
+	local origin = root.Position + Vector3.new(0, 1.5, 0)
+	local dir = aimDir(origin, target, sp.Speed, sp.Gravity)
+	send("ThrowSpecial", { Dir = dir })
+	shotFX(sp, nil, origin, dir, true)
+end
+UI.SpecialReadyIn = function()
+	local _, _, sp = gear()
+	return sp and math.max(0, sp.Cooldown - (os.clock() - lastSpecial)) or 0
+end
+UI.FireReadyIn = function()
+	local w = gear()
+	return math.max(0, w.Cooldown - (os.clock() - lastFire))
 end
 
 local function nearestTarget(): Vector3?
@@ -223,27 +322,72 @@ local function nearestTarget(): Vector3?
 	return best
 end
 
-UI.OnThrowButton = function()
+local function autoTarget(): Vector3
 	local t = nearestTarget()
 	if t then
-		fireAt(t)
-	else
-		local cam = workspace.CurrentCamera
-		fireAt(cam.CFrame.Position + cam.CFrame.LookVector * 150)
+		return t
 	end
+	local cam = workspace.CurrentCamera
+	return cam.CFrame.Position + cam.CFrame.LookVector * 150
+end
+
+-- érintős / hotbar gombok: töltős fegyvernél a gomb lenyomva tartás nélkül is végigtölt
+local autoFire = false
+UI.OnThrowButton = function()
+	if not canThrow() then
+		return UI.Toast("Blasters work in the Krampus Arena and at mini-boss platforms.", "Info")
+	end
+	local w = gear()
+	if w.Charge > 0 then
+		autoFire = true
+	end
+	fireAt(autoTarget())
+end
+UI.OnSpecialButton = function()
+	if not canThrow() then
+		return UI.Toast("Blasters work in the Krampus Arena and at mini-boss platforms.", "Info")
+	end
+	throwAt(autoTarget())
+end
+
+local function mouseTarget(): Vector3?
+	local mouse = player:GetMouse()
+	local hit = mouse.Hit and mouse.Hit.Position
+	if hit then
+		local t = nearestTarget()
+		-- light aim assist: snap if the mouse ray passes near a target
+		if t and (hit - t).Magnitude < 14 then
+			hit = t
+		end
+	end
+	return hit
 end
 
 local mouseHeld = false
 UserInputService.InputBegan:Connect(function(input, processed)
+	-- a Tab-ot a Roblox a játékoslistának is jelzi (processed = true), ezért előbb kezeljük; gépelés közben nem
+	if input.KeyCode == Enum.KeyCode.Tab and not UserInputService:GetFocusedTextBox() then
+		UI.ToggleHotbar()
+		return
+	end
 	if processed then
 		return
 	end
-	if input.KeyCode == Enum.KeyCode.F then
+	if input.KeyCode == Enum.KeyCode.F or input.KeyCode == Enum.KeyCode.One then
 		send("Bonk")
 	elseif input.KeyCode == Enum.KeyCode.G then
 		send("Drop")
 	elseif input.KeyCode == Enum.KeyCode.L then
 		send("Lock")
+	elseif input.KeyCode == Enum.KeyCode.B then
+		UI.Open("Inventory")
+	elseif (input.KeyCode == Enum.KeyCode.Q or input.KeyCode == Enum.KeyCode.Three) and canThrow() then
+		local t = mouseTarget()
+		if t then
+			throwAt(t)
+		end
+	elseif input.KeyCode == Enum.KeyCode.Two and canThrow() then
+		UI.OnThrowButton()
 	elseif input.UserInputType == Enum.UserInputType.MouseButton1 and canThrow() then
 		mouseHeld = true
 	end
@@ -251,19 +395,31 @@ end)
 UserInputService.InputEnded:Connect(function(input)
 	if input.UserInputType == Enum.UserInputType.MouseButton1 then
 		mouseHeld = false
+		-- töltős fegyver: korai elengedés megszakít
+		if chargeFrom and not autoFire then
+			chargeFrom = nil
+			UI.SetCharge(nil)
+		end
 	end
 end)
 RunService.RenderStepped:Connect(function()
-	if mouseHeld and canThrow() then
-		local mouse = player:GetMouse()
-		local hit = mouse.Hit and mouse.Hit.Position
+	if not canThrow() then
+		if chargeFrom then
+			chargeFrom = nil
+			autoFire = false
+			UI.SetCharge(nil)
+		end
+		return
+	end
+	if mouseHeld then
+		local hit = mouseTarget()
 		if hit then
-			local t = nearestTarget()
-			-- light aim assist: snap if the mouse ray passes near a target
-			if t and (hit - t).Magnitude < 14 then
-				hit = t
-			end
 			fireAt(hit)
+		end
+	elseif autoFire then
+		fireAt(autoTarget())
+		if not chargeFrom then
+			autoFire = false
 		end
 	end
 end)
@@ -354,14 +510,7 @@ local TUT_TEXT = {
 
 local function guideTarget(step: number): Vector3?
 	if step == 1 then
-		local o = plotOrigin()
-		local own = o and (o * CFrame.new(Config.Base.TreadmillOffset[1], 2, Config.Base.TreadmillOffset[3])).Position
-		local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
-		local shared = Vector3.new(0, 2, -440)
-		if own and root and (root.Position - own).Magnitude < (root.Position - shared).Magnitude then
-			return own
-		end
-		return shared
+		return Vector3.new(0, 2, -440) -- a közös futópadok (a területek saját futópadjai megszűntek)
 	elseif step == 2 or step == 3 then
 		local n = Config.Tutorial.Nest
 		return Vector3.new(n[1], 2, n[3])
@@ -393,6 +542,10 @@ local function updateGuide()
 	elseif state and state.Carrying then
 		text = nil
 		target = guideTarget(4)
+	elseif state and state.Job and state.Job.Active and state.Job.Target then
+		local t = state.Job.Target
+		target = Vector3.new(t[1], 2, t[3])
+		text = state.Job.Return and "Gift Delivery: return to the board!" or ("Gift Delivery: bring the gifts to Gift Stop %d (%d/%d)"):format(state.Job.StopNo or 0, (state.Job.Next or 1) - 1, state.Job.Total or 3)
 	end
 	UI.SetHint(text)
 	if target and ensureBeam() then
@@ -418,7 +571,7 @@ task.spawn(function()
 		end
 		if state then
 			local r = UI.Refs.Rate
-			r.Text = player:GetAttribute("Training") and ("+" .. string.format(state.TrainRate < 10 and "%.1f" or "%.0f", state.TrainRate) .. "/s") or ""
+			r.Text = state.Activity and ("+" .. string.format(state.TrainRate < 10 and "%.2f" or "%.0f", state.TrainRate) .. " Speed/s") or ""
 		end
 	end
 end)

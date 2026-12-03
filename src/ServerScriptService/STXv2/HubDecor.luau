@@ -102,8 +102,8 @@ end
 local FENCES = { FenceBack = true, FenceLeft = true, FenceRight = true, FenceFrontL = true, FenceFrontR = true }
 local function garden(plotFolder: Instance)
 	local base = plotFolder:FindFirstChild("Base")
-	if not base then
-		return
+	if not base or plotFolder:FindFirstChild("Barn") then
+		return -- a pajta saját díszeket kap (Barn.luau)
 	end
 	local deco = Instance.new("Folder")
 	deco.Name = "Garden"
@@ -222,10 +222,258 @@ local function biomeDecor(parent)
 	return n
 end
 
+-- Fix életképek: a déli pihenők és a nyugati étkező kívül esnek az NPC-sávokon.
+local function hubLife(parent)
+	local f = Instance.new("Folder")
+	f.Name = "HubLife"
+	f.Parent = parent
+	local WOOD, DARK, WARM = rgb(150, 98, 58), rgb(94, 58, 38), rgb(255, 195, 115)
+	local METAL = rgb(48, 57, 65)
+	local modelParts = 0
+	local function make(group, size, cf, color, material, shape)
+		local p = part(group, size, cf, color, false, shape)
+		p.Material = material or Enum.Material.Wood
+		return p
+	end
+	local function snow(group, size, cf)
+		local p = make(group, size, cf, WHITE, Enum.Material.Snow)
+		p.MaterialVariant = "STX_WhiteSnow"
+		return p
+	end
+	-- Az importált modellek szélessége és összesített alkatrészkerete is korlátozott.
+	local function decor(id, height, pos, yaw, width)
+		-- Hiányzó vagy túl részletes modell esetén kis alkatrészszámú helyettesítő.
+		local function fallback()
+			local cf = CFrame.new(pos) * CFrame.Angles(0, math.rad(yaw or 0), 0)
+			if id == "XmasTree" or id == "SnowyRedwood" then
+				make(f, Vector3.new(2, height * 0.4, 2), cf * CFrame.new(0, height * 0.2, 0), DARK)
+				for i = 0, 2 do
+					local w = width * (1 - i * 0.25)
+					make(f, Vector3.new(w, height * 0.45, w), cf * CFrame.new(0, height * (0.32 + i * 0.22), 0), GREEN, Enum.Material.SmoothPlastic, Enum.PartType.Ball)
+				end
+			elseif id == "Gift" then
+				make(f, Vector3.new(2.4, height, 2.4), cf * CFrame.new(0, height / 2, 0), RED, Enum.Material.SmoothPlastic)
+				make(f, Vector3.new(0.5, height + 0.1, 2.5), cf * CFrame.new(0, height / 2, 0), GOLD, Enum.Material.SmoothPlastic)
+			elseif id == "Snowman" then
+				for i = 0, 2 do
+					local w = 4 - i
+					make(f, Vector3.new(w, w, w), cf * CFrame.new(0, 2 + i * 1.8, 0), WHITE, Enum.Material.Snow, Enum.PartType.Ball)
+				end
+				make(f, Vector3.new(0.5, 0.5, 1.2), cf * CFrame.new(0, 5.7, -1.3), rgb(255, 145, 40), Enum.Material.SmoothPlastic)
+			elseif id == "SnowPile" then
+				local p = make(f, Vector3.new(width, height * 2, width), cf, WHITE, Enum.Material.Snow, Enum.PartType.Ball)
+				p.MaterialVariant = "STX_WhiteSnow"
+			elseif id == "CandyCane" then
+				make(f, Vector3.new(1, height, 1), cf * CFrame.new(0, height / 2, 0), WHITE, Enum.Material.SmoothPlastic)
+				for y = 1, height - 1, 2 do
+					make(f, Vector3.new(1.05, 0.8, 1.05), cf * CFrame.new(0, y, 0), RED, Enum.Material.SmoothPlastic)
+				end
+				make(f, Vector3.new(3, 1, 1), cf * CFrame.new(1, height - 0.5, 0), RED, Enum.Material.SmoothPlastic)
+				make(f, Vector3.new(1, 2, 1), cf * CFrame.new(2, height - 1, 0), WHITE, Enum.Material.SmoothPlastic)
+			end
+		end
+		local m = prop(f, id, height, pos, yaw)
+		if not m then
+			fallback()
+			return nil
+		end
+		local count = 0
+		for _, d in ipairs(m:GetDescendants()) do
+			if d:IsA("BasePart") then
+				count += 1
+				d.Anchored = true
+				d.CanCollide, d.CanQuery, d.CanTouch = false, false, false
+			end
+		end
+		if modelParts + count > 350 then
+			m:Destroy()
+			fallback()
+			return nil
+		end
+		local _, size = m:GetBoundingBox()
+		local scale = math.min(1, width / math.max(size.X, size.Z))
+		if scale < 1 then
+			m:ScaleTo(m:GetScale() * scale)
+			m:PivotTo(CFrame.new(pos) * CFrame.Angles(0, math.rad(yaw or 0), 0))
+		end
+		modelParts += count
+		return m
+	end
+	local function light(p, range)
+		local l = Instance.new("PointLight")
+		l.Color, l.Range, l.Brightness, l.Shadows = WARM, range, 1.1, false
+		l.Parent = p
+	end
+	local function lantern(group, cf)
+		make(group, Vector3.new(1.7, 0.3, 1.7), cf, METAL, Enum.Material.Metal)
+		local glass = make(group, Vector3.new(1.1, 1.6, 1.1), cf * CFrame.new(0, 0.9, 0), WARM, Enum.Material.Neon)
+		make(group, Vector3.new(1.8, 0.4, 1.8), cf * CFrame.new(0, 1.9, 0), DARK)
+		light(glass, 12)
+	end
+	local function bench(group, cf, width)
+		make(group, Vector3.new(width, 0.7, 2.2), cf * CFrame.new(0, 2, 0), WOOD)
+		make(group, Vector3.new(width, 1.8, 0.5), cf * CFrame.new(0, 3.1, 0.9), GREEN)
+		for _, x in ipairs({ -width / 3, width / 3 }) do
+			make(group, Vector3.new(0.8, 1.7, 1.8), cf * CFrame.new(x, 0.85, 0), DARK)
+		end
+	end
+	local function festoon(group, a, b)
+		local previous
+		for i = 0, 10 do
+			local t = i / 10
+			local pos = a:Lerp(b, t) - Vector3.new(0, 1.7 * 4 * t * (1 - t), 0)
+			if previous then
+				make(group, Vector3.new(0.12, 0.12, (pos - previous).Magnitude), CFrame.lookAt((pos + previous) / 2, pos), DARK)
+			end
+			make(group, Vector3.new(0.65, 0.85, 0.65), CFrame.new(pos - Vector3.new(0, 0.45, 0)), ({ RED, GOLD, GREEN, WHITE })[i % 4 + 1], Enum.Material.Neon, Enum.PartType.Ball)
+			previous = pos
+		end
+	end
+	local function brazier(group, cf)
+		for _, x in ipairs({ -1, 1 }) do
+			make(group, Vector3.new(0.5, 2, 0.5), cf * CFrame.new(x, 1, 0), METAL, Enum.Material.Metal)
+		end
+		local bowl = make(group, Vector3.new(1, 3.5, 3.5), cf * CFrame.new(0, 2.2, 0) * CFrame.Angles(0, 0, math.pi / 2), METAL, Enum.Material.Metal, Enum.PartType.Cylinder)
+		local fire = Instance.new("Fire")
+		fire.Color, fire.SecondaryColor = rgb(255, 175, 65), RED
+		fire.Size, fire.Heat = 3.5, 4
+		fire.Parent = bowl
+		light(bowl, 18)
+	end
+	local function roof(group, cf, width, depth, y, color)
+		local slope = math.rad(25)
+		local length = (depth / 2 + 1.5) / math.cos(slope)
+		for _, side in ipairs({ -1, 1 }) do
+			local rcf = cf * CFrame.new(0, y, side * (depth / 4 + 0.75)) * CFrame.Angles(side * slope, 0, 0)
+			make(group, Vector3.new(width + 3, 0.9, length), rcf, color, Enum.Material.WoodPlanks)
+			snow(group, Vector3.new(width + 3.3, 0.65, length + 0.2), rcf * CFrame.new(0, 0.75, 0))
+		end
+	end
+	local function cabin(name, x, z, color)
+		local m = Instance.new("Model")
+		m.Name, m.Parent = name, f
+		local cf = CFrame.new(x, 0, z) * CFrame.Angles(0, math.pi, 0)
+		for row = 0, 5 do
+			local y = 0.8 + row * 1.6
+			local col = row % 2 == 0 and WOOD or DARK
+			for _, side in ipairs({ -1, 1 }) do
+				make(m, Vector3.new(24, 1.8, 1.8), cf * CFrame.new(0, y, side * 8), col, Enum.Material.Wood, Enum.PartType.Cylinder)
+				make(m, Vector3.new(18, 1.8, 1.8), cf * CFrame.new(side * 11, y, 0) * CFrame.Angles(0, math.pi / 2, 0), col, Enum.Material.Wood, Enum.PartType.Cylinder)
+			end
+		end
+		-- Zárt díszház: egyetlen egyszerű, láthatatlan ütköző, nincs belső játéktér.
+		collider(m, Vector3.new(23, 10, 17), cf * CFrame.new(0, 5, 0))
+		roof(m, cf, 24, 18, 12, color)
+		-- Lépcsőzött fa oromfal a két tetővég alatti rés lezárásához.
+		for _, side in ipairs({ -1, 1 }) do
+			for row = 0, 2 do
+				make(m, Vector3.new(1, 1.4, 14 - row * 4), cf * CFrame.new(side * 12, 10.3 + row * 1.3, 0), WOOD)
+			end
+		end
+		make(m, Vector3.new(4, 6.7, 0.5), cf * CFrame.new(0, 3.4, -9.05), color, Enum.Material.WoodPlanks)
+		make(m, Vector3.new(0.5, 0.5, 0.5), cf * CFrame.new(1.3, 3.4, -9.4), GOLD, Enum.Material.Metal, Enum.PartType.Ball)
+		for _, wx in ipairs({ -6.5, 6.5 }) do
+			local win = make(m, Vector3.new(4, 3.4, 0.3), cf * CFrame.new(wx, 5.2, -9.05), WARM, Enum.Material.Neon)
+			make(m, Vector3.new(4.8, 0.5, 0.8), win.CFrame * CFrame.new(0, -1.9, 0), color)
+			make(m, Vector3.new(4, 0.3, 0.4), win.CFrame, WHITE)
+			make(m, Vector3.new(0.3, 3.4, 0.4), win.CFrame, WHITE)
+			light(win, 12)
+		end
+		local chimney = make(m, Vector3.new(2.6, 7, 2.6), cf * CFrame.new(7, 14, 3), rgb(123, 126, 139), Enum.Material.Brick)
+		snow(m, Vector3.new(3.2, 0.6, 3.2), chimney.CFrame * CFrame.new(0, 3.7, 0))
+		local outlet = Instance.new("Attachment")
+		outlet.Position, outlet.Parent = Vector3.new(0, 4.1, 0), chimney
+		local smoke = Instance.new("ParticleEmitter")
+		smoke.Texture = "rbxasset://textures/particles/smoke_main.dds"
+		smoke.Color = ColorSequence.new(rgb(200, 202, 212))
+		smoke.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.65), NumberSequenceKeypoint.new(1, 1) })
+		smoke.Size = NumberSequence.new(1, 5)
+		smoke.Lifetime, smoke.Speed, smoke.Rate = NumberRange.new(3, 5), NumberRange.new(2, 3), 2
+		smoke.SpreadAngle, smoke.Parent = Vector2.new(12, 12), outlet
+		bench(m, cf * CFrame.new(-7, 0, -16), 8)
+		brazier(m, cf * CFrame.new(5, 0, -17))
+		lantern(m, cf * CFrame.new(10, 0.3, -12))
+		festoon(m, (cf * CFrame.new(-11, 10, -9.2)).Position, (cf * CFrame.new(11, 10, -9.2)).Position)
+	end
+	cabin("HollyWarmingCabin", -110, -615, RED)
+	cabin("FirWarmingCabin", 110, -615, GREEN)
+
+	-- Nyitott étkező: nincs dobozütköző, mind a négy oldal átjárható.
+	local hut = Instance.new("Model")
+	hut.Name, hut.Parent = "CocoaDiningHut", f
+	local hcf = CFrame.new(-154, 0, -360)
+	for _, x in ipairs({ -15, 15 }) do
+		for _, z in ipairs({ -10, 10 }) do
+			make(hut, Vector3.new(1.6, 12, 1.6), hcf * CFrame.new(x, 6, z), DARK)
+		end
+	end
+	roof(hut, hcf, 32, 22, 14, GREEN)
+	for _, z in ipairs({ -5, 5 }) do
+		local tableCF = hcf * CFrame.new(0, 0, z)
+		make(hut, Vector3.new(23, 0.8, 3.2), tableCF * CFrame.new(0, 3.6, 0), WOOD, Enum.Material.WoodPlanks)
+		make(hut, Vector3.new(22, 0.08, 1), tableCF * CFrame.new(0, 4.05, 0), RED, Enum.Material.Fabric)
+		for _, x in ipairs({ -8, 8 }) do
+			make(hut, Vector3.new(1, 3.2, 2.5), tableCF * CFrame.new(x, 1.6, 0), DARK)
+		end
+		for _, side in ipairs({ -1, 1 }) do
+			bench(hut, tableCF * CFrame.new(0, 0, side * 3) * CFrame.Angles(0, side > 0 and 0 or math.pi, 0), 23)
+		end
+		for i, x in ipairs({ -8, -3, 3, 8 }) do
+			local mugCF = tableCF * CFrame.new(x, 4.6, 0)
+			make(hut, Vector3.new(1, 1.1, 1), mugCF, i % 2 == 0 and GREEN or RED)
+			make(hut, Vector3.new(0.8, 0.1, 0.8), mugCF * CFrame.new(0, 0.56, 0), rgb(92, 48, 26), Enum.Material.SmoothPlastic)
+			make(hut, Vector3.new(0.5, 0.65, 0.35), mugCF * CFrame.new(0.7, 0, 0), WHITE)
+			make(hut, Vector3.new(1.2, 0.25, 0.9), mugCF * CFrame.new(1.5, -0.4, 0), rgb(195, 125, 62), Enum.Material.SmoothPlastic)
+			make(hut, Vector3.new(1, 0.08, 0.18), mugCF * CFrame.new(1.5, -0.23, 0), WHITE)
+		end
+	end
+	for _, z in ipairs({ -10, 10 }) do
+		festoon(hut, (hcf * CFrame.new(-15, 11.5, z)).Position, (hcf * CFrame.new(15, 11.5, z)).Position)
+	end
+	lantern(hut, hcf * CFrame.new(-14, 1, 0))
+	lantern(hut, hcf * CFrame.new(14, 1, 0))
+
+	-- Kis ünnepi szigetek a pajták és a középső sétasáv között; a keresztutak üresek.
+	for _, x in ipairs({ -85, 85 }) do
+		for _, z in ipairs({ -220, -100, 20, 140 }) do
+			decor("XmasTree", 18, Vector3.new(x, 0, z), 0, 12)
+			for i = 0, 11 do
+				local a = i * math.pi / 3
+				local y = 3 + i * 0.95
+				local r = 5 * (1 - y / 22)
+				make(f, Vector3.new(0.7, 0.7, 0.7), CFrame.new(x + math.cos(a) * r, y, z + math.sin(a) * r), ({ RED, GOLD, WHITE })[i % 3 + 1], i % 2 == 0 and Enum.Material.Neon or Enum.Material.SmoothPlastic, Enum.PartType.Ball)
+			end
+			for i = 0, 2 do
+				decor("Gift", 2.2 + i * 0.4, Vector3.new(x - 4 + i * 3, 0, z + 8), i * 40, 3)
+			end
+		end
+	end
+	for _, x in ipairs({ -210, 210 }) do
+		for _, z in ipairs({ -600, -350 }) do
+			decor("SnowyRedwood", 25, Vector3.new(x, 0, z), 20, 12)
+			decor("SnowPile", 2.5, Vector3.new(x + 10, 0, z + 6), 0, 6)
+		end
+	end
+	for _, x in ipairs({ -60, 60 }) do
+		decor("Snowman", 7, Vector3.new(x, 0, -605), x < 0 and 120 or -120, 6)
+		decor("CandyCane", 9, Vector3.new(x, 0, -630), 0, 4)
+	end
+	-- Külön oszloppár a déli pihenők mellett; nem húzunk vezetéket az utak fölé.
+	for _, side in ipairs({ -1, 1 }) do
+		local a, b = Vector3.new(side * 146, 10, -630), Vector3.new(side * 174, 10, -630)
+		for _, pos in ipairs({ a, b }) do
+			make(f, Vector3.new(1.2, 10, 1.2), CFrame.new(pos - Vector3.new(0, 5, 0)), DARK)
+			lantern(f, CFrame.new(pos))
+		end
+		festoon(f, a, b)
+	end
+end
+
 function HubDecor.Build(root: Instance)
 	local f = Instance.new("Folder")
 	f.Name = "HubDecor"
 	f.Parent = root
+	hubLife(f)
 	plaza(f, Vector3.new(0, 0, -60))
 	task.wait()
 	-- cukorbot-sugárút

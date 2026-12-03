@@ -256,11 +256,13 @@ end
 function Rewards.State(s)
 	local d = daily(s.profile)
 	local claimed, ready = {}, 0
+	local by = { Gifts = 0, Quests = 0, Seals = 0 }
 	for i, row in ipairs(RC.Playtime) do
 		local c = d.Claimed[tostring(i)] == true
 		claimed[i] = c
 		if not c and d.PlaySeconds >= row.Minutes * 60 then
 			ready += 1
+			by.Gifts += 1
 		end
 	end
 	local q = quests(s.profile)
@@ -271,12 +273,14 @@ function Rewards.State(s)
 		local cl = q.Claimed[def.Id] == true
 		if done and not cl then
 			ready += 1
+			by.Quests += 1
 		end
 		table.insert(qs, { Id = def.Id, Text = def.Text:format(def.Target // (def.Unit or 1)), Prog = math.floor(prog / (def.Unit or 1)), Target = def.Target // (def.Unit or 1), Claimed = cl, Reward = def.Reward })
 	end
 	local z = seals(s.profile)
 	if z.Open then
 		ready += 1
+		by.Seals += 1
 	end
 	return {
 		Quests = qs,
@@ -288,6 +292,7 @@ function Rewards.State(s)
 		PlaySeconds = math.floor(d.PlaySeconds),
 		Claimed = claimed,
 		Ready = ready,
+		ReadyBy = by,
 	}
 end
 
@@ -325,6 +330,26 @@ function Rewards.Start()
 	-- játékos-beállítás: háttérzene némítása (profilba mentve)
 	Core.Handle("SetMusic", function(_player, payload, s)
 		s.profile.MusicOff = type(payload) == "table" and payload.Off == true
+		s.dirty = true
+	end)
+	-- beállítások menü: zene / effekt hangerő (0..1) és nyelv
+	local LANGS = { en = true, hu = true, sk = true, de = true, ru = true }
+	Core.Handle("SetSettings", function(_player, payload, s)
+		if type(payload) ~= "table" then
+			return
+		end
+		local st = s.profile.Settings or {}
+		if type(payload.Music) == "number" and payload.Music == payload.Music then
+			st.Music = math.clamp(payload.Music, 0, 1)
+		end
+		if type(payload.Sfx) == "number" and payload.Sfx == payload.Sfx then
+			st.Sfx = math.clamp(payload.Sfx, 0, 1)
+		end
+		if type(payload.Lang) == "string" and LANGS[payload.Lang] then
+			st.Lang = payload.Lang
+		end
+		s.profile.Settings = st
+		s.profile.MusicOff = (st.Music or 0.6) <= 0.001
 		s.dirty = true
 	end)
 	task.spawn(function()

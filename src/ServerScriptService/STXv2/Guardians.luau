@@ -51,7 +51,8 @@ local function catch(g, player: Player)
 			end
 		end)
 	end
-	Core.Toast(player, g.Def.Name .. " caught you and took the ornament back!", "Bad")
+	World.SendHome(player, AI.CaughtRagdollSeconds) -- vissza a pajtába
+	Core.Toast(player, g.Def.Name .. " caught you – back to your barn!", "Bad")
 	Core.Effect("Caught", { Pos = root and root.Position })
 	g.Npc:SignalAttack("Pounce", 0.12) -- kliens: elkapó ugrás
 	g.State = "Return"

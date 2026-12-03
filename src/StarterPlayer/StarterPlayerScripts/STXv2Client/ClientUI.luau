@@ -8,6 +8,7 @@ local UserInputService = game:GetService("UserInputService")
 local Shared = ReplicatedStorage:WaitForChild("STXv2")
 local Data = require(Shared:WaitForChild("Data"))
 local Format = require(Shared:WaitForChild("Format"))
+local Lang = require(Shared:WaitForChild("Lang"))
 local Config = Data.Config
 
 local player = Players.LocalPlayer
@@ -44,11 +45,16 @@ UI.Colors = C
 local HEAD = Enum.Font.FredokaOne
 local BODY = Enum.Font.FredokaOne
 local BODY2 = Enum.Font.GothamBold
+local FREDOKA = Font.new("rbxasset://fonts/families/Montserrat.json", Enum.FontWeight.ExtraBold)
+UI.FREDOKA = FREDOKA
 
 local function new(class: string, props, children)
 	local o = Instance.new(class)
 	for k, v in pairs(props or {}) do
-		if k ~= "Parent" then
+		if k == "Font" and v == Enum.Font.FredokaOne then
+			-- FredokaOne nem ismeri az ő/ű és a cirill betűket: Montserrat ExtraBold (a klienssel jön, teljes betűkészlet)
+			o.FontFace = FREDOKA
+		elseif k ~= "Parent" then
 			o[k] = v
 		end
 	end
@@ -212,7 +218,7 @@ UI.Panel = panel
 -- Sounds ---------------------------------------------------------------------------------------------
 local sounds = {}
 local function sound(id: string, vol: number?)
-	local s = new("Sound", { SoundId = id, Volume = vol or 0.5, Parent = game:GetService("SoundService") })
+	local s = new("Sound", { SoundId = id, Volume = vol or 0.5, SoundGroup = sfxGroup, Parent = game:GetService("SoundService") })
 	return s
 end
 function UI.Click()
@@ -244,9 +250,16 @@ local MUSIC = {
 	"rbxassetid://114993170766267", -- Winter Sparrow Koto Ambient
 	"rbxassetid://71028744392143", -- Joy to the World (Uplifting Organic Chillout)
 }
-local MUSIC_VOLUME = 0.22
+local MUSIC_MAX = 0.36 -- 100%-os zene-hangerő
+local musicLevel = 0.6 -- 0..1 (beállítások)
+local MUSIC_VOLUME = MUSIC_MAX * musicLevel
 local musicOn = true
 local music = nil
+-- hangeffektek közös csoportja (a beállításokban állítható)
+local sfxGroup = Instance.new("SoundGroup")
+sfxGroup.Name = "STXSfx"
+sfxGroup.Volume = 1
+sfxGroup.Parent = game:GetService("SoundService")
 local function startMusic()
 	if music then
 		return
@@ -269,6 +282,21 @@ local function startMusic()
 		end
 	end)
 end
+-- hangerők (0..1) – a beállítások menü és a mentett profil hívja
+function UI.SetVolumes(musicV: number?, sfxV: number?)
+	if musicV then
+		musicLevel = math.clamp(musicV, 0, 1)
+		MUSIC_VOLUME = MUSIC_MAX * musicLevel
+		if music then
+			music.Volume = MUSIC_VOLUME
+		end
+		UI.SetMusic(musicLevel > 0.001)
+	end
+	if sfxV then
+		sfxGroup.Volume = math.clamp(sfxV, 0, 1)
+	end
+end
+
 function UI.SetMusic(on: boolean)
 	musicOn = on
 	startMusic()
@@ -292,6 +320,7 @@ UI.Refs = refs
 local state = nil
 local send = nil
 local modalOpen = nil
+local settingsLocal = nil -- { Music, Sfx, Lang } (a beállítások menü és a mentett profil)
 
 local function isSmall()
 	local cam = workspace.CurrentCamera
@@ -383,6 +412,166 @@ local function buildActions()
 	refs.DropBtn.Visible = false
 end
 
+-- Fegyver-ikon: ViewportFrame a recept-modellel (hógolyó / dobható: színes gömb) --------------------------------
+local RBuild = require(Shared:WaitForChild("RecipeBuilder"))
+local function gearView(parent, def, size: UDim2, pos: UDim2, z: number)
+	local vp = new("ViewportFrame", { Parent = parent, Name = "Gear", BackgroundTransparency = 1, Size = size, Position = pos, ZIndex = z, Ambient = Color3.fromRGB(200, 200, 210), LightColor = Color3.new(1, 1, 1), LightDirection = Vector3.new(-1, -1, -0.5) })
+	local cam = Instance.new("Camera")
+	cam.FieldOfView = 30
+	cam.Parent = vp
+	vp.CurrentCamera = cam
+	local model
+	if def and def.Parts then
+		model = RBuild.Build(def.Parts, def.Id)
+	else
+		model = Instance.new("Model")
+		local col = def and def.Color or { 240, 248, 255 }
+		local b = Instance.new("Part")
+		b.Shape = Enum.PartType.Ball
+		b.Size = Vector3.new(2, 2, 2)
+		b.Color = Color3.fromRGB(col[1], col[2], col[3])
+		b.Material = Enum.Material.SmoothPlastic
+		b.Anchored = true
+		b.Parent = model
+		if def and def.Slot == "Special" then
+			-- dobható: kis masni a tetején
+			local bow = Instance.new("Part")
+			bow.Size = Vector3.new(1.2, 0.4, 0.4)
+			bow.Color = Color3.fromRGB(230, 50, 60)
+			bow.Anchored = true
+			bow.CFrame = CFrame.new(0, 1, 0)
+			bow.Parent = model
+		end
+	end
+	model.Parent = vp
+	local cf, sz = model:GetBoundingBox()
+	local r = sz.Magnitude * 0.5
+	local dist = r / math.tan(math.rad(cam.FieldOfView / 2)) * 0.72
+	local dir = Vector3.new(-1, 0.45, -0.7).Unit -- oldalról, kicsit felülről (a cső -Z felé)
+	cam.CFrame = CFrame.lookAt(cf.Position - dir * -dist, cf.Position)
+	return vp
+end
+UI.GearView = gearView
+
+-- Hotbar: Bonk / Blaster / Special + Inventory; Tab-bal előhozható, harcban magától látszik ----------------
+local hot = { Shown = false, Slots = {} }
+local function hotSlot(parent, order: number, key: string, caption: string, color: Color3, onClick)
+	local b = new("TextButton", { Parent = parent, Name = "Slot" .. order, Text = "", AutoButtonColor = false, BackgroundColor3 = color, Size = UDim2.fromOffset(86, 86), LayoutOrder = order, ZIndex = 5 }, { corner(16), stroke(OUTLINE, 3, 0) })
+	new("UIGradient", { Parent = b, Rotation = 90, Color = ColorSequence.new(Color3.new(1, 1, 1), Color3.fromRGB(170, 170, 170)) })
+	local k = label({ Parent = b, Text = key, Font = HEAD, Size = UDim2.fromOffset(30, 22), Position = UDim2.fromOffset(4, 2), Stroke = true, Z = 9 })
+	k:SetAttribute("NoTranslate", true)
+	local cap = label({ Parent = b, Name = "Caption", Text = caption, Font = HEAD, Size = UDim2.new(1, -6, 0, 18), AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -3), AlignX = Enum.TextXAlignment.Center, Stroke = true, Z = 9 })
+	local cd = new("Frame", { Parent = b, Name = "Cooldown", BackgroundColor3 = Color3.new(0, 0, 0), BackgroundTransparency = 0.45, BorderSizePixel = 0, AnchorPoint = Vector2.new(0, 1), Position = UDim2.fromScale(0, 1), Size = UDim2.fromScale(1, 0), ZIndex = 8 }, { corner(16) })
+	local cdText = label({ Parent = b, Name = "CdText", Text = "", Font = HEAD, Size = UDim2.fromScale(1, 0.5), Position = UDim2.fromScale(0, 0.22), AlignX = Enum.TextXAlignment.Center, Stroke = true, Z = 10 })
+	cdText:SetAttribute("NoTranslate", true)
+	local sc = new("UIScale", { Parent = b })
+	b.MouseEnter:Connect(function()
+		TweenService:Create(sc, TweenInfo.new(0.1), { Scale = 1.07 }):Play()
+	end)
+	b.MouseLeave:Connect(function()
+		TweenService:Create(sc, TweenInfo.new(0.1), { Scale = 1 }):Play()
+	end)
+	b.Activated:Connect(onClick)
+	return { B = b, Cap = cap, Cd = cd, CdText = cdText, Icon = nil, IconId = nil }
+end
+
+local function buildHotbar()
+	local touch = UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled
+	local bar = new("Frame", { Parent = gui, Name = "Hotbar", BackgroundColor3 = Color3.fromRGB(20, 34, 70), BackgroundTransparency = 0.25, AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -10), Size = UDim2.fromOffset(4 * 86 + 5 * 10, 106), Visible = false, ZIndex = 4 }, { corner(20), stroke(OUTLINE, 3, 0) })
+	new("UIListLayout", { Parent = bar, FillDirection = Enum.FillDirection.Horizontal, Padding = UDim.new(0, 10), HorizontalAlignment = Enum.HorizontalAlignment.Center, VerticalAlignment = Enum.VerticalAlignment.Center, SortOrder = Enum.SortOrder.LayoutOrder })
+	hot.Bar = bar
+	hot.Slots.Bonk = hotSlot(bar, 1, touch and "" or "F", "Bonk", C.Danger, function()
+		send("Bonk")
+	end)
+	icon(hot.Slots.Bonk.B, ICON.Bonk, UDim2.fromOffset(52, 52), UDim2.fromOffset(17, 10), 7)
+	hot.Slots.Blaster = hotSlot(bar, 2, touch and "" or "LMB", "Blaster", C.Ice, function()
+		UI.OnThrowButton()
+	end)
+	hot.Slots.Special = hotSlot(bar, 3, touch and "" or "Q", "Special", Color3.fromRGB(170, 90, 220), function()
+		UI.OnSpecialButton()
+	end)
+	hot.Slots.Bag = hotSlot(bar, 4, touch and "" or "B", "Inventory", C.Gold, function()
+		UI.Open("Inventory")
+	end)
+	icon(hot.Slots.Bag.B, ICON.Gift, UDim2.fromOffset(52, 52), UDim2.fromOffset(17, 10), 7)
+	-- töltésjelző a hotbar fölött (töltős fegyvereknél)
+	local ch = new("Frame", { Parent = gui, Name = "Charge", BackgroundColor3 = Color3.fromRGB(20, 34, 70), AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -126), Size = UDim2.fromOffset(240, 18), Visible = false, ZIndex = 6 }, { corner(9), stroke(OUTLINE, 3, 0) })
+	hot.ChargeFill = new("Frame", { Parent = ch, BackgroundColor3 = C.Gold, BorderSizePixel = 0, Size = UDim2.fromScale(0, 1), ZIndex = 7 }, { corner(9) })
+	hot.Charge = ch
+	hot.Touch = touch
+	-- érintős eszközön mindig látszik; gépen Tab-bal
+	hot.Shown = touch
+	-- cooldown-rétegek folyamatos frissítése
+	game:GetService("RunService").RenderStepped:Connect(function()
+		if not bar.Visible then
+			return
+		end
+		local function cdSet(slot, left: number, total: number)
+			if left > 0.05 and total > 0 then
+				slot.Cd.Size = UDim2.fromScale(1, math.clamp(left / total, 0, 1))
+				slot.CdText.Text = left >= 1 and tostring(math.ceil(left)) or string.format("%.1f", left)
+			else
+				slot.Cd.Size = UDim2.fromScale(1, 0)
+				slot.CdText.Text = ""
+			end
+		end
+		cdSet(hot.Slots.Bonk, math.max(0, (hot.BonkAt or 0) - os.clock()), Config.PvP and Config.PvP.BonkCooldownSeconds or 8)
+		if UI.Gear then
+			local w, _, sp = UI.Gear()
+			cdSet(hot.Slots.Blaster, UI.FireReadyIn and UI.FireReadyIn() or 0, w and w.Cooldown or 1)
+			cdSet(hot.Slots.Special, sp and UI.SpecialReadyIn and UI.SpecialReadyIn() or 0, sp and sp.Cooldown or 1)
+		end
+	end)
+end
+
+function UI.SetCharge(k: number?)
+	if not hot.Charge then
+		return
+	end
+	hot.Charge.Visible = k ~= nil
+	if k then
+		hot.ChargeFill.Size = UDim2.fromScale(k, 1)
+		hot.ChargeFill.BackgroundColor3 = k >= 1 and C.Primary or C.Gold
+	end
+end
+
+function UI.ToggleHotbar()
+	hot.Shown = not hot.Shown
+	UI.UpdateHotbar()
+end
+
+-- a snapshot / zónaváltás után: ikonok, feliratok, láthatóság
+function UI.UpdateHotbar(s)
+	if not hot.Bar then
+		return
+	end
+	s = s or state
+	local fighting = player:GetAttribute("InArena") == true or player:GetAttribute("MiniZone") ~= nil
+	hot.Bar.Visible = hot.Shown or fighting
+	if s and s.BonkIn then
+		hot.BonkAt = os.clock() + s.BonkIn
+	end
+	if not (UI.Gear and s) then
+		return
+	end
+	local w, _, sp = UI.Gear()
+	local function setIcon(slot, def)
+		local id = def and def.Id or "-"
+		if slot.IconId == id then
+			return
+		end
+		if slot.Icon then
+			slot.Icon:Destroy()
+		end
+		slot.IconId = id
+		slot.Icon = def and gearView(slot.B, def, UDim2.fromOffset(66, 56), UDim2.fromOffset(10, 6), 7) or nil
+	end
+	setIcon(hot.Slots.Blaster, w)
+	hot.Slots.Blaster.Cap.Text = w and w.Name or "Blaster"
+	setIcon(hot.Slots.Special, sp)
+	hot.Slots.Special.Cap.Text = sp and sp.Name or "Empty"
+end
+
 -- Navigation ---------------------------------------------------------------------------------------------------
 -- széles, lekerekített gomb ikonnal (bal oldali menü)
 local function wideButton(parent, text, ico, color, order, onClick)
@@ -432,14 +621,17 @@ local function buildNav()
 		UI.Open("Calendar")
 	end)
 	refs.GiftBadge, refs.GiftBadgeText = badge(refs.NavGifts, "0")
-	-- zene ki/be (jobb felső sarok)
-	refs.MusicBtn = button({ Parent = gui, Name = "MusicToggle", Text = "", Color = Color3.fromRGB(60, 140, 220), Size = UDim2.fromOffset(46, 46), AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -16, 0, 8), Radius = 12, OnClick = function()
-		local on = not musicOn
-		UI.SetMusic(on)
-		refs.MusicIcon.Image = on and ICON.SoundOn or ICON.SoundOff
-		send("SetMusic", { Off = not on })
+	-- beállítások (jobb felső sarok): hangerő + nyelv
+	refs.SettingsBtn = button({ Parent = gui, Name = "SettingsBtn", Text = "", Color = Color3.fromRGB(70, 90, 130), Size = UDim2.fromOffset(52, 52), AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -16, 0, 8), Radius = 14, OnClick = function()
+		UI.Open("Settings")
 	end })
-	refs.MusicIcon = icon(refs.MusicBtn, ICON.SoundOn, UDim2.new(1, -12, 1, -12), UDim2.fromOffset(6, 6), 3)
+	-- fogaskerék rajzolva (fogak + kör + lyuk)
+	local g = new("Frame", { Parent = refs.SettingsBtn, BackgroundTransparency = 1, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(34, 34), ZIndex = 3 })
+	for k = 0, 3 do
+		new("Frame", { Parent = g, BackgroundColor3 = Color3.fromRGB(235, 240, 250), AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(8, 34), Rotation = k * 45, ZIndex = 3 }, { corner(2), stroke(OUTLINE, 2, 0) })
+	end
+	new("Frame", { Parent = g, BackgroundColor3 = Color3.fromRGB(235, 240, 250), AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(24, 24), ZIndex = 4 }, { corner(12), stroke(OUTLINE, 2, 0) })
+	new("Frame", { Parent = g, BackgroundColor3 = Color3.fromRGB(70, 90, 130), AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(10, 10), ZIndex = 5 }, { corner(5), stroke(OUTLINE, 2, 0) })
 	refs.Nav = nav
 end
 
@@ -456,8 +648,53 @@ end
 -- Toasts ---------------------------------------------------------------------------------------------------------
 local toastHolder
 local function buildToasts()
-	toastHolder = new("Frame", { Parent = gui, Name = "Toasts", BackgroundTransparency = 1, AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 150), Size = UDim2.fromOffset(440, 260) })
-	new("UIListLayout", { Parent = toastHolder, Padding = UDim.new(0, 6), HorizontalAlignment = Enum.HorizontalAlignment.Center, SortOrder = Enum.SortOrder.LayoutOrder })
+	toastHolder = new("Frame", { Parent = gui, Name = "Toasts", BackgroundTransparency = 1, AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 120), Size = UDim2.fromOffset(380, 90) })
+	new("UIListLayout", { Parent = toastHolder, Padding = UDim.new(0, 5), HorizontalAlignment = Enum.HorizontalAlignment.Center, SortOrder = Enum.SortOrder.LayoutOrder })
+	-- kis hírfolyam bal felül: a nem sürgős üzenetek ide kerülnek, az új elem párszor felvillan
+	refs.Feed = new("Frame", { Parent = gui, Name = "Feed", BackgroundTransparency = 1, Position = UDim2.fromOffset(16, 64), Size = UDim2.fromOffset(300, 150) })
+	new("UIListLayout", { Parent = refs.Feed, Padding = UDim.new(0, 4), VerticalAlignment = Enum.VerticalAlignment.Top, SortOrder = Enum.SortOrder.LayoutOrder })
+end
+
+local feedOrder = 0
+local function feed(text: string, color: Color3)
+	feedOrder += 1
+	local items = {}
+	for _, c in ipairs(refs.Feed:GetChildren()) do
+		if c:IsA("Frame") then
+			table.insert(items, c)
+		end
+	end
+	if #items >= 4 then
+		table.sort(items, function(a, b)
+			return a.LayoutOrder < b.LayoutOrder
+		end)
+		items[1]:Destroy()
+	end
+	local f = new("Frame", { Parent = refs.Feed, BackgroundColor3 = Color3.fromRGB(20, 26, 44), BackgroundTransparency = 0.35, Size = UDim2.fromOffset(300, 0), AutomaticSize = Enum.AutomaticSize.Y, LayoutOrder = feedOrder }, { corner(8) })
+	new("Frame", { Parent = f, BackgroundColor3 = color, BorderSizePixel = 0, Size = UDim2.new(0, 4, 1, -8), Position = UDim2.fromOffset(4, 4) }, { corner(2) })
+	local l = new("TextLabel", { Parent = f, BackgroundTransparency = 1, Font = Enum.Font.GothamBold, TextSize = 13, TextColor3 = Color3.new(1, 1, 1), TextWrapped = true, TextXAlignment = Enum.TextXAlignment.Left, Text = text, Size = UDim2.new(1, -18, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, Position = UDim2.fromOffset(13, 0) }, { new("UIPadding", { PaddingTop = UDim.new(0, 4), PaddingBottom = UDim.new(0, 4) }) })
+	-- 3 rövid villanás
+	task.spawn(function()
+		for _ = 1, 3 do
+			if not f.Parent then
+				return
+			end
+			f.BackgroundColor3 = color
+			f.BackgroundTransparency = 0.1
+			task.wait(0.12)
+			f.BackgroundColor3 = Color3.fromRGB(20, 26, 44)
+			f.BackgroundTransparency = 0.35
+			task.wait(0.18)
+		end
+	end)
+	task.delay(7, function()
+		if f.Parent then
+			TweenService:Create(f, TweenInfo.new(0.5), { BackgroundTransparency = 1 }):Play()
+			TweenService:Create(l, TweenInfo.new(0.5), { TextTransparency = 1 }):Play()
+			task.wait(0.55)
+			f:Destroy()
+		end
+	end)
 end
 
 local toastOrder = 0
@@ -469,7 +706,96 @@ local KIND = {
 	Event = Color3.fromRGB(90, 70, 170),
 	Boss = Color3.fromRGB(140, 30, 50),
 }
-function UI.Toast(text: string, kind: string?)
+-- NPC párbeszéd (segítők): alul középen, lapozható, kis "gépelés" effekttel ---------------------------
+local dlg = { Frame = nil, Lines = nil, Index = 1, Anchor = nil }
+function UI.DialogClose()
+	if dlg.Frame then
+		dlg.Frame.Visible = false
+	end
+	dlg.Lines, dlg.Anchor = nil, nil
+end
+local function dialogShow()
+	local f = dlg.Frame
+	local line = dlg.Lines[dlg.Index]
+	f.Body.Text = line
+	f.Body.MaxVisibleGraphemes = 0
+	f.Page.Text = ("%d / %d"):format(dlg.Index, #dlg.Lines)
+	f.Next.Caption.Text = dlg.Index < #dlg.Lines and "Next" or "Bye!"
+	local my = {}
+	dlg.Typing = my
+	task.spawn(function()
+		local n = utf8.len(f.Body.Text) or #f.Body.Text
+		for i = 1, n, 2 do
+			if dlg.Typing ~= my then
+				return
+			end
+			f.Body.MaxVisibleGraphemes = i
+			task.wait(0.012)
+		end
+		f.Body.MaxVisibleGraphemes = -1
+	end)
+end
+-- def: { Name, Lines }, anchor: BasePart (ha a játékos elsétál tőle, bezárul)
+function UI.Dialog(def, anchor)
+	if not gui or not def or not def.Lines or #def.Lines == 0 then
+		return
+	end
+	if not dlg.Frame then
+		local f = panel({ Parent = gui, Name = "Dialog", Size = UDim2.fromOffset(560, 150), AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -110), Color = Color3.fromRGB(255, 248, 232), Transparency = 0, Z = 40 })
+		local tag = panel({ Parent = f, Name = "Tag", Size = UDim2.fromOffset(230, 38), Position = UDim2.fromOffset(18, -22), Color = Color3.fromRGB(205, 45, 55), Transparency = 0, Radius = 12, Z = 42 })
+		local nm = label({ Parent = tag, Name = "NameText", Text = "", Font = HEAD, Size = UDim2.new(1, -16, 1, -8), Position = UDim2.fromOffset(8, 4), AlignX = Enum.TextXAlignment.Center, Stroke = true, Z = 43 })
+		nm.Name = "NameText"
+		local body = label({ Parent = f, Text = "", Font = BODY, Color = Color3.fromRGB(50, 36, 30), Size = UDim2.new(1, -40, 1, -72), Position = UDim2.fromOffset(20, 24), Scaled = false, TextSize = 21, AlignY = Enum.TextYAlignment.Top, Z = 41 })
+		body.Name = "Body"
+		local pg = label({ Parent = f, Text = "", Font = BODY2, Color = Color3.fromRGB(140, 120, 100), Size = UDim2.fromOffset(80, 20), AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 20, 1, -14), Z = 41 })
+		pg.Name = "Page"
+		pg:SetAttribute("NoTranslate", true)
+		local nx = button({ Parent = f, Text = "Next", Color = C.Primary, Size = UDim2.fromOffset(130, 42), AnchorPoint = Vector2.new(1, 1), Position = UDim2.new(1, -14, 1, -12), Z = 41, OnClick = function()
+			if not dlg.Lines then
+				return
+			end
+			if dlg.Index < #dlg.Lines then
+				dlg.Index += 1
+				dialogShow()
+			else
+				UI.DialogClose()
+			end
+		end })
+		nx.Name = "Next"
+		button({ Parent = f, Text = "X", Color = Color3.fromRGB(220, 60, 60), Size = UDim2.fromOffset(40, 40), AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(1, -6, 0, 6), Z = 43, OnClick = UI.DialogClose })
+		dlg.Frame = f
+		-- elsétálás -> bezár
+		task.spawn(function()
+			while true do
+				task.wait(0.4)
+				if dlg.Anchor and f.Visible then
+					local ch = player.Character
+					local hrp = ch and ch:FindFirstChild("HumanoidRootPart")
+					if not hrp or not dlg.Anchor.Parent or (hrp.Position - dlg.Anchor.Position).Magnitude > 18 then
+						UI.DialogClose()
+					end
+				end
+			end
+		end)
+	end
+	dlg.Lines, dlg.Index, dlg.Anchor = def.Lines, 1, anchor
+	dlg.Frame.Tag.NameText.Text = def.Name or ""
+	dlg.Frame.Visible = true
+	if isSmall() then
+		dlg.Frame.Size = UDim2.fromOffset(360, 150)
+	end
+	dialogShow()
+end
+
+function UI.Toast(text: string, kind: string?, broadcast: boolean?)
+	-- középre csak a fontos, saját figyelmeztetés kerül; minden más a kis hírfolyamba
+	if broadcast or not (kind == "Warn" or kind == "Bad") then
+		feed(text, KIND[kind or "Info"] or KIND.Info)
+		if kind == "Good" then
+			UI.PlaySound("Good")
+		end
+		return
+	end
 	toastOrder += 1
 	local items = {}
 	for _, c in ipairs(toastHolder:GetChildren()) do
@@ -477,13 +803,13 @@ function UI.Toast(text: string, kind: string?)
 			table.insert(items, c)
 		end
 	end
-	if #items >= 4 then
+	if #items >= 2 then
 		table.sort(items, function(a, b)
 			return a.LayoutOrder < b.LayoutOrder
 		end)
 		items[1]:Destroy()
 	end
-	local f = panel({ Parent = toastHolder, Size = UDim2.fromOffset(420, 40), Color = KIND[kind or "Info"] or KIND.Info, Order = toastOrder, Transparency = 0.05 })
+	local f = panel({ Parent = toastHolder, Size = UDim2.fromOffset(370, 36), Color = KIND[kind or "Info"] or KIND.Info, Order = toastOrder, Transparency = 0.05 })
 	local l = label({ Parent = f, Text = text, Font = BODY, Size = UDim2.new(1, -20, 1, -8), Position = UDim2.fromOffset(10, 4), AlignX = Enum.TextXAlignment.Center, Stroke = true, MaxText = 20 })
 	if kind == "Good" then
 		UI.PlaySound("Good")
@@ -526,7 +852,8 @@ local function buildModal()
 		UI.Close()
 	end })
 	modalTabs = new("Frame", { Parent = modal, BackgroundTransparency = 1, Position = UDim2.fromOffset(16, 58), Size = UDim2.new(1, -32, 0, 40), ZIndex = 22 })
-	new("UIListLayout", { Parent = modalTabs, FillDirection = Enum.FillDirection.Horizontal, Padding = UDim.new(0, 6), SortOrder = Enum.SortOrder.LayoutOrder })
+	-- fülek: egyforma szélesek, egyenlő közzel, a középső a panel közepén
+	new("UIListLayout", { Parent = modalTabs, FillDirection = Enum.FillDirection.Horizontal, Padding = UDim.new(0, 14), SortOrder = Enum.SortOrder.LayoutOrder, HorizontalAlignment = Enum.HorizontalAlignment.Center, VerticalAlignment = Enum.VerticalAlignment.Center })
 	modalBody = new("ScrollingFrame", { Parent = modal, BackgroundTransparency = 1, Position = UDim2.fromOffset(16, 104), Size = UDim2.new(1, -32, 1, -116), CanvasSize = UDim2.new(), AutomaticCanvasSize = Enum.AutomaticSize.Y, ScrollBarThickness = 8, ZIndex = 22, BorderSizePixel = 0 })
 	refs.Modal = modal
 end
@@ -536,7 +863,8 @@ local function clearBody()
 		c:Destroy()
 	end
 	new("UIListLayout", { Parent = modalBody, Padding = UDim.new(0, 8), SortOrder = Enum.SortOrder.LayoutOrder })
-	new("UIPadding", { Parent = modalBody, PaddingRight = UDim.new(0, 10), PaddingTop = UDim.new(0, 2) })
+	-- a kártyák körvonala ne vágódjon le a görgethető keret szélén
+	new("UIPadding", { Parent = modalBody, PaddingLeft = UDim.new(0, 5), PaddingRight = UDim.new(0, 14), PaddingTop = UDim.new(0, 5), PaddingBottom = UDim.new(0, 6) })
 end
 
 local function setTabs(list, active, onPick)
@@ -549,9 +877,17 @@ local function setTabs(list, active, onPick)
 	modalBody.Position = UDim2.fromOffset(16, list and 104 or 60)
 	modalBody.Size = UDim2.new(1, -32, 1, list and -116 or -72)
 	for i, t in ipairs(list or {}) do
-		button({ Parent = modalTabs, Text = t[2], Order = i, Size = UDim2.fromOffset(120, 40), Color = t[1] == active and C.Gold or C.Card, MaxText = 18, Z = 23, OnClick = function()
+		local b = button({ Parent = modalTabs, Text = t[2], Order = i, Size = UDim2.fromOffset(150, 40), Color = t[1] == active and C.Gold or C.Card, MaxText = 18, Z = 23, OnClick = function()
 			onPick(t[1])
 		end })
+		-- t[3]: átvehető darabszám a fülön -> piros jelvény
+		if t[3] and t[3] > 0 then
+			local bf, bl = badge(b, tostring(t[3]))
+			bf.Visible = true
+			bf.ZIndex = 26
+			bl.ZIndex = 27
+			bf.Size = UDim2.fromOffset(24, 24)
+		end
 	end
 end
 
@@ -570,10 +906,83 @@ local function card(order, title, sub, btnText, btnColor, onClick, accent)
 end
 UI.Card = card
 
+-- Ajándékdoboz a "CLAIM" gomb helyett ------------------------------------------------------------------
+-- state: "ready" (kinyitható, ugrál), "locked" (még nem jár, szürkés), "open" (kinyitva, felnyitott fedél)
+local bouncers = setmetatable({}, { __mode = "k" })
+game:GetService("RunService").RenderStepped:Connect(function()
+	local t = os.clock()
+	for box, phase in pairs(bouncers) do
+		if box.Parent then
+			local k = math.abs(math.sin((t + phase) * 4.2))
+			box.Position = UDim2.new(0.5, 0, 0, 4 - k * 9)
+			box.Rotation = math.sin((t + phase) * 8.4) * 4 * k
+		end
+	end
+end)
+
+local function giftBox(parent, state: string, caption: string, z: number, onClick)
+	local holder = new("TextButton", { Parent = parent, Name = "Gift", Text = "", AutoButtonColor = false, BackgroundTransparency = 1, Size = UDim2.fromOffset(96, 70), AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -18, 0.5, 0), ZIndex = z })
+	local box = new("Frame", { Parent = holder, Name = "Box", BackgroundTransparency = 1, AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 4), Size = UDim2.fromOffset(60, 50), ZIndex = z })
+	local body = state == "locked" and Color3.fromRGB(120, 132, 165) or Color3.fromRGB(230, 50, 60)
+	local lidC = state == "locked" and Color3.fromRGB(140, 152, 185) or Color3.fromRGB(250, 80, 90)
+	local rib = state == "locked" and Color3.fromRGB(190, 196, 214) or C.Gold
+	-- doboz teste
+	local b = new("Frame", { Parent = box, BackgroundColor3 = body, AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, 0), Size = UDim2.fromOffset(50, 32), ZIndex = z + 1 }, { corner(6), stroke(OUTLINE, 2.5, 0) })
+	new("Frame", { Parent = b, BackgroundColor3 = rib, BorderSizePixel = 0, AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromScale(0.5, 0), Size = UDim2.new(0, 9, 1, 0), ZIndex = z + 2 })
+	if state == "open" then
+		-- nyitott doboz: sötét belső, kiszálló csillámok, félrebillent fedél
+		new("Frame", { Parent = b, BackgroundColor3 = Color3.fromRGB(90, 20, 30), BorderSizePixel = 0, Position = UDim2.fromOffset(3, 2), Size = UDim2.new(1, -6, 0, 7), ZIndex = z + 3 }, { corner(3) })
+		for i, p in ipairs({ { -14, -10 }, { 2, -18 }, { 16, -8 } }) do
+			new("Frame", { Parent = box, BackgroundColor3 = i == 2 and Color3.new(1, 1, 1) or C.Gold, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, p[1], 0, 22 + p[2]), Size = UDim2.fromOffset(7, 7), Rotation = 45, ZIndex = z + 4 }, { corner(2) })
+		end
+	end
+	local lid = new("Frame", { Parent = box, BackgroundColor3 = lidC, AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -30), Size = UDim2.fromOffset(58, 12), ZIndex = z + 5 }, { corner(5), stroke(OUTLINE, 2.5, 0) })
+	new("Frame", { Parent = lid, BackgroundColor3 = rib, BorderSizePixel = 0, AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromScale(0.5, 0), Size = UDim2.new(0, 9, 1, 0), ZIndex = z + 6 })
+	-- masni a fedél tetején
+	for _, s in ipairs({ -1, 1 }) do
+		new("Frame", { Parent = lid, BackgroundColor3 = rib, AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, s * 7, 0, 3), Size = UDim2.fromOffset(13, 9), Rotation = s * 28, ZIndex = z + 6 }, { corner(5), stroke(OUTLINE, 2, 0) })
+	end
+	new("Frame", { Parent = lid, BackgroundColor3 = rib, AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 0, 2), Size = UDim2.fromOffset(7, 7), ZIndex = z + 7 }, { corner(4), stroke(OUTLINE, 2, 0) })
+	if state == "open" then
+		lid.Position = UDim2.new(0.5, -14, 1, -33)
+		lid.Rotation = -26
+	end
+	label({ Parent = holder, Text = caption, Font = HEAD, Color = state == "ready" and C.Gold or (state == "open" and Color3.fromRGB(200, 255, 200) or C.Muted), Size = UDim2.new(1, 0, 0, 18), AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, 2), AlignX = Enum.TextXAlignment.Center, Stroke = true, MaxText = 16, Z = z + 8 })
+	if state == "ready" then
+		bouncers[box] = math.random() * 2
+	end
+	holder.Activated:Connect(function()
+		if state == "ready" and onClick then
+			UI.Click()
+			bouncers[box] = nil
+			-- kinyílás-animáció: a fedél felrepül, utána a szerver frissíti a listát
+			TweenService:Create(lid, TweenInfo.new(0.25, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Position = UDim2.new(0.5, -14, 1, -33), Rotation = -26 }):Play()
+			onClick()
+		end
+	end)
+	return holder
+end
+
+-- kártya ajándékdobozzal (Playtime / Quests)
+local function giftCard(order, title, sub, state, caption, onClick, accent)
+	local f = card(order, title, sub, nil, nil, nil, accent)
+	f.Size = UDim2.new(1, 0, 0, 80)
+	for _, l in ipairs(f:GetChildren()) do
+		if l:IsA("TextLabel") then
+			l.Size = UDim2.new(1, -140, 0, l.Size.Y.Offset)
+		end
+	end
+	giftBox(f, state, caption, 24, onClick)
+	return f
+end
+
 local shopTab = "Treadmill"
 renderers.Shop = function(s)
 	modalTitle.Text = "Shop"
-	setTabs({ { "Treadmill", "Treadmills" }, { "Base", "Lodge" }, { "Launcher", "Launchers" } }, shopTab, function(t)
+	if shopTab == "Launcher" then
+		shopTab = "Treadmill"
+	end
+	setTabs({ { "Treadmill", "Treadmills" }, { "Base", "Lodge" } }, shopTab, function(t)
 		shopTab = t
 		modalSig = nil
 		UI.Refresh(true)
@@ -581,16 +990,26 @@ renderers.Shop = function(s)
 	clearBody()
 	local nxt = s.Next or {}
 	if shopTab == "Treadmill" then
+		local cap = s.WorkCap or 0.5
+		local info = label({ Parent = modalBody, Text = ("Improves treadmill and running training.  Effective gain: +%s Speed/s  •  Biome training limit: %s work/s"):format(string.format("%.2f", s.TrainRate or 0), string.format("%.2f", cap)), Font = BODY2, Color = C.Focus, Size = UDim2.new(1, 0, 0, 34), Order = 0, Z = 23 })
+		info.TextWrapped = true
+		info.TextXAlignment = Enum.TextXAlignment.Center
 		for i, t in ipairs(Config.Treadmills) do
 			local owned = s.TreadmillTier >= i
 			local isNext = s.TreadmillTier + 1 == i
-			local sub = ("+%s Speed/s base • Level %d"):format(Format.Rate(t.SpeedPerSecond), t.RequiredLevel)
+			local active = (s.EffTier or 1) >= i
+			local bName = Config.Biomes[t.RequiredBiome or 1].Name
+			local sub = ("%s work/s • Level %d • %s"):format(string.format("%.2f", t.SpeedPerSecond), t.RequiredLevel, bName)
+			if owned and not active then
+				sub ..= "  <font color='#FFB060'>(resting until next biome)</font>"
+			end
 			local txt, col = nil, nil
 			if owned then
 				txt, col = (s.TreadmillTier == i and "Equipped" or "Owned"), Color3.fromRGB(80, 90, 110)
 			elseif isNext then
-				txt = s.Level < t.RequiredLevel and ("Lv " .. t.RequiredLevel) or ("$" .. Format.Money(t.Price))
-				col = (s.Cash >= t.Price and s.Level >= t.RequiredLevel) and C.Primary or Color3.fromRGB(90, 100, 120)
+				local bOk = (s.Biome or 1) >= (t.RequiredBiome or 1)
+				txt = (not bOk and "Locked") or (s.Level < t.RequiredLevel and ("Lv " .. t.RequiredLevel)) or ("$" .. Format.Money(t.Price))
+				col = (bOk and s.Cash >= t.Price and s.Level >= t.RequiredLevel) and C.Primary or Color3.fromRGB(90, 100, 120)
 			else
 				txt, col = "Locked", Color3.fromRGB(60, 66, 80)
 			end
@@ -604,7 +1023,9 @@ renderers.Shop = function(s)
 		local o = 0
 		local function row(title, sub, info, cat)
 			o += 1
-			if info then
+			if info and info.Biome and (s.Biome or 1) < info.Biome then
+				card(o, title, sub .. "  <font color='#FFB060'>• needs " .. Config.Biomes[info.Biome].Name .. "</font>", "Locked", Color3.fromRGB(60, 66, 80), function() end)
+			elseif info then
 				card(o, title, sub, "$" .. Format.Money(info.Price), s.Cash >= info.Price and C.Primary or Color3.fromRGB(90, 100, 120), function()
 					send("Buy", { Category = cat })
 				end)
@@ -616,32 +1037,155 @@ renderers.Shop = function(s)
 		row("Hatcher " .. (nxt.Hatcher and nxt.Hatcher.Hatchers or s.Hatchers), ("Hatch %d ornament(s) at the same time"):format(s.Hatchers), nxt.Hatcher, "Hatcher")
 		local house = Config.Base.HouseUpgrades[s.HouseTier]
 		row(nxt.House and nxt.House.Name or house.Name, ("Pet income x%s"):format(nxt.House and nxt.House.Mult or house.IncomeMultiplier), nxt.House, "House")
-	elseif shopTab == "Launcher" then
-		for i, l in ipairs(Config.Launchers) do
-			local owned = s.LauncherTier >= i
-			local isNext = s.LauncherTier + 1 == i
-			local sub = ("%d damage • %.2fs cooldown • Level %d"):format(l.Damage, l.CooldownSeconds, l.RequiredLevel)
-			local txt, col
-			if owned then
-				txt, col = (s.LauncherTier == i and "Equipped" or "Owned"), Color3.fromRGB(80, 90, 110)
-			elseif isNext then
-				txt = s.Level < l.RequiredLevel and ("Lv " .. l.RequiredLevel) or ("$" .. Format.Money(l.Price))
-				col = (s.Cash >= l.Price and s.Level >= l.RequiredLevel) and C.Primary or Color3.fromRGB(90, 100, 120)
-			else
-				txt, col = "Locked", Color3.fromRGB(60, 66, 80)
-			end
-			card(i, l.Name, sub, txt, col, function()
-				if isNext then
-					send("Buy", { Category = "Launcher" })
-				end
-			end, owned and C.Ice or nil)
-		end
-		local tip = label({ Parent = modalBody, Text = "Launchers only work in the Krampus Arena and at mini-boss platforms.", Font = BODY2, Color = C.Muted, Size = UDim2.new(1, 0, 0, 22), Order = 99, Z = 23 })
-		tip.TextXAlignment = Enum.TextXAlignment.Center
 	end
 end
 
-local penSell = nil
+-- Snow Workshop (fegyverbolt) + Inventory (felszerelés) ----------------------------------------------------
+local workshopTab = "Weapon"
+local invTab = "Weapon"
+local GEARLIST = { Weapon = "Weapons", Snowball = "Snowballs", Special = "Specials" }
+local function gearStats(def, slot: string): string
+	local W = Config.Weapons
+	if slot == "Weapon" then
+		local dmg = def.Projectiles > 1 and ("%d x%d"):format(def.Damage, def.Projectiles) or tostring(def.Damage)
+		local extra = {}
+		if def.Splash > 0 then
+			table.insert(extra, "splash")
+		end
+		if def.SlowPercent > 0 then
+			table.insert(extra, "slows")
+		end
+		if def.Pierce > 0 then
+			table.insert(extra, "pierce")
+		end
+		if def.HomingRange > 0 then
+			table.insert(extra, "homing")
+		end
+		if def.Charge > 0 then
+			table.insert(extra, "charge")
+		end
+		if def.Gravity > 0 then
+			table.insert(extra, "lob")
+		end
+		local s = ("%s damage • %s DPS"):format(dmg, Format.Money(math.floor(W.DPS(def) + 0.5)))
+		if #extra > 0 then
+			s ..= " • " .. table.concat(extra, ", ")
+		end
+		return s
+	elseif slot == "Snowball" then
+		return ("x%s damage on every snowball"):format(tostring(def.Mult))
+	end
+	return ("%d splash damage • %ds recharge"):format(def.Damage, def.Cooldown)
+end
+
+-- egy fegyverkártya: ikon + név + leírás/stat + gomb
+local function gearCard(order: number, def, slot: string, s, mode: string)
+	local G = s.Gear or {}
+	local ownedSet = G[GEARLIST[slot]] or {}
+	local owned = ownedSet[def.Id] == true
+	local equipped = (slot == "Weapon" and G.Weapon == def.Id) or (slot == "Snowball" and G.Snowball == def.Id) or (slot == "Special" and G.Special == def.Id)
+	local bName = Config.Biomes[def.RequiredBiome] and Config.Biomes[def.RequiredBiome].Name or "?"
+	local bOk = (s.Biome or 1) >= def.RequiredBiome
+	local lOk = s.Level >= def.RequiredLevel
+	local sub = def.Description .. "\n<font color='#A8E8FF'>" .. gearStats(def, slot) .. "</font>"
+	if not owned then
+		sub ..= ("  <font color='%s'>• %s • Lv %d</font>"):format(bOk and lOk and "#9FE29F" or "#FFB060", bName, def.RequiredLevel)
+	end
+	local txt, col
+	if owned then
+		if equipped then
+			txt, col = (slot == "Special") and "Unequip" or "Equipped", (slot == "Special") and Color3.fromRGB(150, 90, 200) or Color3.fromRGB(80, 90, 110)
+		else
+			txt, col = "Equip", C.Ice
+		end
+	elseif not bOk then
+		txt, col = "Locked", Color3.fromRGB(60, 66, 80)
+	elseif not lOk then
+		txt, col = "Lv " .. def.RequiredLevel, Color3.fromRGB(90, 100, 120)
+	else
+		txt = def.Price > 0 and ("$" .. Format.Money(def.Price)) or "Free"
+		col = s.Cash >= def.Price and C.Primary or Color3.fromRGB(90, 100, 120)
+	end
+	local f = card(order, def.Name, sub, txt, col, function()
+		if owned then
+			if not equipped or slot == "Special" then
+				send("EquipGear", { Id = def.Id })
+			end
+		elseif mode == "Shop" and bOk and lOk then
+			send("BuyGear", { Id = def.Id })
+		end
+	end, equipped and C.Gold or (owned and C.Ice or nil))
+	f.Size = UDim2.new(1, 0, 0, 92)
+	-- ikon a kártya bal oldalán, a szöveg arrébb
+	for _, l in ipairs(f:GetChildren()) do
+		if l:IsA("TextLabel") then
+			l.Position = UDim2.fromOffset(l.Position.X.Offset + 78, l.Position.Y.Offset)
+			l.Size = UDim2.new(1, -278, 0, l.Size.Y.Offset)
+		end
+	end
+	for _, l in ipairs(f:GetChildren()) do
+		if l:IsA("TextLabel") and l.RichText then
+			l.Size = UDim2.new(1, -278, 0, 46)
+			l.TextScaled = false
+			l.TextSize = 14
+			l.TextYAlignment = Enum.TextYAlignment.Top
+		end
+	end
+	gearView(f, def, UDim2.fromOffset(78, 70), UDim2.fromOffset(16, 11), 25)
+	return f
+end
+
+local function gearTabs(cur: string, onPick)
+	setTabs({ { "Weapon", "Blasters" }, { "Snowball", "Snowballs" }, { "Special", "Specials" } }, cur, onPick)
+end
+
+renderers.Workshop = function(s)
+	modalTitle.Text = "Snow Workshop"
+	gearTabs(workshopTab, function(t)
+		workshopTab = t
+		modalSig = nil
+		UI.Refresh(true)
+	end)
+	clearBody()
+	local tipText = workshopTab == "Weapon" and "Blasters work in the Krampus Arena and at mini-boss platforms." or (workshopTab == "Snowball" and "Permanent recipe. Unlimited snowballs. Only one is active." or "Permanent unlock. Recharges after use. Throw with Q.")
+	local tip = label({ Parent = modalBody, Text = tipText, Font = BODY2, Color = C.Focus, Size = UDim2.new(1, 0, 0, 22), Order = 0, Z = 23 })
+	tip.TextXAlignment = Enum.TextXAlignment.Center
+	for i, def in ipairs(Config.Weapons[GEARLIST[workshopTab]]) do
+		gearCard(i, def, workshopTab, s, "Shop")
+	end
+end
+
+renderers.Inventory = function(s)
+	modalTitle.Text = "Inventory"
+	gearTabs(invTab, function(t)
+		invTab = t
+		modalSig = nil
+		UI.Refresh(true)
+	end)
+	clearBody()
+	local G = s.Gear or {}
+	local ownedSet = G[GEARLIST[invTab]] or {}
+	local o = 1
+	-- Bonk mindig a tiéd (az első fülön)
+	if invTab == "Weapon" then
+		local f = card(o, "Bonk", "Your trusty bonk! Knocks ornaments out of thieves' hands. [F]", nil, nil, nil, C.Danger)
+		icon(f, ICON.Bonk, UDim2.fromOffset(56, 56), UDim2.new(1, -76, 0.5, -28), 25)
+		o += 1
+	end
+	for _, def in ipairs(Config.Weapons[GEARLIST[invTab]]) do
+		if ownedSet[def.Id] then
+			gearCard(o, def, invTab, s, "Inventory")
+			o += 1
+		end
+	end
+	if o <= 2 and invTab ~= "Weapon" or o == 1 then
+		local tip = label({ Parent = modalBody, Text = "Nothing here yet. Visit the Snow Workshop in the hub!", Font = BODY2, Color = C.Muted, Size = UDim2.new(1, 0, 0, 24), Order = 99, Z = 23 })
+		tip.TextXAlignment = Enum.TextXAlignment.Center
+	end
+	local tip = label({ Parent = modalBody, Text = "Tab: show / hide hotbar  •  B: inventory  •  Q: throw special", Font = BODY2, Color = C.Muted, Size = UDim2.new(1, 0, 0, 22), Order = 100, Z = 23 })
+	tip.TextXAlignment = Enum.TextXAlignment.Center
+end
+
 renderers.Pen = function(s)
 	modalTitle.Text = ("My Pen  (%d / %d)"):format(#s.Pets + #s.Eggs, s.Slots)
 	setTabs(nil)
@@ -661,24 +1205,12 @@ renderers.Pen = function(s)
 		o += 1
 		local def = Data.Pet[pet.PetId]
 		local name = (pet.SizeId ~= "Regular" and (pet.SizeId .. " ") or "") .. (pet.MutationId ~= "Plain" and (pet.MutationId .. " ") or "") .. def.Name
-		local confirming = penSell == pet.GUID
-		card(o, name, ("%s • $%s/s"):format(def.Rarity, Format.Rate(pet.Income)), confirming and ("Confirm $" .. Format.Money(pet.Sell)) or ("Sell $" .. Format.Money(pet.Sell)), confirming and C.Danger or Color3.fromRGB(150, 80, 60), function()
-			if penSell == pet.GUID then
-				penSell = nil
-				send("Sell", { GUID = pet.GUID })
-			else
-				penSell = pet.GUID
-				task.delay(Config.Base.SellConfirmSeconds + 2, function()
-					if penSell == pet.GUID then
-						penSell = nil
-						modalSig = nil
-						UI.Refresh(true)
-					end
-				end)
-			end
-			modalSig = nil
-			UI.Refresh(true)
-		end, Data.RarityColor(def.Rarity))
+		card(o, name, ("%s • $%s/s • sells for $%s"):format(def.Rarity, Format.Rate(pet.Income), Format.Money(pet.Sell)), nil, nil, nil, Data.RarityColor(def.Rarity))
+	end
+	if #list > 0 then
+		o += 1
+		local tip = label({ Parent = modalBody, Text = "Visit the Pet Sell Stand in the hub to sell pets.", Font = BODY2, Color = C.Muted, Size = UDim2.new(1, 0, 0, 24), Order = o, Z = 23 })
+		tip.TextXAlignment = Enum.TextXAlignment.Center
 	end
 	if o == 0 then
 		label({ Parent = modalBody, Text = "Your pen is empty. Steal an ornament from a nest and bring it home!", Font = BODY, Color = C.Muted, Size = UDim2.new(1, 0, 0, 40), Z = 23 }).TextXAlignment = Enum.TextXAlignment.Center
@@ -710,18 +1242,143 @@ renderers.Rebirth = function(s)
 	clearBody()
 	local R = Config.Rebirth
 	label({ Parent = modalBody, Text = ("Rebirths: %d / %d"):format(s.Rebirths, R.Max), Font = HEAD, Color = C.Gold, Size = UDim2.new(1, 0, 0, 34), Z = 23, Order = 1 }).TextXAlignment = Enum.TextXAlignment.Center
-	label({ Parent = modalBody, Text = "Reset Cash, Speed and Level. Keep pets and upgrades.\nGain +15% income and +20% training forever!", Font = BODY, Size = UDim2.new(1, 0, 0, 56), Z = 23, Order = 2 }).TextXAlignment = Enum.TextXAlignment.Center
-	if s.Rebirths >= R.Max then
+	local info = label({ Parent = modalBody, Text = "Reset Cash, uncollected Cash, Speed and Level. Keep pets and upgrades.\nGain +15% income and +10% training forever!", Font = BODY, Size = UDim2.new(1, 0, 0, 56), Z = 23, Order = 2 })
+	info.TextXAlignment = Enum.TextXAlignment.Center
+	info.TextWrapped = true
+	local q = s.RebirthReq
+	if s.Rebirths >= R.Max or not q then
 		card(3, "Max rebirth reached", "You are a true Christmas legend!", nil)
 		return
 	end
-	local ok = s.Level >= R.RequiredLevel and s.Cash >= (s.RebirthCost or math.huge)
-	card(3, "Rebirth " .. (s.Rebirths + 1), ("Needs Level %d and $%s"):format(R.RequiredLevel, Format.Money(s.RebirthCost or 0)), ok and "REBIRTH" or "Not yet", ok and Color3.fromRGB(200, 120, 40) or Color3.fromRGB(90, 100, 120), function()
-		if ok then
+	local function row(order, title, have, need, fmt)
+		local ok = have >= need
+		card(order, title, ("%s / %s"):format(fmt(have), fmt(need)), ok and "Done" or "Not yet", ok and Color3.fromRGB(40, 170, 90) or Color3.fromRGB(90, 100, 120), function() end, ok and C.Focus or nil)
+	end
+	local function money(v)
+		return "$" .. Format.Money(v)
+	end
+	local function num(v)
+		return Format.Money(math.floor(v))
+	end
+	local function hrs(v)
+		return Format.Time(math.floor(v))
+	end
+	row(3, "Level", q.Have.Level, q.Level, tostring)
+	row(4, "Cash (incl. uncollected)", q.Have.Cash, q.Cost, money)
+	row(5, "Speed", q.Have.Speed, q.Speed, num)
+	if q.Online > 0 then
+		row(6, "Play time this run", q.Have.Online, q.Online, hrs)
+	end
+	if q.Hatches > 0 then
+		row(7, "Hatches this run", q.Have.Hatches, q.Hatches, tostring)
+	end
+	card(8, "Rebirth " .. (s.Rebirths + 1), "All your Cash above the cost is reset too.", q.Ok and "REBIRTH" or "Not yet", q.Ok and Color3.fromRGB(200, 120, 40) or Color3.fromRGB(90, 100, 120), function()
+		if q.Ok then
 			send("Rebirth")
 			UI.Close()
 		end
 	end, C.Gold)
+end
+
+-- Pet Sell Stand ------------------------------------------------------------------------------------------
+local RARE = { Legendary = true, Mythic = true, Secret = true }
+local function petName(pet)
+	local def = Data.Pet[pet.PetId]
+	return (pet.SizeId ~= "Regular" and (pet.SizeId .. " ") or "") .. (pet.MutationId ~= "Plain" and (pet.MutationId .. " ") or "") .. def.Name
+end
+
+renderers.SellStand = function(s)
+	modalTitle.Text = "Pet Sell Stand"
+	setTabs(nil)
+	clearBody()
+	local q = s.SellQuote
+	local qpet
+	if q then
+		for _, p in ipairs(s.Pets) do
+			if p.GUID == q.GUID then
+				qpet = p
+			end
+		end
+	end
+	if qpet then
+		local def = Data.Pet[qpet.PetId]
+		local head = label({ Parent = modalBody, Text = ("Sell %s for $%s?"):format(petName(qpet), Format.Money(q.Price)), Font = HEAD, Color = C.Gold, Size = UDim2.new(1, 0, 0, 40), Order = 1, Z = 23, Stroke = true })
+		head.TextXAlignment = Enum.TextXAlignment.Center
+		if RARE[def.Rarity] then
+			local rl = label({ Parent = modalBody, Text = "Rare pet", Font = HEAD, Color = Data.RarityColor(def.Rarity), Size = UDim2.new(1, 0, 0, 26), Order = 2, Z = 23, Stroke = true })
+			rl.TextXAlignment = Enum.TextXAlignment.Center
+		end
+		local l2 = label({ Parent = modalBody, Text = ("You will lose $%s/s\nThis cannot be undone."):format(Format.Rate(qpet.Income)), Font = BODY, Color = C.Text, Size = UDim2.new(1, 0, 0, 52), Order = 3, Z = 23 })
+		l2.TextXAlignment = Enum.TextXAlignment.Center
+		local row = new("Frame", { Parent = modalBody, BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 60), LayoutOrder = 4, ZIndex = 23 })
+		new("UIListLayout", { Parent = row, FillDirection = Enum.FillDirection.Horizontal, HorizontalAlignment = Enum.HorizontalAlignment.Center, Padding = UDim.new(0, 18), SortOrder = Enum.SortOrder.LayoutOrder })
+		button({ Parent = row, Text = "Cancel", Order = 1, Color = Color3.fromRGB(110, 120, 140), Size = UDim2.fromOffset(170, 54), Z = 24, OnClick = function()
+			send("SellCancel")
+		end })
+		local ready = (q.ReadyIn or 0) <= 0
+		local btn = button({ Parent = row, Text = "Confirm Sale", Order = 2, Color = ready and C.Danger or Color3.fromRGB(90, 100, 120), Size = UDim2.fromOffset(210, 54), Z = 24, OnClick = function()
+			send("SellConfirm", { GUID = q.GUID, Token = q.Token })
+		end })
+		if not ready then
+			-- a gomb 2 mp-ig szürke (a szerver is kivárja)
+			task.delay(q.ReadyIn + 0.05, function()
+				if btn.Parent then
+					btn.BackgroundColor3 = C.Danger
+				end
+			end)
+		end
+		return
+	end
+	local list = table.clone(s.Pets)
+	table.sort(list, function(a, b)
+		return a.Sell < b.Sell
+	end)
+	local hint = label({ Parent = modalBody, Text = "Pick a pet to get an offer. You can't sell your last pet.", Font = BODY2, Color = C.Muted, Size = UDim2.new(1, 0, 0, 24), Order = 1, Z = 23 })
+	hint.TextXAlignment = Enum.TextXAlignment.Center
+	for o, pet in ipairs(list) do
+		local def = Data.Pet[pet.PetId]
+		local canSell = #list > 1
+		card(o + 1, petName(pet), ("%s • $%s/s"):format(def.Rarity, Format.Rate(pet.Income)), "Sell $" .. Format.Money(pet.Sell), canSell and Color3.fromRGB(190, 90, 60) or Color3.fromRGB(90, 100, 120), function()
+			if canSell then
+				send("SellQuote", { GUID = pet.GUID })
+			end
+		end, Data.RarityColor(def.Rarity))
+	end
+	if #list == 0 then
+		local l = label({ Parent = modalBody, Text = "You have no pets to sell yet.", Font = BODY, Color = C.Muted, Size = UDim2.new(1, 0, 0, 40), Order = 2, Z = 23 })
+		l.TextXAlignment = Enum.TextXAlignment.Center
+	end
+end
+
+-- Gift Delivery board ------------------------------------------------------------------------------------
+renderers.Delivery = function(s)
+	modalTitle.Text = "Gift Delivery"
+	setTabs(nil)
+	clearBody()
+	local J = s.Job or {}
+	local info = label({ Parent = modalBody, Text = "Carry gifts to 3 stops at the Christmas Market, then come back here for your pay.", Font = BODY, Color = C.Text, Size = UDim2.new(1, 0, 0, 50), Order = 1, Z = 23 })
+	info.TextWrapped = true
+	info.TextXAlignment = Enum.TextXAlignment.Center
+	if J.Active then
+		if J.Return then
+			local wait = math.max(0, (J.MinRoute or 60) - (J.Elapsed or 0))
+			card(2, "All gifts delivered!", ("Reward: $%s"):format(Format.Money(J.Reward or 0)), wait > 0 and ("Wait " .. wait .. "s") or "Finish Route", wait > 0 and Color3.fromRGB(90, 100, 120) or Color3.fromRGB(40, 170, 90), function()
+				send("JobFinish")
+			end, C.Gold)
+		else
+			card(2, ("Delivering… %d / %d"):format((J.Next or 1) - 1, J.Total or 3), ("Next: Gift Stop %d • time left %s"):format(J.StopNo or 0, Format.Time(math.max(0, (J.Timeout or 360) - (J.Elapsed or 0)))), nil, nil, nil, C.Focus)
+		end
+		card(3, "Cancel delivery", "No reward. The cooldown keeps running.", "Cancel", C.Danger, function()
+			send("JobCancel")
+		end)
+	elseif (J.CooldownIn or 0) > 0 then
+		card(2, "Next delivery", "The elves are wrapping new gifts.", Format.Time(J.CooldownIn), Color3.fromRGB(90, 100, 120), function() end)
+	else
+		card(2, "New delivery", ("Reward: $%s  +8 XP"):format(Format.Money(J.Reward or 0)), "Start Delivery", Color3.fromRGB(40, 170, 90), function()
+			send("JobStart")
+			UI.Close()
+		end, C.Gold)
+	end
 end
 
 local stylesTab = "Trails"
@@ -804,31 +1461,50 @@ renderers.Wheel = function(s)
 	setTabs(nil)
 	clearBody()
 	local D = s.Daily or {}
-	local holder = new("Frame", { Parent = modalBody, BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 340), LayoutOrder = 1, ZIndex = 23 })
-	local wheel = new("Frame", { Parent = holder, Name = "Wheel", BackgroundColor3 = Color3.fromRGB(255, 250, 240), Size = UDim2.fromOffset(300, 300), Position = UDim2.fromOffset(6, 30), Rotation = wheelRot, ZIndex = 23 }, { corner(150), stroke(OUTLINE, 5, 0) })
 	local n = #RC.Wheel
+	local R = 150 -- a kerék sugara
+	local holder = new("Frame", { Parent = modalBody, BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 2 * R + 40), LayoutOrder = 1, ZIndex = 23 })
+	local wheel = new("Frame", { Parent = holder, Name = "Wheel", BackgroundColor3 = OUTLINE, Size = UDim2.fromOffset(2 * R, 2 * R), Position = UDim2.fromOffset(10, 30), Rotation = wheelRot, ZIndex = 23 }, { corner(R), stroke(OUTLINE, 6, 0) })
+	local seg = 360 / n
+	-- cikkek: sűrű, sugárirányú "küllőkből" kitöltve (a Roblox UI-ban nincs körcikk)
+	local step = 2.5
+	local w = math.ceil(2 * (R - 3) * math.tan(math.rad(step / 2))) + 2
+	for i, it in ipairs(RC.Wheel) do
+		local col = Color3.fromRGB(it.Color[1], it.Color[2], it.Color[3])
+		local a0 = (i - 1) * seg - seg / 2
+		for k = 0, math.floor(seg / step) - 1 do
+			local spoke = new("Frame", { Parent = wheel, BackgroundTransparency = 1, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(w, 2 * (R - 3)), Rotation = a0 + (k + 0.5) * step, ZIndex = 24 })
+			new("Frame", { Parent = spoke, BackgroundColor3 = (k % 2 == 0) and col or col:Lerp(Color3.new(1, 1, 1), 0.08), BorderSizePixel = 0, Size = UDim2.fromScale(1, 0.5), ZIndex = 24 })
+		end
+	end
+	-- válaszvonalak a cikkek között
 	for k = 0, n / 2 - 1 do
-		new("Frame", { Parent = wheel, BackgroundColor3 = OUTLINE, BorderSizePixel = 0, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(3, 296), Rotation = (k + 0.5) * 360 / n, ZIndex = 24 })
+		new("Frame", { Parent = wheel, BackgroundColor3 = OUTLINE, BorderSizePixel = 0, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(4, 2 * R - 4), Rotation = (k + 0.5) * seg, ZIndex = 25 })
 	end
-	for i, w in ipairs(RC.Wheel) do
-		local a = (i - 1) / n * 360
-		local r = math.rad(a)
-		local chip = new("Frame", { Parent = wheel, BackgroundColor3 = Color3.fromRGB(w.Color[1], w.Color[2], w.Color[3]), AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, math.sin(r) * 98, 0.5, -math.cos(r) * 98), Size = UDim2.fromOffset(86, 40), Rotation = a, ZIndex = 25 }, { corner(12), stroke(OUTLINE, 2.5, 0) })
-		label({ Parent = chip, Text = w.Name, Font = HEAD, Size = UDim2.new(1, -8, 1, -6), Position = UDim2.fromOffset(4, 3), AlignX = Enum.TextXAlignment.Center, Stroke = true, MaxText = 16, Z = 26 })
+	-- feliratok sugárirányban, sosem fejjel lefelé
+	for i, it in ipairs(RC.Wheel) do
+		local a = (i - 1) * seg
+		local box = new("Frame", { Parent = wheel, BackgroundTransparency = 1, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(2 * R, 2 * R), Rotation = a, ZIndex = 26 })
+		local l = label({ Parent = box, Text = it.Name, Font = HEAD, Size = UDim2.fromOffset(R - 46, 34), AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromOffset(R, R - (R + 24) / 2 - 4), AlignX = Enum.TextXAlignment.Center, Stroke = true, MaxText = 15, Z = 27 })
+		l.Rotation = (a < 180) and -90 or 90
 	end
-	new("Frame", { Parent = wheel, BackgroundColor3 = C.Gold, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(40, 40), ZIndex = 27 }, { corner(20), stroke(OUTLINE, 3, 0) })
-	label({ Parent = holder, Text = "▼", Font = HEAD, Color = C.Gold, Size = UDim2.fromOffset(44, 40), Position = UDim2.fromOffset(134, -2), AlignX = Enum.TextXAlignment.Center, Stroke = true, StrokeTh = 3, Z = 28 })
+	-- középső gomb és mutató
+	new("Frame", { Parent = wheel, BackgroundColor3 = C.Gold, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(46, 46), ZIndex = 28 }, { corner(23), stroke(OUTLINE, 4, 0) })
+	local ptr = new("Frame", { Parent = holder, BackgroundColor3 = C.Gold, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromOffset(10 + R, 26), Size = UDim2.fromOffset(26, 26), Rotation = 45, ZIndex = 29 }, { corner(4), stroke(OUTLINE, 3, 0) })
+	new("Frame", { Parent = holder, BackgroundColor3 = C.Gold, BorderSizePixel = 0, AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.fromOffset(10 + R, 24), Size = UDim2.fromOffset(30, 14), ZIndex = 30 }, { corner(4) })
 	refs.WheelFrame = wheel
-	-- esélyek
+	-- esélyek: színes sorok
 	local total = RC.WheelTotal()
-	local lines = {}
-	for _, w in ipairs(RC.Wheel) do
-		table.insert(lines, ("<font color='#%s'>●</font> %s  <b>%.1f%%</b>"):format(Color3.fromRGB(w.Color[1], w.Color[2], w.Color[3]):ToHex(), w.Name, w.Weight / total * 100))
+	local x0 = 2 * R + 36
+	label({ Parent = holder, Text = "ODDS", Font = HEAD, Color = C.Gold, Size = UDim2.new(1, -x0, 0, 30), Position = UDim2.fromOffset(x0, 24), Stroke = true, Z = 24 })
+	for i, it in ipairs(RC.Wheel) do
+		local y = 58 + (i - 1) * 25
+		new("Frame", { Parent = holder, BackgroundColor3 = Color3.fromRGB(it.Color[1], it.Color[2], it.Color[3]), Position = UDim2.fromOffset(x0, y + 4), Size = UDim2.fromOffset(16, 16), ZIndex = 24 }, { corner(5), stroke(OUTLINE, 2, 0) })
+		label({ Parent = holder, Text = it.Name, Font = BODY2, Size = UDim2.new(1, -x0 - 90, 0, 22), Position = UDim2.fromOffset(x0 + 24, y + 1), MaxText = 16, Z = 24 })
+		label({ Parent = holder, Text = ("%.1f%%"):format(it.Weight / total * 100), Font = HEAD, Color = C.Gold, Size = UDim2.fromOffset(70, 22), AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -6, 0, y + 1), AlignX = Enum.TextXAlignment.Right, Stroke = true, MaxText = 16, Z = 24 })
 	end
-	label({ Parent = holder, Text = "ODDS", Font = HEAD, Color = C.Gold, Size = UDim2.new(1, -330, 0, 30), Position = UDim2.fromOffset(326, 4), Stroke = true, Z = 24 })
-	label({ Parent = holder, Text = table.concat(lines, "\n"), Font = BODY2, Size = UDim2.new(1, -330, 0, 190), Position = UDim2.fromOffset(326, 36), Rich = true, MaxText = 18, Z = 24 }).TextYAlignment = Enum.TextYAlignment.Top
 	local can = D.CanSpin and not wheelSpinning
-	button({ Parent = holder, Text = can and "SPIN!" or ("Next spin in " .. Format.Time(D.NextReset or 0)), Color = can and C.Primary or Color3.fromRGB(90, 100, 120), Size = UDim2.new(1, -340, 0, 60), Position = UDim2.fromOffset(326, 250), MaxText = can and 30 or 18, Z = 24, OnClick = function()
+	button({ Parent = holder, Text = can and "SPIN!" or ("Next spin in " .. Format.Time(D.NextReset or 0)), Color = can and C.Primary or Color3.fromRGB(90, 100, 120), Size = UDim2.new(1, -x0 - 6, 0, 56), Position = UDim2.fromOffset(x0, 58 + n * 25 + 12), MaxText = can and 30 or 18, Z = 24, OnClick = function()
 		if can then
 			wheelSpinning = true
 			send("Spin")
@@ -842,13 +1518,14 @@ local function renderQuests(s)
 	label({ Parent = modalBody, Text = ("New quests in %s"):format(Format.Time(D.NextReset or 0)), Font = BODY, Color = C.Focus, Size = UDim2.new(1, 0, 0, 28), Z = 23, Order = 0 }).TextXAlignment = Enum.TextXAlignment.Center
 	for i, q in ipairs(D.Quests or {}) do
 		local done = q.Prog >= q.Target
-		local f = card(i, q.Text, "Reward: " .. RC.Describe(q.Reward, eggName), q.Claimed and "Claimed" or (done and "CLAIM!" or (q.Prog .. " / " .. q.Target)), q.Claimed and Color3.fromRGB(90, 100, 120) or (done and C.Primary or Color3.fromRGB(60, 90, 170)), function()
+		local st = q.Claimed and "open" or (done and "ready" or "locked")
+		local f = giftCard(i, q.Text, "Reward: " .. RC.Describe(q.Reward, eggName), st, q.Claimed and "Opened" or (done and "OPEN!" or (q.Prog .. " / " .. q.Target)), function()
 			if done and not q.Claimed then
 				send("ClaimQuest", { Id = q.Id })
 			end
 		end, done and C.Gold or nil)
 		-- haladási csík
-		local bar = new("Frame", { Parent = f, BackgroundColor3 = Color3.fromRGB(30, 40, 70), Size = UDim2.new(1, -220, 0, 8), Position = UDim2.new(0, 22, 1, -12), ZIndex = 24 }, { corner(4) })
+		local bar = new("Frame", { Parent = f, BackgroundColor3 = Color3.fromRGB(30, 40, 70), Size = UDim2.new(1, -160, 0, 8), Position = UDim2.new(0, 22, 1, -12), ZIndex = 24 }, { corner(4) })
 		new("Frame", { Parent = bar, BackgroundColor3 = done and C.Gold or Color3.fromRGB(110, 200, 255), Size = UDim2.fromScale(math.clamp(q.Prog / math.max(1, q.Target), 0, 1), 1), ZIndex = 25 }, { corner(4) })
 	end
 end
@@ -880,7 +1557,8 @@ end
 
 renderers.Calendar = function(s)
 	modalTitle.Text = giftTab == "Quests" and "Daily Quests" or (giftTab == "Seals" and "7-Day Seals" or "Playtime Gifts")
-	setTabs({ { "Gifts", "Playtime" }, { "Quests", "Quests" }, { "Seals", "7 Days" } }, giftTab, function(id)
+	local RB = (s.Daily and s.Daily.ReadyBy) or {}
+	setTabs({ { "Gifts", "Playtime", RB.Gifts }, { "Quests", "Quests", RB.Quests }, { "Seals", "7 Days", RB.Seals } }, giftTab, function(id)
 		giftTab = id
 		UI.Refresh(true)
 	end)
@@ -898,11 +1576,142 @@ renderers.Calendar = function(s)
 		local ready = not claimed and ps >= row.Minutes * 60
 		local name = row.Minutes >= 60 and ((row.Minutes // 60) .. (row.Minutes >= 120 and " hours" or " hour")) or (row.Minutes .. " min")
 		local accent = i >= 11 and Color3.fromRGB(255, 120, 220) or (i >= 8 and C.Gold or nil)
-		card(i, name, RC.DescribeAll(row.Rewards, eggName), claimed and "Claimed" or (ready and "CLAIM!" or Format.Time(row.Minutes * 60 - ps)), claimed and Color3.fromRGB(90, 100, 120) or (ready and C.Primary or Color3.fromRGB(60, 90, 170)), function()
+		-- átvehető elöl, zárt középen, kinyitott a végén
+		giftCard((ready and 0 or (claimed and 200 or 100)) + i, name, RC.DescribeAll(row.Rewards, eggName), claimed and "open" or (ready and "ready" or "locked"), claimed and "Opened" or (ready and "OPEN!" or Format.Time(row.Minutes * 60 - ps)), function()
 			if ready then
 				send("ClaimPlay", { Index = i })
 			end
 		end, accent)
+	end
+end
+
+-- Beállítások: hangerők + nyelv (zászlókkal) ------------------------------------------------------------
+settingsLocal = settingsLocal or { Music = 0.6, Sfx = 1, Lang = "en" }
+local settingsSendAt = 0
+local function saveSettings()
+	settingsSendAt = os.clock()
+	local my = settingsSendAt
+	task.delay(0.6, function()
+		if my == settingsSendAt then
+			send("SetSettings", settingsLocal)
+		end
+	end)
+end
+
+-- zászlók egyszerű sávokból (nincs emoji a UI-ban)
+local function flag(parent, code: string, size: UDim2, pos: UDim2, z: number)
+	local f = new("Frame", { Parent = parent, Name = "Flag", BackgroundColor3 = Color3.new(1, 1, 1), BorderSizePixel = 0, ClipsDescendants = true, Size = size, Position = pos, ZIndex = z }, { corner(6) })
+	local function band(col, y0, h)
+		new("Frame", { Parent = f, BackgroundColor3 = col, BorderSizePixel = 0, Position = UDim2.fromScale(0, y0), Size = UDim2.fromScale(1, h), ZIndex = z })
+	end
+	if code == "hu" then
+		band(Color3.fromRGB(205, 42, 62), 0, 1 / 3)
+		band(Color3.new(1, 1, 1), 1 / 3, 1 / 3)
+		band(Color3.fromRGB(67, 111, 77), 2 / 3, 1 / 3)
+	elseif code == "de" then
+		band(Color3.fromRGB(20, 20, 20), 0, 1 / 3)
+		band(Color3.fromRGB(221, 0, 0), 1 / 3, 1 / 3)
+		band(Color3.fromRGB(255, 206, 0), 2 / 3, 1 / 3)
+	elseif code == "ru" or code == "sk" then
+		band(Color3.new(1, 1, 1), 0, 1 / 3)
+		band(Color3.fromRGB(11, 78, 162), 1 / 3, 1 / 3)
+		band(Color3.fromRGB(238, 28, 37), 2 / 3, 1 / 3)
+		if code == "sk" then
+			-- címer: piros pajzs fehér kettős kereszttel, kék dombokkal
+			local sh = new("Frame", { Parent = f, BackgroundColor3 = Color3.new(1, 1, 1), BorderSizePixel = 0, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.34, 0.5), Size = UDim2.fromScale(0.3, 0.7), ZIndex = z + 1 }, { corner(5) })
+			local red = new("Frame", { Parent = sh, BackgroundColor3 = Color3.fromRGB(238, 28, 37), BorderSizePixel = 0, Position = UDim2.fromOffset(2, 2), Size = UDim2.new(1, -4, 1, -4), ZIndex = z + 2 }, { corner(4) })
+			new("Frame", { Parent = red, BackgroundColor3 = Color3.fromRGB(11, 78, 162), BorderSizePixel = 0, Position = UDim2.fromScale(0, 0.72), Size = UDim2.fromScale(1, 0.28), ZIndex = z + 3 }, { corner(4) })
+			local wc = Color3.new(1, 1, 1)
+			new("Frame", { Parent = red, BackgroundColor3 = wc, BorderSizePixel = 0, AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromScale(0.5, 0.1), Size = UDim2.fromScale(0.14, 0.62), ZIndex = z + 4 })
+			new("Frame", { Parent = red, BackgroundColor3 = wc, BorderSizePixel = 0, AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromScale(0.5, 0.22), Size = UDim2.fromScale(0.5, 0.1), ZIndex = z + 4 })
+			new("Frame", { Parent = red, BackgroundColor3 = wc, BorderSizePixel = 0, AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromScale(0.5, 0.42), Size = UDim2.fromScale(0.7, 0.1), ZIndex = z + 4 })
+		end
+	else -- en: Union Jack egyszerűsítve
+		f.BackgroundColor3 = Color3.fromRGB(1, 33, 105)
+		for _, rot in ipairs({ 33, -33 }) do
+			new("Frame", { Parent = f, BackgroundColor3 = Color3.new(1, 1, 1), BorderSizePixel = 0, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.new(1.4, 0, 0.18, 0), Rotation = rot, ZIndex = z })
+			new("Frame", { Parent = f, BackgroundColor3 = Color3.fromRGB(200, 16, 46), BorderSizePixel = 0, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.new(1.4, 0, 0.07, 0), Rotation = rot, ZIndex = z })
+		end
+		new("Frame", { Parent = f, BackgroundColor3 = Color3.new(1, 1, 1), BorderSizePixel = 0, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(1, 0.34), ZIndex = z + 1 })
+		new("Frame", { Parent = f, BackgroundColor3 = Color3.new(1, 1, 1), BorderSizePixel = 0, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(0.22, 1), ZIndex = z + 1 })
+		new("Frame", { Parent = f, BackgroundColor3 = Color3.fromRGB(200, 16, 46), BorderSizePixel = 0, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(1, 0.2), ZIndex = z + 2 })
+		new("Frame", { Parent = f, BackgroundColor3 = Color3.fromRGB(200, 16, 46), BorderSizePixel = 0, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(0.13, 1), ZIndex = z + 2 })
+	end
+	new("UIStroke", { Parent = f, Color = OUTLINE, Thickness = 2, ApplyStrokeMode = Enum.ApplyStrokeMode.Border })
+	return f
+end
+UI.Flag = flag
+
+-- vízszintes csúszka 0..1
+local function slider(parent, value: number, order: number, onChange)
+	local row = new("Frame", { Parent = parent, BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 34), LayoutOrder = order, ZIndex = 23 })
+	local track = new("TextButton", { Parent = row, Text = "", AutoButtonColor = false, BackgroundColor3 = Color3.fromRGB(30, 44, 86), Position = UDim2.fromOffset(4, 11), Size = UDim2.new(1, -100, 0, 12), ZIndex = 24 }, { corner(6), stroke(OUTLINE, 2, 0) })
+	local fill = new("Frame", { Parent = track, BackgroundColor3 = C.Gold, BorderSizePixel = 0, Size = UDim2.fromScale(value, 1), ZIndex = 25 }, { corner(6) })
+	local knob = new("Frame", { Parent = track, BackgroundColor3 = Color3.new(1, 1, 1), AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(value, 0.5), Size = UDim2.fromOffset(26, 26), ZIndex = 26 }, { corner(13), stroke(OUTLINE, 3, 0) })
+	local pct = label({ Parent = row, Text = math.floor(value * 100 + 0.5) .. "%", Font = HEAD, Color = C.Gold, Size = UDim2.fromOffset(66, 30), AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -2, 0.5, 0), AlignX = Enum.TextXAlignment.Right, Stroke = true, Z = 24 })
+	pct:SetAttribute("NoTranslate", true)
+	local dragging = false
+	local function set(x: number)
+		local v = math.clamp((x - track.AbsolutePosition.X) / math.max(1, track.AbsoluteSize.X), 0, 1)
+		v = math.floor(v * 20 + 0.5) / 20
+		fill.Size = UDim2.fromScale(v, 1)
+		knob.Position = UDim2.fromScale(v, 0.5)
+		pct.Text = math.floor(v * 100 + 0.5) .. "%"
+		onChange(v)
+	end
+	track.InputBegan:Connect(function(io)
+		if io.UserInputType == Enum.UserInputType.MouseButton1 or io.UserInputType == Enum.UserInputType.Touch then
+			dragging = true
+			set(io.Position.X)
+		end
+	end)
+	UserInputService.InputChanged:Connect(function(io)
+		if dragging and (io.UserInputType == Enum.UserInputType.MouseMovement or io.UserInputType == Enum.UserInputType.Touch) then
+			set(io.Position.X)
+		end
+	end)
+	UserInputService.InputEnded:Connect(function(io)
+		if io.UserInputType == Enum.UserInputType.MouseButton1 or io.UserInputType == Enum.UserInputType.Touch then
+			dragging = false
+		end
+	end)
+	return row
+end
+
+renderers.Settings = function(s)
+	modalTitle.Text = "Settings"
+	setTabs(nil)
+	clearBody()
+	local function head(text, order)
+		label({ Parent = modalBody, Text = text, Font = HEAD, Color = C.Gold, Size = UDim2.new(1, 0, 0, 30), Order = order, Stroke = true, Z = 23 })
+	end
+	head("Music", 1)
+	slider(modalBody, settingsLocal.Music or 0.6, 2, function(v)
+		settingsLocal.Music = v
+		UI.SetVolumes(v, nil)
+		saveSettings()
+	end)
+	head("Sound effects", 3)
+	slider(modalBody, settingsLocal.Sfx or 1, 4, function(v)
+		settingsLocal.Sfx = v
+		UI.SetVolumes(nil, v)
+		saveSettings()
+	end)
+	head("Language", 5)
+	local grid = new("Frame", { Parent = modalBody, BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 120), LayoutOrder = 6, ZIndex = 23 })
+	new("UIGridLayout", { Parent = grid, CellSize = UDim2.fromOffset(112, 112), CellPadding = UDim2.fromOffset(10, 10), HorizontalAlignment = Enum.HorizontalAlignment.Center, SortOrder = Enum.SortOrder.LayoutOrder })
+	for i, code in ipairs(Lang.Codes) do
+		local on = (settingsLocal.Lang or "en") == code
+		local b = button({ Parent = grid, Text = "", Color = on and C.Gold or C.Card, Order = i, Radius = 16, Z = 24, OnClick = function()
+			settingsLocal.Lang = code
+			Lang.Set(code)
+			saveSettings()
+			modalSig = nil
+			UI.Refresh(true)
+		end })
+		flag(b, code, UDim2.fromOffset(78, 52), UDim2.fromOffset(17, 12), 26)
+		local nm = label({ Parent = b, Text = Lang.Names[code], Font = HEAD, Size = UDim2.new(1, -10, 0, 26), Position = UDim2.new(0, 5, 1, -36), AlignX = Enum.TextXAlignment.Center, Stroke = true, MaxText = 18, Z = 26 })
+		nm:SetAttribute("NoTranslate", true)
 	end
 end
 
@@ -939,6 +1748,18 @@ function UI.Open(id: string)
 	end
 	modalOpen = id
 	modalSig = nil
+	if id == "Calendar" then
+		-- ha a mostani fülön nincs átvehető, ugorjunk oda, ahol van
+		local RB = (state.Daily and state.Daily.ReadyBy) or {}
+		if (RB[giftTab] or 0) == 0 then
+			for _, t in ipairs({ "Gifts", "Quests", "Seals" }) do
+				if (RB[t] or 0) > 0 then
+					giftTab = t
+					break
+				end
+			end
+		end
+	end
 	modal.Visible = true
 	refs.Shade.Visible = true
 	modal.Size = UDim2.fromOffset(isSmall() and 360 or 680, isSmall() and 420 or 520)
@@ -958,9 +1779,9 @@ end
 -- re-render the modal only when relevant state changed
 local function signature(s)
 	if modalOpen == "Shop" then
-		return table.concat({ shopTab, s.TreadmillTier, s.Slots, s.Hatchers, s.HouseTier, s.LauncherTier, s.Level, math.floor(math.log10(math.max(1, s.Cash)) * 20) }, "|")
+		return table.concat({ shopTab, s.TreadmillTier, s.Slots, s.Hatchers, s.HouseTier, s.LauncherTier, s.Level, s.Biome or 1, s.EffTier or 1, string.format("%.2f", s.TrainRate or 0), math.floor(math.log10(math.max(1, s.Cash)) * 20) }, "|")
 	elseif modalOpen == "Pen" then
-		local parts = { #s.Pets, #s.Eggs, s.Slots, tostring(penSell) }
+		local parts = { #s.Pets, #s.Eggs, s.Slots }
 		for _, e in ipairs(s.Eggs) do
 			table.insert(parts, e.GUID .. math.floor(e.HatchRemaining) .. tostring(e.Raided))
 		end
@@ -968,7 +1789,23 @@ local function signature(s)
 	elseif modalOpen == "Index" then
 		return tostring(#s.Collection)
 	elseif modalOpen == "Rebirth" then
-		return table.concat({ s.Rebirths, s.Level, s.Cash >= (s.RebirthCost or math.huge) and 1 or 0 }, "|")
+		local q = s.RebirthReq
+		return table.concat({ s.Rebirths, s.Level, q and tostring(q.Ok) or "", q and math.floor(q.Have.Online / 60) or 0, q and q.Have.Hatches or 0, q and math.floor(q.Have.Speed / 50) or 0 }, "|")
+	elseif modalOpen == "SellStand" then
+		local q = s.SellQuote
+		return table.concat({ #s.Pets, q and (q.GUID .. q.Token) or "-" }, "|")
+	elseif modalOpen == "Workshop" or modalOpen == "Inventory" then
+		local G = s.Gear or {}
+		local n = 0
+		for _, set in ipairs({ G.Weapons or {}, G.Snowballs or {}, G.Specials or {} }) do
+			for _ in pairs(set) do
+				n += 1
+			end
+		end
+		return table.concat({ workshopTab, invTab, n, G.Weapon or "", G.Snowball or "", G.Special or "", s.Level, s.Biome or 1, math.floor(math.log10(math.max(1, s.Cash)) * 20) }, "|")
+	elseif modalOpen == "Delivery" then
+		local J = s.Job or {}
+		return table.concat({ tostring(J.Active), tostring(J.Return), J.Next or 0, math.floor(J.CooldownIn or 0), math.floor(J.Elapsed or 0), J.Reward or 0 }, "|")
 	elseif modalOpen == "Styles" then
 		local owned = {}
 		for id in pairs(s.TrailsOwned or {}) do
@@ -980,7 +1817,7 @@ local function signature(s)
 		return wheelSpinning and "spin" or tostring(s.Daily and s.Daily.CanSpin)
 	elseif modalOpen == "Calendar" then
 		local D = s.Daily or {}
-		local parts = { giftTab, math.floor((D.PlaySeconds or 0) / 15), tostring(D.SealStep), tostring(D.SealOpen) }
+		local parts = { giftTab, math.floor((D.PlaySeconds or 0) / 15), tostring(D.SealStep), tostring(D.SealOpen), D.Ready or 0 }
 		for _, q in ipairs(D.Quests or {}) do
 			table.insert(parts, q.Id .. q.Prog .. tostring(q.Claimed))
 		end
@@ -988,6 +1825,9 @@ local function signature(s)
 			parts[i + 1] = c and 1 or 0
 		end
 		return table.concat(parts, "|")
+	end
+	if modalOpen == "Settings" then
+		return "settings" -- csak nyelvváltáskor épül újra (csúszkázás közben nem)
 	end
 	return ""
 end
@@ -1111,10 +1951,11 @@ function UI.SetState(s)
 	refs.WheelBadge.Visible = D.CanSpin == true
 	refs.GiftBadge.Visible = (D.Ready or 0) > 0
 	refs.GiftBadgeText.Text = tostring(D.Ready or 0)
-	if s.MusicOff ~= nil and refs.MusicIcon and not refs.MusicInit then
-		refs.MusicInit = true
-		UI.SetMusic(not s.MusicOff)
-		refs.MusicIcon.Image = s.MusicOff and ICON.SoundOff or ICON.SoundOn
+	if s.Settings and not refs.SettingsInit then
+		refs.SettingsInit = true
+		settingsLocal = { Music = s.Settings.Music, Sfx = s.Settings.Sfx, Lang = s.Settings.Lang }
+		UI.SetVolumes(settingsLocal.Music, settingsLocal.Sfx)
+		Lang.Set(settingsLocal.Lang or "en")
 	end
 	local canBuy = false
 	for _, info in pairs(s.Next or {}) do
@@ -1133,6 +1974,7 @@ function UI.SetState(s)
 	refs.DropBtn.Visible = s.Carrying ~= nil
 	-- bonk cooldown
 	refs.BonkBtn.Caption.Text = s.BonkIn > 0.1 and ("Bonk " .. math.ceil(s.BonkIn) .. "s") or (UserInputService.KeyboardEnabled and "Bonk [F]" or "Bonk")
+	UI.UpdateHotbar(s)
 	-- lock
 	if s.LockIn > 0 then
 		refs.LockBtn.Caption.Text = "Lock " .. math.ceil(s.LockIn) .. "s"
@@ -1213,19 +2055,19 @@ local function bossOpen(loud: boolean)
 	end
 	boss.Open = true
 	card.Visible = true
-	card.Position = UDim2.new(0.5, 0, 0, -280)
+	card.Position = UDim2.new(0.5, 0, 0, -200)
 	local sc = card:FindFirstChildOfClass("UIScale")
 	sc.Scale = 0.6
-	TweenService:Create(card, TweenInfo.new(0.55, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Position = UDim2.new(0.5, 0, 0, 64) }):Play()
+	TweenService:Create(card, TweenInfo.new(0.55, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Position = UDim2.new(0.5, 0, 0, 10) }):Play()
 	TweenService:Create(sc, TweenInfo.new(0.55, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = 1 }):Play()
 	if loud then
 		-- villanás + rázás + hang
-		local flash = new("Frame", { Parent = gui, BackgroundColor3 = Color3.fromRGB(255, 60, 70), BackgroundTransparency = 0.35, Size = UDim2.new(1, 0, 1, 80), Position = UDim2.fromOffset(0, -40), ZIndex = 40 })
+		local flash = new("Frame", { Parent = gui, BackgroundColor3 = Color3.fromRGB(255, 60, 70), BackgroundTransparency = 0.75, Size = UDim2.new(1, 0, 1, 80), Position = UDim2.fromOffset(0, -40), ZIndex = 40 })
 		TweenService:Create(flash, TweenInfo.new(0.7), { BackgroundTransparency = 1 }):Play()
 		game:GetService("Debris"):AddItem(flash, 0.8)
 		UI.PlaySound("Boom")
 		if UI.ShakeFn then
-			UI.ShakeFn(0.6, 0.6)
+			UI.ShakeFn(0.25, 0.4)
 		end
 	end
 end
@@ -1259,11 +2101,11 @@ local function buildBoss()
 	end)
 	side.Name = "BossSide"
 	side.Visible = false
-	-- jobb felső sarok, a zene gomb mellett (nem tolja el a menüt)
+	-- jobb oldalt, a beállítások gomb alatt (nem mellette)
 	side.AnchorPoint = Vector2.new(1, 0)
-	side.Position = UDim2.new(1, -74, 0, 8)
+	side.Position = UDim2.new(1, -16, 0, 70)
 	side.Size = UDim2.fromOffset(66, 66)
-	bossPortrait(side, UDim2.new(1, -8, 1, -8), UDim2.fromOffset(4, 2), 4, 0.42)
+	bossPortrait(side, UDim2.new(1, -10, 1, -16), UDim2.fromOffset(5, 3), 4, 0.5, 1.45)
 	local pill = new("Frame", { Parent = side, BackgroundColor3 = Color3.fromRGB(30, 10, 20), AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, 0, 1, -2), Size = UDim2.fromOffset(70, 24), ZIndex = 6 }, { corner(12), stroke(Color3.fromRGB(255, 210, 80), 2, 0) })
 	refs.BossSideText = label({ Parent = pill, Text = "", Font = HEAD, Color = Color3.fromRGB(255, 220, 120), Size = UDim2.new(1, -6, 1, -4), Position = UDim2.fromOffset(3, 2), AlignX = Enum.TextXAlignment.Center, Stroke = true, Z = 7 })
 	local glow = side:FindFirstChildOfClass("UIStroke")
@@ -1274,16 +2116,16 @@ local function buildBoss()
 	refs.BossSide = side
 
 	-- nagy kártya
-	local card = new("Frame", { Parent = gui, Name = "BossCard", BackgroundColor3 = Color3.fromRGB(120, 16, 34), Size = UDim2.fromOffset(560, 236), AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 64), Visible = false, ZIndex = 30 }, { corner(24), stroke(Color3.fromRGB(255, 205, 80), 5, 0) })
+	local card = new("Frame", { Parent = gui, Name = "BossCard", BackgroundColor3 = Color3.fromRGB(120, 16, 34), Size = UDim2.fromOffset(400, 140), AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 10), Visible = false, ZIndex = 30 }, { corner(18), stroke(Color3.fromRGB(255, 205, 80), 4, 0) })
 	new("UIScale", { Parent = card })
 	new("UIGradient", { Parent = card, Rotation = 90, Color = ColorSequence.new(Color3.fromRGB(255, 120, 120), Color3.fromRGB(110, 70, 90)) })
 	-- átlós "veszély" csíkok felül
-	local stripes = new("Frame", { Parent = card, BackgroundTransparency = 1, ClipsDescendants = true, Size = UDim2.new(1, -40, 0, 16), Position = UDim2.fromOffset(20, 6), ZIndex = 31 })
+	local stripes = new("Frame", { Parent = card, BackgroundTransparency = 1, ClipsDescendants = true, Size = UDim2.new(1, -36, 0, 10), Position = UDim2.fromOffset(18, 5), ZIndex = 31 })
 	for i = 0, 24 do
 		new("Frame", { Parent = stripes, BackgroundColor3 = i % 2 == 0 and Color3.fromRGB(255, 205, 80) or Color3.fromRGB(30, 10, 20), BorderSizePixel = 0, Size = UDim2.fromOffset(16, 44), Position = UDim2.fromOffset(i * 22 - 10, -14), Rotation = 35, ZIndex = 31 })
 	end
 	-- csillogó fénycsík (külön vágókeretben)
-	local clip = new("Frame", { Parent = card, BackgroundTransparency = 1, ClipsDescendants = true, Size = UDim2.fromScale(1, 1), ZIndex = 32 }, { corner(24) })
+	local clip = new("Frame", { Parent = card, BackgroundTransparency = 1, ClipsDescendants = true, Size = UDim2.fromScale(1, 1), ZIndex = 32 }, { corner(18) })
 	local shine = new("Frame", { Parent = clip, BackgroundColor3 = Color3.new(1, 1, 1), BackgroundTransparency = 0.84, BorderSizePixel = 0, Size = UDim2.new(0, 60, 1.6, 0), Position = UDim2.new(-0.2, 0, -0.3, 0), Rotation = 20, ZIndex = 33 })
 	task.spawn(function()
 		while card.Parent do
@@ -1296,8 +2138,8 @@ local function buildBoss()
 	end)
 	-- portré kilóg a kártyából
 	-- a kereten belül marad (a kártya 236 magas, 5 px-es szegéllyel)
-	bossPortrait(card, UDim2.fromOffset(200, 216), UDim2.fromOffset(10, 10), 34, 1, 1.2)
-	local title = label({ Parent = card, Text = "KRAMPUS", Font = HEAD, Color = Color3.new(1, 1, 1), Size = UDim2.fromOffset(320, 64), Position = UDim2.fromOffset(210, 26), Stroke = true, StrokeTh = 4, Z = 35 })
+	bossPortrait(card, UDim2.new(0, 104, 1, -22), UDim2.fromOffset(10, 14), 34, 1, 1.5)
+	local title = label({ Parent = card, Text = "KRAMPUS", Font = HEAD, Color = Color3.new(1, 1, 1), Size = UDim2.fromOffset(270, 38), Position = UDim2.fromOffset(122, 16), Stroke = true, StrokeTh = 3, Z = 35 })
 	new("UIGradient", { Parent = title, Rotation = 90, Color = ColorSequence.new(Color3.fromRGB(255, 245, 170), Color3.fromRGB(255, 140, 40)) })
 	task.spawn(function()
 		while title.Parent do
@@ -1311,14 +2153,14 @@ local function buildBoss()
 			task.wait(2)
 		end
 	end)
-	refs.BossCardSub = label({ Parent = card, Text = "", Font = HEAD, Size = UDim2.fromOffset(320, 28), Position = UDim2.fromOffset(212, 88), Stroke = true, Z = 35 })
-	refs.BossCardTime = label({ Parent = card, Text = "", Font = HEAD, Color = Color3.fromRGB(255, 240, 200), Size = UDim2.fromOffset(320, 36), Position = UDim2.fromOffset(212, 118), Stroke = true, StrokeTh = 3, Z = 35 })
-	refs.BossCardJoin = iconButton({ Parent = card, Icon = ICON.Join, Text = "JOIN BATTLE", Color = Color3.fromRGB(70, 210, 80), Size = UDim2.fromOffset(200, 56), Position = UDim2.fromOffset(212, 164), MaxText = 24, Z = 36, OnClick = function()
+	refs.BossCardSub = label({ Parent = card, Text = "", Font = HEAD, Size = UDim2.fromOffset(270, 20), Position = UDim2.fromOffset(124, 54), Stroke = true, Z = 35 })
+	refs.BossCardTime = label({ Parent = card, Text = "", Font = HEAD, Color = Color3.fromRGB(255, 240, 200), Size = UDim2.fromOffset(270, 24), Position = UDim2.fromOffset(124, 74), Stroke = true, StrokeTh = 2, Z = 35 })
+	refs.BossCardJoin = iconButton({ Parent = card, Icon = ICON.Join, Text = "JOIN BATTLE", Color = Color3.fromRGB(70, 210, 80), Size = UDim2.fromOffset(160, 36), Position = UDim2.fromOffset(124, 100), MaxText = 18, Z = 36, OnClick = function()
 		send("ArenaEnter")
 		bossClose()
 	end })
-	refs.BossCardLater = button({ Parent = card, Text = "Later", Color = Color3.fromRGB(110, 120, 140), Size = UDim2.fromOffset(110, 56), Position = UDim2.fromOffset(424, 164), MaxText = 22, Z = 36, OnClick = bossClose })
-	button({ Parent = card, Text = "X", Color = Color3.fromRGB(235, 60, 70), Size = UDim2.fromOffset(40, 40), AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(1, -6, 0, 6), Radius = 20, MaxText = 20, Z = 37, OnClick = bossClose })
+	refs.BossCardLater = button({ Parent = card, Text = "Later", Color = Color3.fromRGB(110, 120, 140), Size = UDim2.fromOffset(96, 36), Position = UDim2.fromOffset(294, 100), MaxText = 18, Z = 36, OnClick = bossClose })
+	button({ Parent = card, Text = "X", Color = Color3.fromRGB(235, 60, 70), Size = UDim2.fromOffset(30, 30), AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(1, -6, 0, 6), Radius = 15, MaxText = 16, Z = 37, OnClick = bossClose })
 	boss.Card = card
 
 	-- miniboss beúszó értesítés (bal felül, nem takar)
@@ -1374,6 +2216,7 @@ local function bossTick(pub: Instance, now: number)
 		refs.BossCardTime.Text = "Gates close in " .. Format.Time(left)
 		refs.BossCardJoin.Visible = not inArena
 		refs.BossCardLater.Visible = true
+		boss.Card.Size = UDim2.fromOffset(400, 140)
 	elseif bs == "Fight" then
 		local hp, max = pub:GetAttribute("BossHP") or 0, pub:GetAttribute("BossMaxHP") or 1
 		refs.BossSideText.Text = ("%d%%"):format(math.ceil(math.clamp(hp / max, 0, 1) * 100))
@@ -1381,6 +2224,7 @@ local function bossTick(pub: Instance, now: number)
 		refs.BossCardTime.Text = "Gates are sealed – catch the next one!"
 		refs.BossCardJoin.Visible = false
 		refs.BossCardLater.Visible = false
+		boss.Card.Size = UDim2.fromOffset(400, 106) -- gombok nélkül alacsonyabb
 	end
 	if boss.Open and (not active or inArena) then
 		bossClose()
@@ -1420,7 +2264,9 @@ function UI.Tick(pub: Instance, now: number)
 	refs.Timer.Text = (bs ~= "Fight" and bs ~= "Soon" and nextAt) and ("KRAMPUS in " .. Format.Time(nextAt - now)) or ""
 	local inArena = player:GetAttribute("InArena") == true
 	local inMini = player:GetAttribute("MiniZone") ~= nil
-	refs.ThrowBtn.Visible = inArena or inMini
+	refs.ThrowBtn.Visible = false -- a hotbar Blaster slotja váltja
+	refs.BonkBtn.Visible = false -- a hotbar Bonk slotja váltja
+	UI.UpdateHotbar()
 	refs.LeaveBtn.Visible = inArena
 	-- lock button only inside own lodge
 	refs.LockBtn.Visible = UI.InOwnPlot and UI.InOwnPlot() or false
@@ -1451,12 +2297,35 @@ function UI.Init(sendFn)
 	buildHUD()
 	buildBanners()
 	buildActions()
+	buildHotbar()
 	buildNav()
 	buildBoss()
 	buildHint()
 	buildToasts()
 	buildModal()
 	UI.Gui = gui
+	-- csak Studióban: panelek nyitása teszteléshez (MCP / parancssor)
+	if game:GetService("RunService"):IsStudio() then
+		local dbg = new("BindableFunction", { Name = "STXDebugUI", Parent = gui })
+		dbg.OnInvoke = function(cmd, arg)
+			if cmd == "Open" then
+				UI.Open(arg)
+			elseif cmd == "Close" then
+				UI.Close()
+			elseif cmd == "Lang" then
+				Lang.Set(arg)
+			end
+			return true
+		end
+	end
+	-- nyelv: minden kiírt szöveg automatikus fordítása (UI + a világ feliratai)
+	Lang.Bind(player:WaitForChild("PlayerGui"))
+	task.spawn(function()
+		local w = workspace:WaitForChild("STXv2World", 60)
+		if w then
+			Lang.Bind(w)
+		end
+	end)
 end
 
 return UI

@@ -81,7 +81,7 @@ local function signText(p: BasePart, text: string, face: Enum.NormalId, color: C
 	local l = Instance.new("TextLabel")
 	l.Size = UDim2.fromScale(1, 1)
 	l.BackgroundTransparency = 1
-	l.Font = Enum.Font.FredokaOne
+	l.FontFace = Font.new("rbxasset://fonts/families/Montserrat.json", Enum.FontWeight.ExtraBold)
 	l.TextScaled = true
 	l.TextColor3 = color or WHITE
 	l.TextStrokeTransparency = 0.3
@@ -114,6 +114,104 @@ local function treeModel(height: number): Model
 	star.Name = "Star"
 	light(star, GOLD, height * 1.2, 2.5)
 	m.Name = "GreatTree"
+	return m
+end
+
+-- dekor-modell (AI modell a ReplicatedStorage.Models-ból), nincs ütközése
+local function deco(parent: Instance, id: string, height: number, cf: CFrame): Model?
+	local m = RB.AIModel(id, height)
+	if not m then
+		return nil
+	end
+	m:PivotTo(cf)
+	for _, d in ipairs(m:GetDescendants()) do
+		if d:IsA("BasePart") then
+			d.CanQuery = false
+			d.CanTouch = false
+			d.CastShadow = false
+		end
+	end
+	m.Parent = parent
+	return m
+end
+
+local function collider(parent: Instance, size: Vector3, cf: CFrame, name: string)
+	local c = part(parent, size, cf, WHITE, true)
+	c.Transparency = 1
+	c.Name = name
+	return c
+end
+
+-- jégkristály-csokor: egy magas középső kristály + kifelé dőlő kisebbek, halvány kék fénnyel
+local CRYSTAL_COLORS = { Color3.fromRGB(150, 215, 255), Color3.fromRGB(185, 235, 255), Color3.fromRGB(120, 190, 245), Color3.fromRGB(205, 245, 255) }
+local function crystals(parent: Instance, pos: Vector3, h: number, rng: Random)
+	local m = Instance.new("Model")
+	m.Name = "IceCrystals"
+	m.Parent = parent
+	local w = math.max(2.4, h * 0.22)
+	local main = part(m, Vector3.new(w, h, w), CFrame.new(pos + Vector3.new(0, h / 2 - 0.6, 0)) * CFrame.Angles(0, rng:NextNumber(0, math.pi), math.rad(rng:NextNumber(-5, 5))), CRYSTAL_COLORS[1], false, Enum.Material.Ice)
+	main.Transparency = 0.08
+	main.Reflectance = 0.1
+	local tip = part(m, Vector3.new(w * 0.7, w * 0.7, w * 0.7), main.CFrame * CFrame.new(0, h / 2, 0) * CFrame.Angles(0, 0, math.rad(45)), CRYSTAL_COLORS[4], false, Enum.Material.Ice)
+	tip.Transparency = 0.08
+	local n = rng:NextInteger(5, 7)
+	for i = 1, n do
+		local a = (i / n) * math.pi * 2 + rng:NextNumber(-0.3, 0.3)
+		local hh = h * rng:NextNumber(0.3, 0.65)
+		local ww = w * rng:NextNumber(0.45, 0.75)
+		local dir = Vector3.new(math.cos(a), 0, math.sin(a))
+		local base = pos + dir * (w * 0.7)
+		local tilt = math.rad(rng:NextNumber(18, 34))
+		-- kifelé döntjük: a tengely a (dir, fel) síkban
+		local up = (Vector3.yAxis * math.cos(tilt) + dir * math.sin(tilt)).Unit
+		local cf = CFrame.fromMatrix(base + up * (hh / 2 - 0.5), dir:Cross(up).Unit, up)
+		local c = part(m, Vector3.new(ww, hh, ww), cf, CRYSTAL_COLORS[rng:NextInteger(1, #CRYSTAL_COLORS)], false, Enum.Material.Ice)
+		c.Transparency = 0.1
+		part(m, Vector3.new(ww * 0.7, ww * 0.7, ww * 0.7), cf * CFrame.new(0, hh / 2, 0) * CFrame.Angles(0, 0, math.rad(45)), c.Color, false, Enum.Material.Ice).Transparency = 0.1
+	end
+	-- hó a tövénél
+	part(m, Vector3.new(1.6, w * 3.2, w * 3.2), CFrame.new(pos + Vector3.new(0, 0.3, 0)) * CFrame.Angles(0, 0, math.rad(90)), Color3.fromRGB(240, 246, 255), false, Enum.Material.Snow, Enum.PartType.Cylinder)
+	local glow = part(m, Vector3.new(1, 1, 1), CFrame.new(pos + Vector3.new(0, h * 0.4, 0)), CRYSTAL_COLORS[1], false)
+	glow.Transparency = 1
+	light(glow, Color3.fromRGB(140, 210, 255), h * 1.1, 0.9)
+	return m, w
+end
+
+-- sziklás jégbarlang (lény-kapu): cf a nyílás közepe a talajon, -Z az aréna felé néz
+local ROCK = { Color3.fromRGB(92, 100, 118), Color3.fromRGB(110, 118, 136), Color3.fromRGB(78, 86, 104) }
+local function caveMouth(parent: Instance, cf: CFrame, rng: Random)
+	local m = Instance.new("Model")
+	m.Name = "Cave"
+	m.Parent = parent
+	local function rock(size: Vector3, off: CFrame, collide: boolean)
+		return part(m, size, cf * off * CFrame.Angles(math.rad(rng:NextNumber(-8, 8)), math.rad(rng:NextNumber(-15, 15)), math.rad(rng:NextNumber(-8, 8))), ROCK[rng:NextInteger(1, #ROCK)], collide, Enum.Material.Slate)
+	end
+	-- sötét belső (a barlang mélye)
+	local inner = part(m, Vector3.new(14, 13, 3), cf * CFrame.new(0, 6.5, 4), Color3.fromRGB(10, 12, 22), false, Enum.Material.SmoothPlastic)
+	inner.Name = "CaveMouth"
+	part(m, Vector3.new(16, 1, 8), cf * CFrame.new(0, 0.1, 2), Color3.fromRGB(45, 50, 64), false, Enum.Material.Slate)
+	-- oldalsó sziklák + szemöldök
+	rock(Vector3.new(8, 17, 8), CFrame.new(-11, 8, 1), true)
+	rock(Vector3.new(8, 17, 8), CFrame.new(11, 8, 1), true)
+	rock(Vector3.new(6, 9, 6), CFrame.new(-16, 4.5, -1.5), true)
+	rock(Vector3.new(6, 8, 6), CFrame.new(16, 4, -1.5), true)
+	rock(Vector3.new(28, 7, 9), CFrame.new(0, 17, 1.5), false)
+	rock(Vector3.new(12, 6, 8), CFrame.new(-6, 21.5, 2.5), false)
+	rock(Vector3.new(10, 5, 7), CFrame.new(7, 21, 2.5), false)
+	-- hósapka
+	part(m, Vector3.new(30, 1.6, 10), cf * CFrame.new(0, 20.8, 1.5) * CFrame.Angles(0, 0, math.rad(rng:NextNumber(-3, 3))), Color3.fromRGB(240, 246, 255), false, Enum.Material.Snow)
+	part(m, Vector3.new(9, 1.4, 9), cf * CFrame.new(-11, 16.9, 1), Color3.fromRGB(240, 246, 255), false, Enum.Material.Snow)
+	part(m, Vector3.new(9, 1.4, 9), cf * CFrame.new(11, 16.9, 1), Color3.fromRGB(240, 246, 255), false, Enum.Material.Snow)
+	-- jégcsapok a szemöldökön
+	for i = -3, 3 do
+		local len = rng:NextNumber(1.5, 3.6)
+		local ic = part(m, Vector3.new(0.7, len, 0.7), cf * CFrame.new(i * 1.9 + rng:NextNumber(-0.4, 0.4), 13.4 - len / 2, -2.6) * CFrame.Angles(0, math.rad(45), 0), CRYSTAL_COLORS[2], false, Enum.Material.Ice)
+		ic.Transparency = 0.15
+	end
+	-- izzó szemek a sötétben
+	local eye1 = part(m, Vector3.new(1, 0.8, 0.4), cf * CFrame.new(-2, 6, 2.3), Color3.fromRGB(255, 50, 50), false, Enum.Material.Neon)
+	part(m, Vector3.new(1, 0.8, 0.4), cf * CFrame.new(2, 6, 2.3), Color3.fromRGB(255, 50, 50), false, Enum.Material.Neon)
+	light(eye1, Color3.fromRGB(255, 60, 60), 14, 1)
 	return m
 end
 
@@ -287,6 +385,9 @@ local function fail(reason: string, from: Vector3?)
 		Core.Effect("Caught", { Pos = root.Position })
 	end
 	local name = p and p.DisplayName or "The thief"
+	if p and from then
+		World.SendHome(p, 1.4) -- elkapás után vissza a saját pajtába
+	end
 	finish()
 	Core.ToastAll(("🎄 %s %s – the Great Tree returns to its grove."):format(name, reason), "Bad")
 	regrowAfter(FAIL_REGROW)
@@ -499,14 +600,14 @@ local function buildGrove(root: Instance)
 	local floor = part(f, Vector3.new(0.4, 110, 110), CFrame.new(TREE_POS.X, 0.2, TREE_POS.Z) * CFrame.Angles(0, 0, math.rad(90)), Color3.fromRGB(205, 230, 255), true, Enum.Material.Ice, Enum.PartType.Cylinder)
 	floor.Name = "GroveFloor"
 	part(f, Vector3.new(1.2, 34, 34), CFrame.new(TREE_POS + Vector3.new(0, 0.6, 0)) * CFrame.Angles(0, 0, math.rad(90)), GOLD, true, Enum.Material.Marble, Enum.PartType.Cylinder).Name = "Pedestal"
+	local grng = Random.new(5120)
 	for i = 0, 11 do
 		local a = i / 12 * math.pi * 2
 		local p = TREE_POS + Vector3.new(math.cos(a) * 44, 0, math.sin(a) * 44)
 		local h = 10 + (i % 3) * 4
-		local pillar = part(f, Vector3.new(3.4, h, 3.4), CFrame.new(p + Vector3.new(0, h / 2, 0)) * CFrame.Angles(0, a, math.rad(6)), ICE, true, Enum.Material.Glass)
-		pillar.Transparency = 0.15
-		pillar.Name = "IcePillar"
-		local cap = part(f, Vector3.new(1.6, 1.6, 1.6), CFrame.new(p + Vector3.new(0, h + 1, 0)), (i % 2 == 0) and GOLD or RED, false, Enum.Material.Neon, Enum.PartType.Ball)
+		local _, w = crystals(f, p, h, grng)
+		collider(f, Vector3.new(w * 1.2, h, w * 1.2), CFrame.new(p + Vector3.new(0, h / 2, 0)), "IcePillar")
+		local cap = part(f, Vector3.new(1.6, 1.6, 1.6), CFrame.new(p + Vector3.new(0, h + 2.5, 0)), (i % 2 == 0) and GOLD or RED, false, Enum.Material.Neon, Enum.PartType.Ball)
 		light(cap, cap.Color, 18, 1.2)
 	end
 	-- figyelmeztető tábla a fa előtt (a plaza felé néz)
@@ -601,7 +702,7 @@ local function buildArena(root: Instance)
 	local beam = part(f, Vector3.new(2, 7, o2 - o1 + 10), CFrame.new(W.X1 - 3, 33, (o1 + o2) / 2), DARK, false)
 	signText(beam, "ESCAPE ARENA", Enum.NormalId.Left, GOLD)
 	signText(beam, "SURVIVE!", Enum.NormalId.Right, RED)
-	-- akadályok: jégoszlopok, alacsony falak, hókupacok (fix elrendezés)
+	-- akadályok: jégkristály-csokrok, rönkfalak (fix elrendezés)
 	local rng = Random.new(2512)
 	local pillars = {
 		{ 340, -400 }, { 400, -380 }, { 500, -385 }, { 560, -410 }, { 330, -500 }, { 380, -560 },
@@ -610,37 +711,99 @@ local function buildArena(root: Instance)
 	for _, p in ipairs(pillars) do
 		local r = rng:NextNumber(4, 7)
 		local h = rng:NextNumber(14, 24)
-		local c = part(f, Vector3.new(h, r * 2, r * 2), CFrame.new(p[1], h / 2, p[2]) * CFrame.Angles(0, 0, math.rad(90)), ICE, true, Enum.Material.Glass, Enum.PartType.Cylinder)
-		c.Transparency = 0.1
+		local pos = Vector3.new(p[1], 0, p[2])
+		crystals(f, pos, h, rng)
+		local c = part(f, Vector3.new(h, r * 1.6, r * 1.6), CFrame.new(p[1], h / 2, p[2]) * CFrame.Angles(0, 0, math.rad(90)), ICE, true, Enum.Material.Ice, Enum.PartType.Cylinder)
+		c.Transparency = 1
 		c.Name = "IcePillar"
+		-- egy-két havas szikla a tövénél
+		deco(f, "SnowyBoulder", rng:NextNumber(3, 5), CFrame.new(pos + Vector3.new(rng:NextNumber(-1, 1), 0, 0) + Vector3.new(r + 1.5, 0, rng:NextNumber(-2, 2))) * CFrame.Angles(0, rng:NextNumber(0, 6.28), 0))
 	end
+	local LOG = Color3.fromRGB(118, 80, 52)
 	for _, w in ipairs({ { 440, -420, 0 }, { 440, -560, 0 }, { 360, -490, 90 }, { 520, -490, 90 }, { 330, -600, 35 }, { 560, -375, 35 } }) do
-		local lw = part(f, Vector3.new(30, 5, 3), CFrame.new(w[1], 2.5, w[2]) * CFrame.Angles(0, math.rad(w[3]), 0), Color3.fromRGB(120, 85, 60), true, Enum.Material.Wood)
-		lw.Name = "LowWall"
-		part(f, Vector3.new(31, 1, 4), lw.CFrame * CFrame.new(0, 3, 0), WHITE, false, Enum.Material.Snow)
+		local cf = CFrame.new(w[1], 0, w[2]) * CFrame.Angles(0, math.rad(w[3]), 0)
+		local lw = collider(f, Vector3.new(30, 5, 3), cf * CFrame.new(0, 2.5, 0), "LowWall")
+		local _ = lw
+		-- két egymásra rakott rönk + végoszlopok + hó a tetején
+		part(f, Vector3.new(30, 2.6, 2.6), cf * CFrame.new(0, 1.3, 0), LOG, false, Enum.Material.Wood, Enum.PartType.Cylinder)
+		part(f, Vector3.new(29, 2.4, 2.4), cf * CFrame.new(0.4, 3.6, 0) * CFrame.Angles(math.rad(30), 0, 0), Color3.fromRGB(132, 90, 58), false, Enum.Material.Wood, Enum.PartType.Cylinder)
+		for _, x in ipairs({ -15.2, 15.2 }) do
+			part(f, Vector3.new(6, 2.8, 2.8), cf * CFrame.new(x, 3, 0) * CFrame.Angles(0, 0, math.rad(90)), Color3.fromRGB(96, 64, 42), false, Enum.Material.Wood, Enum.PartType.Cylinder)
+			part(f, Vector3.new(0.8, 3, 3), cf * CFrame.new(x, 6.2, 0) * CFrame.Angles(0, 0, math.rad(90)), Color3.fromRGB(240, 246, 255), false, Enum.Material.Snow, Enum.PartType.Cylinder)
+		end
+		part(f, Vector3.new(29, 0.9, 2.2), cf * CFrame.new(0.4, 5.1, 0), Color3.fromRGB(240, 246, 255), false, Enum.Material.Snow)
+		-- hókupac az egyik végén
+		deco(f, "SnowPile", 3, cf * CFrame.new(rng:NextNumber(-12, 12), 0, 3.5))
 	end
 	-- középen a szán-talapzat
 	part(f, Vector3.new(1.4, 26, 26), CFrame.new(CENTER + Vector3.new(0, 0.7, 0)) * CFrame.Angles(0, 0, math.rad(90)), GOLD, true, Enum.Material.Marble, Enum.PartType.Cylinder).Name = "Sleigh"
 	local runL = part(f, Vector3.new(1, 1, 18), CFrame.new(CENTER + Vector3.new(-5, 1.9, 0)), RED, true)
 	runL.Name = "SleighRunner"
 	part(f, Vector3.new(1, 1, 18), CFrame.new(CENTER + Vector3.new(5, 1.9, 0)), RED, true).Name = "SleighRunner"
-	-- lény-barlangok (spawn-pontok)
-	for _, g in ipairs(GATES) do
-		local toC = (CENTER - g)
-		local cf = CFrame.lookAt(g + Vector3.new(0, 6, 0), CENTER + Vector3.new(0, 6, 0))
-		local mouth = part(f, Vector3.new(16, 12, 2), cf * CFrame.new(0, 0, 1.5), Color3.fromRGB(15, 15, 22), false)
-		mouth.Name = "CaveMouth"
-		local eye1 = part(f, Vector3.new(1, 1, 0.4), cf * CFrame.new(-2, 2, 0.2), Color3.fromRGB(255, 50, 50), false, Enum.Material.Neon)
-		part(f, Vector3.new(1, 1, 0.4), cf * CFrame.new(2, 2, 0.2), Color3.fromRGB(255, 50, 50), false, Enum.Material.Neon)
-		light(eye1, Color3.fromRGB(255, 60, 60), 14, 1)
-		local _ = toC
+	-- ajándékok a talapzat körül
+	for i = 0, 7 do
+		local a = i / 8 * math.pi * 2 + 0.3
+		deco(f, "Gift", rng:NextNumber(2.2, 3.4), CFrame.new(CENTER + Vector3.new(math.cos(a) * 15.5, 0, math.sin(a) * 15.5)) * CFrame.Angles(0, rng:NextNumber(0, 6.28), 0))
 	end
-	-- fények
-	for _, p in ipairs({ { 330, -380 }, { 550, -380 }, { 330, -600 }, { 550, -600 }, { 440, -490 } }) do
-		local lamp = part(f, Vector3.new(1.2, 26, 1.2), CFrame.new(p[1], 13, p[2]), DARK, true, Enum.Material.Metal)
-		local bulb = part(f, Vector3.new(2.4, 2.4, 2.4), CFrame.new(p[1], 27, p[2]), Color3.fromRGB(180, 220, 255), false, Enum.Material.Neon, Enum.PartType.Ball)
-		light(bulb, Color3.fromRGB(190, 220, 255), 60, 1.6)
-		local _ = lamp
+	-- lény-barlangok (spawn-pontok)
+	local crng = Random.new(77)
+	for _, g in ipairs(GATES) do
+		local look = Vector3.new(CENTER.X, 0, CENTER.Z)
+		local cf = CFrame.lookAt(g, look)
+		caveMouth(f, cf, crng)
+	end
+	-- fenyők és sziklák a peremen (a kapuktól és a bejárattól távol)
+	local function nearGate(p: Vector3): boolean
+		for _, g in ipairs(GATES) do
+			if (Vector3.new(g.X, 0, g.Z) - p).Magnitude < 26 then
+				return true
+			end
+		end
+		return p.X < W.X1 + 30 and p.Z > o1 - 20 and p.Z < o2 + 20
+	end
+	local edge = {}
+	local INSET = 9
+	for x = W.X1 + 14, W.X2 - 14, 24 do
+		table.insert(edge, Vector3.new(x, 0, W.Z1 + INSET))
+		table.insert(edge, Vector3.new(x, 0, W.Z2 - INSET))
+	end
+	for z = W.Z1 + 30, W.Z2 - 30, 24 do
+		table.insert(edge, Vector3.new(W.X1 + INSET, 0, z))
+		table.insert(edge, Vector3.new(W.X2 - INSET, 0, z))
+	end
+	for _, p in ipairs(edge) do
+		if not nearGate(p) then
+			local jitter = Vector3.new(rng:NextNumber(-5, 5), 0, rng:NextNumber(-3, 3))
+			local pos = p + jitter
+			if rng:NextNumber() < 0.72 then
+				local h = rng:NextNumber(28, 46)
+				if deco(f, "SnowyRedwood", h, CFrame.new(pos) * CFrame.Angles(0, rng:NextNumber(0, 6.28), 0)) then
+					collider(f, Vector3.new(3, 14, 3), CFrame.new(pos + Vector3.new(0, 7, 0)), "TreeTrunk")
+				end
+			else
+				deco(f, "SnowyBoulder", rng:NextNumber(6, 10), CFrame.new(pos) * CFrame.Angles(0, rng:NextNumber(0, 6.28), 0))
+				collider(f, Vector3.new(6, 6, 6), CFrame.new(pos + Vector3.new(0, 3, 0)), "Rock")
+			end
+		end
+	end
+	-- elszórt hókupacok, rönkök (nem ütköznek)
+	for _ = 1, 22 do
+		local pos = Vector3.new(rng:NextNumber(W.X1 + 20, W.X2 - 20), 0, rng:NextNumber(W.Z1 + 20, W.Z2 - 20))
+		if (pos - Vector3.new(CENTER.X, 0, CENTER.Z)).Magnitude > 24 then
+			deco(f, rng:NextNumber() < 0.75 and "SnowPile" or "SnowyLog", rng:NextNumber(2, 3.5), CFrame.new(pos) * CFrame.Angles(0, rng:NextNumber(0, 6.28), 0))
+		end
+	end
+	-- lámpák (utcalámpa modell + meleg fény), a közepén nincs (ott a szán)
+	for _, p in ipairs({ { 330, -380 }, { 550, -380 }, { 330, -600 }, { 550, -600 }, { 440, -430 }, { 440, -550 } }) do
+		local pos = Vector3.new(p[1], 0, p[2])
+		local m = deco(f, "StreetLamp", 16, CFrame.lookAt(pos, Vector3.new(CENTER.X, 0, CENTER.Z)))
+		if not m then
+			part(f, Vector3.new(1.2, 16, 1.2), CFrame.new(pos + Vector3.new(0, 8, 0)), DARK, false, Enum.Material.Metal)
+		end
+		collider(f, Vector3.new(1.4, 14, 1.4), CFrame.new(pos + Vector3.new(0, 7, 0)), "LampPost")
+		local bulb = part(f, Vector3.new(1, 1, 1), CFrame.new(pos + Vector3.new(0, 15, 0)), Color3.fromRGB(255, 220, 160), false)
+		bulb.Transparency = 1
+		light(bulb, Color3.fromRGB(255, 214, 150), 48, 1.4)
 	end
 end
 

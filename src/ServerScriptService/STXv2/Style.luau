@@ -531,7 +531,7 @@ function Style.Colliders(root: Instance)
 		end
 	end
 	-- recept-alapú dísztárgyak és boltok: a látható, tömör részek legyenek szilárdak
-	for _, folderName in ipairs({ "Decor", "Shops" }) do
+	for _, folderName in ipairs({ "Decor" }) do -- a boltok (Stall.luau) maguk állítják az ütközést
 		local f = root:FindFirstChild(folderName)
 		for _, d in ipairs(f and f:GetDescendants() or {}) do
 			if d:IsA("BasePart") and d.Name ~= "Root" and d.Transparency < 0.5 and d.Material ~= Enum.Material.Neon and not d:FindFirstAncestor("GiantEgg") then

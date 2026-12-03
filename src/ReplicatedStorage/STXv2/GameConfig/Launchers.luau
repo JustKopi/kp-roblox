@@ -72,8 +72,9 @@ return {
     {
         ["Id"] = "L2",
         ["Name"] = "Carol Cannon",
-        ["Price"] = 1200,
+        ["Price"] = 20000,
         ["RequiredLevel"] = 5,
+        ["RequiredBiome"] = 2,
         ["Damage"] = 18,
         ["CooldownSeconds"] = 0.65,
         ["Range"] = 180,
@@ -140,8 +141,9 @@ return {
     {
         ["Id"] = "L3",
         ["Name"] = "Frostpump Blaster",
-        ["Price"] = 18000,
+        ["Price"] = 1000000,
         ["RequiredLevel"] = 15,
+        ["RequiredBiome"] = 3,
         ["Damage"] = 32,
         ["CooldownSeconds"] = 0.5,
         ["Range"] = 180,
@@ -208,8 +210,9 @@ return {
     {
         ["Id"] = "L4",
         ["Name"] = "Solstice Snowthrower",
-        ["Price"] = 160000,
+        ["Price"] = 30000000,
         ["RequiredLevel"] = 28,
+        ["RequiredBiome"] = 4,
         ["Damage"] = 55,
         ["CooldownSeconds"] = 0.4,
         ["Range"] = 180,

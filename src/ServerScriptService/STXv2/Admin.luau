@@ -145,6 +145,14 @@ CMD.MaxUpgrades = function(_, t, s)
 	local p, B = s.profile, Config.Base
 	p.TreadmillTier = #Config.Treadmills
 	p.LauncherTier = #Config.Launchers
+	for _, list in ipairs({ Config.Weapons.Weapons, Config.Weapons.Snowballs }) do
+		for _, w in ipairs(list) do
+			(list == Config.Weapons.Weapons and p.Weapons or p.Snowballs)[w.Id] = true
+		end
+	end
+	for _, w in ipairs(Config.Weapons.Specials) do
+		p.Specials[w.Id] = true
+	end
 	for _, r in ipairs(B.SlotUpgrades) do
 		p.Slots = math.max(p.Slots, r.Slot)
 	end
@@ -183,6 +191,12 @@ CMD.GiveEgg = function(_, t, s, a)
 			end
 		end
 	end
+end
+CMD.SetTutorial = function(_, t, s, a)
+	s.profile.TutorialStep = math.clamp(math.floor(num(a.Value, 6)), 1, 6)
+end
+CMD.JobReset = function(_, _, s)
+	s.profile.NextJobAcceptAt = 0 -- Gift Delivery cooldown nullázása
 end
 CMD.HatchAll = function(_, t, s)
 	for _, e in pairs(s.profile.Eggs) do

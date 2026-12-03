@@ -26,15 +26,13 @@ end
 function Shop.Next(p)
 	local out = {}
 	local nextTread = Config.Treadmills[p.TreadmillTier + 1]
-	out.Treadmill = nextTread and { Price = nextTread.Price, Level = nextTread.RequiredLevel, Name = nextTread.Name, Tier = p.TreadmillTier + 1 } or nil
+	out.Treadmill = nextTread and { Price = nextTread.Price, Level = nextTread.RequiredLevel, Biome = nextTread.RequiredBiome, Name = nextTread.Name, Tier = p.TreadmillTier + 1 } or nil
 	local slot = findRow(BASE.SlotUpgrades, "Slot", p.Slots + 1)
-	out.Slot = slot and { Price = slot.Price, Slot = slot.Slot } or nil
+	out.Slot = slot and { Price = slot.Price, Biome = slot.RequiredBiome, Slot = slot.Slot } or nil
 	local hatch = findRow(BASE.HatcherUpgrades, "Hatchers", p.Hatchers + 1)
-	out.Hatcher = hatch and { Price = hatch.Price, Hatchers = hatch.Hatchers } or nil
+	out.Hatcher = hatch and { Price = hatch.Price, Biome = hatch.RequiredBiome, Hatchers = hatch.Hatchers } or nil
 	local house = findRow(BASE.HouseUpgrades, "Tier", p.HouseTier + 1)
-	out.House = house and { Price = house.Price, Name = house.Name, Tier = house.Tier, Mult = house.IncomeMultiplier } or nil
-	local l = Config.Launchers[p.LauncherTier + 1]
-	out.Launcher = l and { Price = l.Price, Level = l.RequiredLevel, Name = l.Name, Tier = p.LauncherTier + 1, Damage = l.Damage } or nil
+	out.House = house and { Price = house.Price, Biome = house.RequiredBiome, Name = house.Name, Tier = house.Tier, Mult = house.IncomeMultiplier } or nil
 	return out
 end
 
@@ -48,6 +46,10 @@ local function buy(player: Player, payload, s)
 	local level = Core.Level(player)
 	if nxt.Level and level < nxt.Level then
 		return Core.Toast(player, "Requires Level " .. nxt.Level, "Warn")
+	end
+	if nxt.Biome and Config.HighestBiome(p.Speed) < nxt.Biome then
+		local b = Config.Biomes[nxt.Biome]
+		return Core.Toast(player, ("Unlock %s first (%s Speed)."):format(b.Name, Format.Money(b.RequiredSpeed)), "Warn")
 	end
 	if p.Cash < nxt.Price then
 		return Core.Toast(player, "Not enough Cash! Need $" .. Format.Money(nxt.Price), "Warn")
@@ -65,14 +67,32 @@ local function buy(player: Player, payload, s)
 	elseif cat == "House" then
 		p.HouseTier = nxt.Tier
 		Core.Toast(player, nxt.Name .. " built! Pet income x" .. nxt.Mult, "Good")
-	elseif cat == "Launcher" then
-		p.LauncherTier = nxt.Tier
-		Core.Toast(player, "New launcher: " .. nxt.Name .. "!", "Good")
 	end
 	Core.Effect("Purchase", { UserId = player.UserId })
 	Core.Fire("Upgraded", player, cat)
 	Eggs.RenderPlot(player)
 	s.dirty = true
+end
+
+-- Rebirth követelmények (V3): szint, pénz, 14000 Speed, e körös online idő és kikelések
+function Shop.RebirthReq(p, level: number)
+	local R = Config.Rebirth
+	local n = p.Rebirths + 1
+	if n > R.Max then
+		return nil
+	end
+	local legacy = p.LegacyRun == true
+	local req = {
+		Level = R.RequiredLevels[n] or R.RequiredLevel,
+		Cost = R.Costs[n],
+		Speed = R.RequiredSpeed,
+		Online = legacy and 0 or R.RequiredRunOnlineSeconds[n],
+		Hatches = legacy and 0 or R.RequiredRunHatches[n],
+	}
+	local cash = p.Cash + math.floor(p.Uncollected or 0)
+	req.Have = { Level = level, Cash = cash, Speed = p.Speed, Online = p.RunOnlineSeconds or 0, Hatches = p.RunHatches or 0 }
+	req.Ok = level >= req.Level and cash >= req.Cost and p.Speed >= req.Speed and req.Have.Online >= req.Online and req.Have.Hatches >= req.Hatches
+	return req
 end
 
 local function rebirth(player: Player, _, s)
@@ -81,21 +101,23 @@ local function rebirth(player: Player, _, s)
 	if p.Rebirths >= R.Max then
 		return Core.Toast(player, "Max rebirths reached!", "Warn")
 	end
-	if Core.Level(player) < R.RequiredLevel then
-		return Core.Toast(player, "Rebirth unlocks at Level " .. R.RequiredLevel, "Warn")
+	if s.carrying or s.job or s.heist or s.inArena then
+		return Core.Toast(player, "Finish what you're doing first.", "Warn")
 	end
-	local cost = Config.RebirthCost(p.Rebirths)
-	if p.Cash < cost then
-		return Core.Toast(player, "Rebirth needs $" .. Format.Money(cost), "Warn")
-	end
-	if s.carrying then
-		return Core.Toast(player, "Place your ornament first.", "Warn")
+	local req = Shop.RebirthReq(p, Core.Level(player))
+	if not req or not req.Ok then
+		return Core.Toast(player, "Rebirth requirements not met yet.", "Warn")
 	end
 	p.Rebirths += 1
 	p.Cash = R.ResetCashTo
+	p.Uncollected = 0 -- különben a régi kassza azonnal visszagyűjthető
 	p.Speed = R.ResetSpeedTo
 	p.XP = R.ResetXPTo
 	p.ClaimedLevel = 1
+	p.RunOnlineSeconds = 0
+	p.RunHatches = 0
+	p.LoopCashTokens = 0
+	p.LegacyRun = false -- innentől a teljes V3 kör él
 	local ls = player:FindFirstChild("leaderstats")
 	if ls then
 		ls.Cash.Value = p.Cash
@@ -177,7 +199,7 @@ local function grant(player: Player, entry, mock: boolean)
 		Core.Toast(player, entry.Name .. " active: training x" .. entry.TrainingMultiplier .. "!", "Good")
 	elseif entry.Id == "CarolBoost10" then
 		p.BoostSeconds = math.min(entry.MaxBankedSeconds, (p.BoostSeconds or 0) + entry.DurationSeconds)
-		Core.Toast(player, "Carol Boost: x2 training for 10 training minutes!", "Good")
+		Core.Toast(player, "Carol Boost: x2 training for 10 training minutes! (biome limits apply)", "Good")
 	elseif entry.Cosmetic == "ThankYouMessage" then
 		Core.Toast(player, "Thanks for the cocoa cheer!", "Good")
 	elseif entry.Cosmetic then

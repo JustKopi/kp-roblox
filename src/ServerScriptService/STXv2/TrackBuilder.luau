@@ -92,7 +92,7 @@ local function buildPiece(piece, parent: Instance, params)
 				local l = Instance.new("TextLabel")
 				l.Size = UDim2.fromScale(1, 1)
 				l.BackgroundTransparency = 1
-				l.Font = Enum.Font.FredokaOne
+				l.FontFace = Font.new("rbxasset://fonts/families/Montserrat.json", Enum.FontWeight.ExtraBold)
 				l.TextScaled = true
 				l.Text = piece.BannerText:upper()
 				l.TextColor3 = Color3.new(1, 1, 1)

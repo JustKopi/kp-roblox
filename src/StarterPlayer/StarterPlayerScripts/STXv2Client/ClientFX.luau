@@ -59,7 +59,7 @@ local function floatText(pos: Vector3, text: string, color: Color3)
 	local l = Instance.new("TextLabel")
 	l.Size = UDim2.fromScale(1, 1)
 	l.BackgroundTransparency = 1
-	l.Font = Enum.Font.FredokaOne
+	l.FontFace = Font.new("rbxasset://fonts/families/Montserrat.json", Enum.FontWeight.ExtraBold)
 	l.TextScaled = true
 	l.Text = text
 	l.TextColor3 = color
@@ -72,16 +72,26 @@ end
 FX.FloatText = floatText
 
 -- Snowballs ----------------------------------------------------------------------------------------
+-- d: From, Dir, Speed, Range, Gravity?, Color? {r,g,b}, Size?, Turn? (célkövetés fok/s), Target? (Model), Special?, Hostile?
 local shots = {}
+local function rgbOf(t, fallback: Color3): Color3
+	if typeof(t) == "Color3" then
+		return t
+	elseif type(t) == "table" then
+		return Color3.fromRGB(t[1] or 255, t[2] or 255, t[3] or 255)
+	end
+	return fallback
+end
 local function shot(d)
 	local hostile = d.Hostile
-	local size = hostile and 2.4 or (1 + (d.Tier or 1) * 0.25)
+	local col = hostile and Color3.fromRGB(70, 70, 90) or rgbOf(d.Color, Color3.fromRGB(240, 250, 255))
+	local size = hostile and 2.4 or math.max(0.6, (d.Size or 0.8) * 1.4)
 	local p = part({
 		Shape = Enum.PartType.Ball,
 		Size = Vector3.new(size, size, size),
 		Position = d.From,
-		Color = hostile and Color3.fromRGB(70, 70, 90) or Color3.fromRGB(240, 250, 255),
-		Material = hostile and Enum.Material.Slate or Enum.Material.Snow,
+		Color = col,
+		Material = hostile and Enum.Material.Slate or (d.Special and Enum.Material.SmoothPlastic or Enum.Material.Snow),
 	})
 	if not hostile then
 		local a0 = Instance.new("Attachment", p)
@@ -90,27 +100,66 @@ local function shot(d)
 		a1.Position = Vector3.new(0, -size / 3, 0)
 		local tr = Instance.new("Trail")
 		tr.Attachment0, tr.Attachment1 = a0, a1
-		tr.Color = ColorSequence.new(Color3.fromRGB(180, 230, 255))
+		tr.Color = ColorSequence.new(col:Lerp(Color3.new(1, 1, 1), 0.35))
+		tr.LightEmission = 0.4
 		tr.Lifetime = 0.2
-		tr.Transparency = NumberSequence.new(0.3, 1)
+		tr.Transparency = NumberSequence.new(0.2, 1)
 		tr.Parent = p
+		if d.Special then
+			-- dobható: kis masni / fény, hogy messziről is látsszon
+			local l = Instance.new("PointLight")
+			l.Color = col
+			l.Range = 8
+			l.Brightness = 1.5
+			l.Parent = p
+		end
 	end
-	table.insert(shots, { P = p, Pos = d.From, Dir = d.Dir, Speed = d.Speed, Left = d.Range })
+	table.insert(shots, { P = p, Pos = d.From, Vel = d.Dir * d.Speed, G = d.Gravity or 0, Left = d.Range, Turn = d.Turn or 0, Target = d.Target })
 end
 
 RunService.RenderStepped:Connect(function(dt)
 	for i = #shots, 1, -1 do
 		local s = shots[i]
-		local step = math.min(s.Left, s.Speed * dt)
-		s.Pos += s.Dir * step
+		if s.Target and s.Turn > 0 and s.Target.Parent then
+			local cf, sz = s.Target:GetBoundingBox()
+			local want = (cf.Position - s.Pos)
+			if want.Magnitude > 0.5 then
+				local cur = s.Vel.Unit
+				local ang = math.acos(math.clamp(cur:Dot(want.Unit), -1, 1))
+				local axis = cur:Cross(want.Unit)
+				if ang > 1e-3 and axis.Magnitude > 1e-4 then
+					s.Vel = CFrame.fromAxisAngle(axis.Unit, math.min(ang, math.rad(s.Turn) * dt)):VectorToWorldSpace(cur) * s.Vel.Magnitude
+				end
+			end
+			local _ = sz
+		end
+		if s.G > 0 then
+			s.Vel += Vector3.new(0, -s.G * dt, 0)
+		end
+		local move = s.Vel * dt
+		local step = math.min(s.Left, move.Magnitude)
+		if move.Magnitude > 0 then
+			s.Pos += move.Unit * step
+		end
 		s.Left -= step
 		s.P.Position = s.Pos
-		if s.Left <= 0 then
+		if s.Left <= 0 or s.Pos.Y < -20 then
 			s.P:Destroy()
 			table.remove(shots, i)
 		end
 	end
 end)
+
+-- robbanó hó (splash / dobható)
+local function snowBurstFX(d)
+	local col = rgbOf(d.Color, Color3.fromRGB(240, 250, 255))
+	local r = math.max(2, d.Radius or 6)
+	local ball = part({ Shape = Enum.PartType.Ball, Size = Vector3.new(2, 2, 2), Position = d.Pos, Color = col, Material = Enum.Material.Snow, Transparency = 0.15 })
+	TweenService:Create(ball, TweenInfo.new(0.35, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Size = Vector3.new(r * 2, r * 2, r * 2), Transparency = 1 }):Play()
+	Debris:AddItem(ball, 0.45)
+	burst(d.Pos, col, 30, 1.2)
+	burst(d.Pos, Color3.new(1, 1, 1), 20, 0.8)
+end
 
 -- Telegraphs -----------------------------------------------------------------------------------------
 local function teleDisc(d)
@@ -296,6 +345,8 @@ function FX.Handle(kind: string, d, UI)
 		end
 	elseif kind == "LocalShot" then
 		shot(d)
+	elseif kind == "SnowBurst" then
+		snowBurstFX(d)
 	elseif kind == "TeleDisc" then
 		teleDisc(d)
 	elseif kind == "TeleLine" then

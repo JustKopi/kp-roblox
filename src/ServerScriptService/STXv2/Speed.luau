@@ -5,15 +5,27 @@ local World = require(script.Parent.World)
 local RunLoop = require(script.Parent.RunLoop)
 local Config, Data = Core.Config, Core.Data
 local SP = Config.Speed
-local ONLINE_SPEED_EVERY = 5 -- mp-enként +1 Speed minden fent lévő játékosnak
+-- Economy V3: egyetlen munka-képlet (pad > Loop > futás), plafon biome-onként, csökkenő hozam (design/ECONOMY_V3.md 2.2)
 
 local Speed = {}
 
--- Monetization state lives on the session: s.passMult (1 or 1.5), boost from profile.BoostSeconds.
+-- Monetization state lives on the session: s.passMult, boost from profile.BoostSeconds.
+function Speed.Tier(s): number
+	local p = s.profile
+	return Config.EffectiveTrainingTier(p.TreadmillTier, p.Speed, p.LegacyRun)
+end
+
+-- Munka/s egy tevékenységhez, plafonnal (a pass/boost/party is ezen belül)
+function Speed.Work(s, activity: string?, crowd: number?): number
+	local p = s.profile
+	local active = Config.ActivityWork(Speed.Tier(s), activity, crowd)
+	return Config.TrainingWork(active, p.Speed, s.passMult or 1, (p.BoostSeconds or 0) > 0, Core.Flags.TrainParty)
+end
+
+-- Tényleges Speed/s padon (HUD/shop kijelzéshez)
 function Speed.Rate(s): number
 	local p = s.profile
-	local boost = (p.BoostSeconds or 0) > 0
-	return Config.TrainingRate(p.TreadmillTier, p.Rebirths, s.passMult or 1, boost, Core.Flags.TrainParty)
+	return Config.EffectiveSpeedGain(p.Speed, Speed.Work(s, s.activity or "Pad", 1), p.Rebirths)
 end
 
 function Speed.ZoneAt(pos: Vector3)
@@ -58,6 +70,10 @@ function Speed.ApplyWalk(player: Player, s)
 	if (s.slowUntil or 0) > t then
 		ws *= 0.5
 	end
+	-- Gift Delivery csomag a háton: hordási tempó
+	if s.job and not E and not s.inArena then
+		ws *= Config.Economy.DeliveryJob.CarryMultiplier
+	end
 	-- pálya boost-pad (TrackBuilder)
 	if (s.boostUntil or 0) > t and not E then
 		ws *= s.boostMult or 1
@@ -101,10 +117,11 @@ local function tick(dt: number)
 					Core.Toast(player, ("%s needs %s Speed – train on a treadmill!"):format(b.Name, Core.Format.Money(b.RequiredSpeed)), "Warn")
 				end
 			end
-			-- training
+			-- training: egy tickben pontosan egy aktivitás (pad > Loop > egyéb futás)
 			local zone, plotIdx = Speed.ZoneAt(pos)
 			local training = false
-			if zone and not s.carrying and (not plotIdx or plotIdx == s.plotId) then
+			local busy = s.carrying ~= nil or s.job ~= nil -- tojás / ajándékcsomag a kézben
+			if zone and not busy and (not plotIdx or plotIdx == s.plotId) then
 				if zone.Paid and (s.passMult or 1) < (zone.Mult or 1.5) then
 					if os.clock() - (s.lastPaidToast or 0) > 6 then
 						s.lastPaidToast = os.clock()
@@ -114,11 +131,41 @@ local function tick(dt: number)
 					training = true
 				end
 			end
+			-- valódi elmozdulás a talajon (hordás közben is számít futásnak)
+			local last = s.lastPos
+			local moving = false
+			if last and dt > 0 and not training then
+				local flat = Vector3.new(pos.X - last.X, 0, pos.Z - last.Z).Magnitude / dt
+				local maxLegal = math.max(hum.WalkSpeed, 16) * 1.6 + 10
+				moving = flat >= SP.MinRunDisplacementPerSecond and flat <= maxLegal and hum.FloorMaterial ~= Enum.Material.Air
+			end
+			local activity = nil
 			if training then
-				local rate = Speed.Rate(s)
-				p.Speed = math.min(SP.Cap, p.Speed + rate * dt)
+				activity = "Pad"
+			elseif RunLoop.Track(player, s, pos, moving and not busy) then
+				activity = "Loop"
+				loopRunners += 1
+			elseif moving then
+				activity = "Run"
+			end
+			if s.inArena or s.heist then
+				activity = nil
+			end
+			s.activity = activity
+			local crowd = RunLoop.CrowdMult()
+			local work = Speed.Work(s, activity, crowd)
+			p.Speed = Config.AddSpeedWork(p.Speed, work * dt, p.Rebirths)
+			s.gain = Config.EffectiveSpeedGain(p.Speed, work, p.Rebirths)
+			p.RunOnlineSeconds = (p.RunOnlineSeconds or 0) + dt
+			if activity then
+				-- boost csak akkor fogy, ha a plafon alatt ténylegesen többletet ad
 				if (p.BoostSeconds or 0) > 0 then
-					p.BoostSeconds = math.max(0, p.BoostSeconds - dt)
+					local withBoost = work
+					local P0 = math.max(1, s.passMult or 1)
+					local without = Config.TrainingWork(Config.ActivityWork(Speed.Tier(s), activity, crowd), p.Speed, P0, false, Core.Flags.TrainParty)
+					local raw = Config.ActivityWork(Speed.Tier(s), activity, crowd) * (math.max(P0, 2) - P0)
+					local frac = raw > 0 and math.clamp((withBoost - without) / raw, 0, 1) or 0
+					p.BoostSeconds = math.max(0, p.BoostSeconds - dt * frac)
 				end
 				s.trainSeconds = (s.trainSeconds or 0) + dt
 				if s.trainSeconds >= SP.TrainingXPEverySeconds then
@@ -126,36 +173,8 @@ local function tick(dt: number)
 					Core.AddXP(player, SP.TrainingXP)
 				end
 				Core.Fire("Trained", player, dt)
-			else
-				-- running training: real displacement on the ground
-				local last = s.lastPos
-				local moving = false
-				if last and not s.carrying and dt > 0 then
-					local flat = Vector3.new(pos.X - last.X, 0, pos.Z - last.Z).Magnitude / dt
-					moving = flat >= SP.MinRunDisplacementPerSecond and flat < 400
-				end
-				if RunLoop.Track(player, s, pos, moving) then
-					-- Jingle Loop: a saját edzési ráta egy része × tömeg-bónusz
-					loopRunners += 1
-					p.Speed = math.min(SP.Cap, p.Speed + Speed.Rate(s) * RunLoop.TrainFactor * RunLoop.CrowdMult() * dt)
-					s.trainSeconds = (s.trainSeconds or 0) + dt
-					if s.trainSeconds >= SP.TrainingXPEverySeconds then
-						s.trainSeconds -= SP.TrainingXPEverySeconds
-						Core.AddXP(player, SP.TrainingXP)
-					end
-				elseif moving then
-					p.Speed = math.min(SP.Cap, p.Speed + SP.RunTrainingPerSecond * dt)
-				end
 			end
 			s.lastPos = pos
-			-- online jutalom: aki fent van, 5 mp-enként passzív Speed (AFK is) – a saját fejlődéssel nő
-			s.onlineAcc = (s.onlineAcc or 0) + dt
-			if s.onlineAcc >= ONLINE_SPEED_EVERY then
-				local n = math.floor(s.onlineAcc / ONLINE_SPEED_EVERY)
-				s.onlineAcc -= n * ONLINE_SPEED_EVERY
-				local per = Config.PassiveSpeedPerTick(Speed.Rate(s), Data.Level(p.XP))
-				p.Speed = math.min(SP.Cap, p.Speed + n * per)
-			end
 			local changed = false
 			if player:GetAttribute("Training") ~= training then
 				player:SetAttribute("Training", training)
@@ -173,7 +192,8 @@ local function tick(dt: number)
 			Speed.ApplyWalk(player, s)
 			-- optimalizálás: csak akkor küldünk új állapotot, ha a látható érték változott
 			-- (korábban minden 0.25 mp-es tick teljes snapshotot kényszerített ki minden játékosnak)
-			if changed or (training and (p.BoostSeconds or 0) > 0) then
+			if changed or (training and (p.BoostSeconds or 0) > 0) or (activity ~= s.lastActivity) then
+				s.lastActivity = activity
 				s.dirty = true
 			end
 		end

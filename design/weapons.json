@@ -1,0 +1,3399 @@
+{
+  "DesignVersion": 1,
+  "Status": "Proposal_NotImplemented",
+  "EconomyReference": "ECONOMY_V3.md",
+  "Units": {
+    "Damage": "HP per projectile",
+    "CooldownSeconds": "seconds",
+    "ProjectileSpeed": "studs/second",
+    "Range": "studs of traveled path",
+    "RGB": "0..255",
+    "Rotation": "degrees XYZ",
+    "Offset": "local studs, forward -Z",
+    "Size": "local studs XYZ"
+  },
+  "ReferenceIncomeByBiome": {
+    "1": 3,
+    "2": 36,
+    "3": 480,
+    "4": 5200,
+    "5": 55000
+  },
+  "Rules": {
+    "MainSlots": 1,
+    "SpecialSlots": 1,
+    "AmmoSlots": 1,
+    "BaseAmmoId": "SnowFluff",
+    "BaseAmmoMultiplier": 1,
+    "AmmoMultipliersStack": false,
+    "MainDamageSanityCapPerProjectile": 1600,
+    "SpecialDamageUsesAmmoMultiplier": false,
+    "EquipHubOnly": true,
+    "BossSlowCapPercent": 10,
+    "BossSlowMaxSeconds": 2,
+    "BossFreezeSeconds": 0,
+    "MinionSlowCapPercent": 40,
+    "MinionFreezeMaxSeconds": 0.6,
+    "MinionFreezeImmunitySeconds": 4,
+    "MaxProjectilesPerPlayer": 16,
+    "MaxProjectilesPerServer": 128,
+    "SharedAttackLockSeconds": 0.6,
+    "ShopMaxDistance": 18,
+    "ProjectileMaxLifetimeSeconds": 6,
+    "DirectHitRadius": 0.6,
+    "MiniBarShowDistance": 70,
+    "MiniBarHideDistance": 80,
+    "MiniBarMaxDistance": 80,
+    "MiniBarRecentHitSeconds": 8,
+    "KrampusBarMaxDistance": 150,
+    "DamageSafetyBudgetWindowSeconds": 10
+  },
+  "Weapons": [
+    {
+      "Id": "W01",
+      "Name": "Mitten Popper",
+      "Description": "Tiny mittens. Mighty snow day.",
+      "Slot": "Main",
+      "Role": "rapid",
+      "Damage": 10,
+      "CooldownSeconds": 0.8,
+      "ProjectileSpeed": 120,
+      "Range": 100,
+      "Price": 0,
+      "Currency": "Cash",
+      "RequiredBiome": 1,
+      "RequiredLevel": 1,
+      "Permanent": true,
+      "Consumable": false,
+      "SpecialEffects": {
+        "SplashRadius": 0,
+        "SplashEdgeDamageMultiplier": 1,
+        "SlowPercent": 0,
+        "SlowSeconds": 0,
+        "FreezeSeconds": 0,
+        "PierceCount": 0,
+        "ProjectilesPerShot": 1,
+        "BurstIntervalSeconds": 0,
+        "ChargeSeconds": 0,
+        "HomingAcquireRange": 0,
+        "HomingConeDegrees": 0,
+        "HomingTurnDegreesPerSecond": 0,
+        "GravityStudsPerSecondSquared": 0
+      },
+      "CycleSeconds": 0.8,
+      "BaseDPS": 12.5,
+      "ReferenceSavingSeconds": 0.0,
+      "ProjectileVisual": {
+        "RGB": [
+          238,
+          247,
+          255
+        ],
+        "DiameterStuds": 0.65,
+        "Trail": "Soft white powder",
+        "TrailLifetimeSeconds": 0.15
+      },
+      "SoundIdea": "Soft cork pop and one tiny jingle.",
+      "ArtBriefHU": "Zömök zöld játékpumpa, krémszínű széles csőszájjal. A barna markolat kesztyűs kézhez való, a felső hógömb puha hóadagoló. A kis arany gömb csengő, nem irányzék; nincsenek taktikai elemek.",
+      "Parts": [
+        {
+          "Name": "Body",
+          "Shape": "Block",
+          "Size": [
+            1.1,
+            0.9,
+            1.8
+          ],
+          "RGB": [
+            36,
+            127,
+            95
+          ],
+          "Material": "SmoothPlastic",
+          "Offset": [
+            0,
+            0,
+            0
+          ],
+          "Rotation": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "Name": "Barrel",
+          "Shape": "Cylinder",
+          "Size": [
+            1.4,
+            0.85,
+            0.85
+          ],
+          "RGB": [
+            255,
+            235,
+            201
+          ],
+          "Material": "SmoothPlastic",
+          "Offset": [
+            0,
+            0,
+            -1.45
+          ],
+          "Rotation": [
+            0,
+            90,
+            0
+          ]
+        },
+        {
+          "Name": "Grip",
+          "Shape": "Block",
+          "Size": [
+            0.5,
+            1,
+            0.6
+          ],
+          "RGB": [
+            133,
+            80,
+            54
+          ],
+          "Material": "SmoothPlastic",
+          "Offset": [
+            0,
+            -0.8,
+            0.4
+          ],
+          "Rotation": [
+            12,
+            0,
+            0
+          ]
+        },
+        {
+          "Name": "Tank",
+          "Shape": "Ball",
+          "Size": [
+            1,
+            1,
+            1
+          ],
+          "RGB": [
+            238,
+            247,
+            255
+          ],
+          "Material": "SmoothPlastic",
+          "Offset": [
+            0,
+            0.7,
+            0.25
+          ],
+          "Rotation": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "Name": "Ornament",
+          "Shape": "Ball",
+          "Size": [
+            0.3,
+            0.3,
+            0.3
+          ],
+          "RGB": [
+            255,
+            202,
+            91
+          ],
+          "Material": "SmoothPlastic",
+          "Offset": [
+            0.55,
+            0.5,
+            -0.4
+          ],
+          "Rotation": [
+            0,
+            0,
+            0
+          ]
+        }
+      ]
+    },
+    {
+      "Id": "W02",
+      "Name": "Snow Scoop Slinger",
+      "Description": "Scoop, plop, snowball bonk!",
+      "Slot": "Main",
+      "Role": "lob",
+      "Damage": 24,
+      "CooldownSeconds": 1.2,
+      "ProjectileSpeed": 75,
+      "Range": 90,
+      "Price": 600,
+      "Currency": "Cash",
+      "RequiredBiome": 1,
+      "RequiredLevel": 3,
+      "Permanent": true,
+      "Consumable": false,
+      "SpecialEffects": {
+        "SplashRadius": 0,
+        "SplashEdgeDamageMultiplier": 1,
+        "SlowPercent": 0,
+        "SlowSeconds": 0,
+        "FreezeSeconds": 0,
+        "PierceCount": 0,
+        "ProjectilesPerShot": 1,
+        "BurstIntervalSeconds": 0,
+        "ChargeSeconds": 0,
+        "HomingAcquireRange": 0,
+        "HomingConeDegrees": 0,
+        "HomingTurnDegreesPerSecond": 0,
+        "GravityStudsPerSecondSquared": 35
+      },
+      "CycleSeconds": 1.2,
+      "BaseDPS": 20.0,
+      "ReferenceSavingSeconds": 200.0,
+      "ProjectileVisual": {
+        "RGB": [
+          238,
+          247,
+          255
+        ],
+        "DiameterStuds": 1,
+        "Trail": "Powder dots",
+        "TrailLifetimeSeconds": 0.15
+      },
+      "SoundIdea": "Wooden spring boing and a fluffy plop.",
+      "ArtBriefHU": "Piros, lapátszerű hógolyókanál szánkótalppal. A széles krémszínű Wedge lapát a kilépő vég, tetején külön fehér gyakorlóhógolyó. A két oldalsó talp és a hátsó zöld kar játékszert formáz; a lövedék ívben hagyja el a lapátot.",
+      "Parts": [
+        {
+          "Name": "Body",
+          "Shape": "Block",
+          "Size": [
+            1.2,
+            0.6,
+            2
+          ],
+          "RGB": [
+            211,
+            64,
+            82
+          ],
+          "Material": "SmoothPlastic",
+          "Offset": [
+            0,
+            0,
+            0
+          ],
+          "Rotation": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "Name": "Scoop",
+          "Shape": "Wedge",
+          "Size": [
+            1.5,
+            0.7,
+            1.4
+          ],
+          "RGB": [
+            255,
+            235,
+            201
+          ],
+          "Material": "SmoothPlastic",
+          "Offset": [
+            0,
+            0.2,
+            -1.5
+          ],
+          "Rotation": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "Name": "Grip",
+          "Shape": "Block",
+          "Size": [
+            0.5,
+            0.9,
+            0.65
+          ],
+          "RGB": [
+            36,
+            127,
+            95
+          ],
+          "Material": "SmoothPlastic",
+          "Offset": [
+            0,
+            -0.65,
+            0.55
+          ],
+          "Rotation": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "Name": "RunnerL",
+          "Shape": "Block",
+          "Size": [
+            0.2,
+            0.3,
+            2.7
+          ],
+          "RGB": [
+            133,
+            80,
+            54
+          ],
+          "Material": "SmoothPlastic",
+          "Offset": [
+            -0.65,
+            -0.45,
+            -0.1
+          ],
+          "Rotation": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "Name": "RunnerR",
+          "Shape": "Block",
+          "Size": [
+            0.2,
+            0.3,
+            2.7
+          ],
+          "RGB": [
+            133,
+            80,
+            54
+          ],
+          "Material": "SmoothPlastic",
+          "Offset": [
+            0.65,
+            -0.45,
+            -0.1
+          ],
+          "Rotation": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "Name": "Snow",
+          "Shape": "Ball",
+          "Size": [
+            0.8,
+            0.8,
+            0.8
+          ],
+          "RGB": [
+            238,
+            247,
+            255
+          ],
+          "Material": "SmoothPlastic",
+          "Offset": [
+            0,
+            0.65,
+            -1.2
+          ],
+          "Rotation": [
+            0,
+            0,
+            0
+          ]
+        }
+      ]
+    },
+    {
+      "Id": "W03",
+      "Name": "Carol Cannon",
+      "Description": "Three snow notes, one frosty chorus.",
+      "Slot": "Main",
+      "Role": "burst",
+      "Damage": 18,
+      "CooldownSeconds": 1.2,
+      "ProjectileSpeed": 150,
+      "Range": 120,
+      "Price": 20000,
+      "Currency": "Cash",
+      "RequiredBiome": 2,
+      "RequiredLevel": 5,
+      "Permanent": true,
+      "Consumable": false,
+      "SpecialEffects": {
+        "SplashRadius": 0,
+        "SplashEdgeDamageMultiplier": 1,
+        "SlowPercent": 0,
+        "SlowSeconds": 0,
+        "FreezeSeconds": 0,
+        "PierceCount": 0,
+        "ProjectilesPerShot": 3,
+        "BurstIntervalSeconds": 0.1,
+        "ChargeSeconds": 0,
+        "HomingAcquireRange": 0,
+        "HomingConeDegrees": 0,
+        "HomingTurnDegreesPerSecond": 0,
+        "GravityStudsPerSecondSquared": 0
+      },
+      "CycleSeconds": 1.2,
+      "BaseDPS": 45.0,
+      "ReferenceSavingSeconds": 555.56,
+      "ProjectileVisual": {
+        "RGB": [
+          238,
+          247,
+          255
+        ],
+        "DiameterStuds": 0.7,
+        "Trail": "Red and cream music sparkles",
+        "TrailLifetimeSeconds": 0.15
+      },
+      "SoundIdea": "Three ascending toy-organ pips.",
+      "ArtBriefHU": "Piros, hordó alakú játékorgonatest. Elöl három rövid krémcső egymás mellett; mindegyikből a sorozat egy hangja és egy hógolyó indul. Felül zöld hózsák, hátul arany felhúzókulcs. A három cső zárása lekerekített, nincs valós fegyverre utaló szerkezet.",
+      "Parts": [
+        {
+          "Name": "Body",
+          "Shape": "Ball",
+          "Size": [
+            1.6,
+            1.2,
+            2.1
+          ],
+          "RGB": [
+            211,
+            64,
+            82
+          ],
+          "Material": "SmoothPlastic",
+          "Offset": [
+            0,
+            0,
+            0
+          ],
+          "Rotation": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "Name": "BarrelL",
+          "Shape": "Cylinder",
+          "Size": [
+            1.2,
+            0.45,
+            0.45
+          ],
+          "RGB": [
+            255,
+            235,
+            201
+          ],
+          "Material": "SmoothPlastic",
+          "Offset": [
+            -0.5,
+            0,
+            -1.5
+          ],
+          "Rotation": [
+            0,
+            90,
+            0
+          ]
+        },
+        {
+          "Name": "BarrelC",
+          "Shape": "Cylinder",
+          "Size": [
+            1.2,
+            0.45,
+            0.45
+          ],
+          "RGB": [
+            255,
+            235,
+            201
+          ],
+          "Material": "SmoothPlastic",
+          "Offset": [
+            0,
+            0,
+            -1.5
+          ],
+          "Rotation": [
+            0,
+            90,
+            0
+          ]
+        },
+        {
+          "Name": "BarrelR",
+          "Shape": "Cylinder",
+          "Size": [
+            1.2,
+            0.45,
+            0.45
+          ],
+          "RGB": [
+            255,
+            235,
+            201
+          ],
+          "Material": "SmoothPlastic",
+          "Offset": [
+            0.5,
+            0,
+            -1.5
+          ],
+          "Rotation": [
+            0,
+            90,
+            0
+          ]
+        },
+        {
+          "Name": "Tank",
+          "Shape": "Ball",
+          "Size": [
+            1.1,
+            0.9,
+            1.1
+          ],
+          "RGB": [
+            36,
+            127,
+            95
+          ],
+          "Material": "SmoothPlastic",
+          "Offset": [
+            0,
+            0.8,
+            0.25
+          ],
+          "Rotation": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "Name": "Grip",
+          "Shape": "Block",
+          "Size": [
+            0.55,
+            1,
+            0.65
+          ],
+          "RGB": [
+            133,
+            80,
+            54
+          ],
+          "Material": "SmoothPlastic",
+          "Offset": [
+            0,
+            -0.8,
+            0.4
+          ],
+          "Rotation": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "Name": "Key",
+          "Shape": "Block",
+          "Size": [
+            0.8,
+            0.25,
+            0.25
+          ],
+          "RGB": [
+            255,
+            202,
+            91
+          ],
+          "Material": "SmoothPlastic",
+          "Offset": [
+            0,
+            0.2,
+            1.2
+          ],
+          "Rotation": [
+            0,
+            0,
+            0
+          ]
+        }
+      ]
+    },
+    {
+      "Id": "W04",
+      "Name": "Candy Cane Chiller",
+      "Description": "Minty snow with a slippery finish.",
+      "Slot": "Main",
+      "Role": "freeze-slow",
+      "Damage": 42,
+      "CooldownSeconds": 0.7,
+      "ProjectileSpeed": 140,
+      "Range": 120,
+      "Price": 40000,
+      "Currency": "Cash",
+      "RequiredBiome": 2,
+      "RequiredLevel": 7,
+      "Permanent": true,
+      "Consumable": false,
+      "SpecialEffects": {
+        "SplashRadius": 0,
+        "SplashEdgeDamageMultiplier": 1,
+        "SlowPercent": 25,
+        "SlowSeconds": 2,
+        "FreezeSeconds": 0,
+        "PierceCount": 0,
+        "ProjectilesPerShot": 1,
+        "BurstIntervalSeconds": 0,
+        "ChargeSeconds": 0,
+        "HomingAcquireRange": 0,
+        "HomingConeDegrees": 0,
+        "HomingTurnDegreesPerSecond": 0,
+        "GravityStudsPerSecondSquared": 0
+      },
+      "CycleSeconds": 0.7,
+      "BaseDPS": 60.0,
+      "ReferenceSavingSeconds": 1111.11,
+      "ProjectileVisual": {
+        "RGB": [
+          200,
+          255,
+          245
+        ],
+        "DiameterStuds": 0.8,
+        "Trail": "Mint ribbon",
+        "TrailLifetimeSeconds": 0.15
+      },
+      "SoundIdea": "Candy squeak and a glassy snow chime.",
+      "ArtBriefHU": "Fehér-piros cukorkás pumpa mentazöld tartállyal. A hosszú, vastag fehér csövön két piros gyűrű jelzi a cukorpálca mintát; a hátsó piros gömb és a rövid fehér nyak kampót idéz. A markolat krémszínű, a test puha édességdoboz.",
+      "Parts": [
+        {
+          "Name": "Body",
+          "Shape": "Block",
+          "Size": [
+            1.2,
+            0.9,
+            1.8
+          ],
+          "RGB": [
+            211,
+            64,
+            82
+          ],
+          "Material": "SmoothPlastic",
+          "Offset": [
+            0,
+            0,
+            0
+          ],
+          "Rotation": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "Name": "Barrel",
+          "Shape": "Cylinder",
+          "Size": [
+            1.7,
+            0.75,
+            0.75
+          ],
+          "RGB": [
+            238,
+            247,
+            255
+          ],
+          "Material": "SmoothPlastic",
+          "Offset": [
+            0,
+            0,
+            -1.6
+          ],
+          "Rotation": [
+            0,
+            90,
+            0
+          ]
+        },
+        {
+          "Name": "StripeA",
+          "Shape": "Cylinder",
+          "Size": [
+            0.18,
+            0.79,
+            0.79
+          ],
+          "RGB": [
+            211,
+            64,
+            82
+          ],
+          "Material": "SmoothPlastic",
+          "Offset": [
+            0,
+            0,
+            -1.25
+          ],
+          "Rotation": [
+            0,
+            90,
+            0
+          ]
+        },
+        {
+          "Name": "StripeB",
+          "Shape": "Cylinder",
+          "Size": [
+            0.18,
+            0.79,
+            0.79
+          ],
+          "RGB": [
+            211,
+            64,
+            82
+          ],
+          "Material": "SmoothPlastic",
+          "Offset": [
+            0,
+            0,
+            -1.95
+          ],
+          "Rotation": [
+            0,
+            90,
+            0
+          ]
+        },
+        {
+          "Name": "Tank",
+          "Shape": "Ball",
+          "Size": [
+            1,
+            1,
+            1
+          ],
+          "RGB": [
+            140,
+            235,
+            195
+          ],
+          "Material": "SmoothPlastic",
+          "Offset": [
+            0,
+            0.8,
+            0
+          ],
+          "Rotation": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "Name": "Grip",
+          "Shape": "Block",
+          "Size": [
+            0.5,
+            1,
+            0.65
+          ],
+          "RGB": [
+            255,
+            235,
+            201
+          ],
+          "Material": "SmoothPlastic",
+          "Offset": [
+            0,
+            -0.8,
+            0.4
+          ],
+          "Rotation": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "Name": "HookNeck",
+          "Shape": "Block",
+          "Size": [
+            0.5,
+            0.7,
+            0.5
+          ],
+          "RGB": [
+            238,
+            247,
+            255
+          ],
+          "Material": "SmoothPlastic",
+          "Offset": [
+            0,
+            0.45,
+            0.9
+          ],
+          "Rotation": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "Name": "HookTip",
+          "Shape": "Ball",
+          "Size": [
+            0.75,
+            0.75,
+            0.75
+          ],
+          "RGB": [
+            211,
+            64,
+            82
+          ],
+          "Material": "SmoothPlastic",
+          "Offset": [
+            0,
+            0.85,
+            1.05
+          ],
+          "Rotation": [
+            0,
+            0,
+            0
+          ]
+        }
+      ]
+    },
+    {
+      "Id": "W05",
+      "Name": "Frostpump Blaster",
+      "Description": "One big snow puff. Everybody chills.",
+      "Slot": "Main",
+      "Role": "splash",
+      "Damage": 125,
+      "CooldownSeconds": 1.25,
+      "ProjectileSpeed": 115,
+      "Range": 130,
+      "Price": 1000000,
+      "Currency": "Cash",
+      "RequiredBiome": 3,
+      "RequiredLevel": 10,
+      "Permanent": true,
+      "Consumable": false,
+      "SpecialEffects": {
+        "SplashRadius": 8,
+        "SplashEdgeDamageMultiplier": 0.5,
+        "SlowPercent": 0,
+        "SlowSeconds": 0,
+        "FreezeSeconds": 0,
+        "PierceCount": 0,
+        "ProjectilesPerShot": 1,
+        "BurstIntervalSeconds": 0,
+        "ChargeSeconds": 0,
+        "HomingAcquireRange": 0,
+        "HomingConeDegrees": 0,
+        "HomingTurnDegreesPerSecond": 0,
+        "GravityStudsPerSecondSquared": 0
+      },
+      "CycleSeconds": 1.25,
+      "BaseDPS": 100.0,
+      "ReferenceSavingSeconds": 2083.33,
+      "ProjectileVisual": {
+        "RGB": [
+          100,
+          207,
+          239
+        ],
+        "DiameterStuds": 1.15,
+        "Trail": "Blue powder fan",
+        "TrailLifetimeSeconds": 0.15
+      },
+      "SoundIdea": "Rubber pump thump and a soft snow poof.",
+      "ArtBriefHU": "Jégkék gömbölyű pumpatest, elöl kiszélesedő krém harangszáj. Felül fehér hótartály, hátul két rózsaszín pumpagomb. Az alacsony barna fogó és a testes cső rajzfilmszerű hógépet ad; a kék oldalgömb dísz, nem töltény.",
+      "Parts": [
+        {
+          "Name": "Body",
+          "Shape": "Ball",
+          "Size": [
+            1.7,
+            1.4,
+            2.2
+          ],
+          "RGB": [
+            100,
+            207,
+            239
+          ],
+          "Material": "SmoothPlastic",
+          "Offset": [
+            0,
+            0,
+            0
+          ],
+          "Rotation": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "Name": "Barrel",
+          "Shape": "Cylinder",
+          "Size": [
+            1.2,
+            1.25,
+            1.25
+          ],
+          "RGB": [
+            255,
+            235,
+            201
+          ],
+          "Material": "SmoothPlastic",
+          "Offset": [
+            0,
+            0,
+            -1.65
+          ],
+          "Rotation": [
+            0,
+            90,
+            0
+          ]
+        },
+        {
+          "Name": "Tank",
+          "Shape": "Ball",
+          "Size": [
+            1.2,
+            1.2,
+            1.2
+          ],
+          "RGB": [
+            238,
+            247,
+            255
+          ],
+          "Material": "SmoothPlastic",
+          "Offset": [
+            0,
+            1,
+            0.2
+          ],
+          "Rotation": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "Name": "Grip",
+          "Shape": "Block",
+          "Size": [
+            0.6,
+            1,
+            0.7
+          ],
+          "RGB": [
+            133,
+            80,
+            54
+          ],
+          "Material": "SmoothPlastic",
+          "Offset": [
+            0,
+            -1,
+            0.4
+          ],
+          "Rotation": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "Name": "PumpL",
+          "Shape": "Ball",
+          "Size": [
+            0.5,
+            0.5,
+            0.5
+          ],
+          "RGB": [
+            255,
+            155,
+            190
+          ],
+          "Material": "SmoothPlastic",
+          "Offset": [
+            -0.5,
+            0.2,
+            1.25
+          ],
+          "Rotation": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "Name": "PumpR",
+          "Shape": "Ball",
+          "Size": [
+            0.5,
+            0.5,
+            0.5
+          ],
+          "RGB": [
+            255,
+            155,
+            190
+          ],
+          "Material": "SmoothPlastic",
+          "Offset": [
+            0.5,
+            0.2,
+            1.25
+          ],
+          "Rotation": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "Name": "Badge",
+          "Shape": "Ball",
+          "Size": [
+            0.25,
+            0.6,
+            0.6
+          ],
+          "RGB": [
+            255,
+            202,
+            91
+          ],
+          "Material": "SmoothPlastic",
+          "Offset": [
+            0.83,
+            0.1,
+            0
+          ],
+          "Rotation": [
+            0,
+            0,
+            0
+          ]
+        }
+      ]
+    },
+    {
+      "Id": "W06",
+      "Name": "Cocoa Cloud Sprayer",
+      "Description": "Marshmallow snow, extra fluffy.",
+      "Slot": "Main",
+      "Role": "rapid",
+      "Damage": 30,
+      "CooldownSeconds": 0.25,
+      "ProjectileSpeed": 160,
+      "Range": 115,
+      "Price": 2000000,
+      "Currency": "Cash",
+      "RequiredBiome": 3,
+      "RequiredLevel": 13,
+      "Permanent": true,
+      "Consumable": false,
+      "SpecialEffects": {
+        "SplashRadius": 0,
+        "SplashEdgeDamageMultiplier": 1,
+        "SlowPercent": 0,
+        "SlowSeconds": 0,
+        "FreezeSeconds": 0,
+        "PierceCount": 0,
+        "ProjectilesPerShot": 1,
+        "BurstIntervalSeconds": 0,
+        "ChargeSeconds": 0,
+        "HomingAcquireRange": 0,
+        "HomingConeDegrees": 0,
+        "HomingTurnDegreesPerSecond": 0,
+        "GravityStudsPerSecondSquared": 0
+      },
+      "CycleSeconds": 0.25,
+      "BaseDPS": 120.0,
+      "ReferenceSavingSeconds": 4166.67,
+      "ProjectileVisual": {
+        "RGB": [
+          255,
+          235,
+          201
+        ],
+        "DiameterStuds": 0.6,
+        "Trail": "Cream steam curls",
+        "TrailLifetimeSeconds": 0.15
+      },
+      "SoundIdea": "Quiet whipped-cream puffs; alternate two pitches.",
+      "ArtBriefHU": "Melegbarna kakaósbögre-test rövid krémszínű kifolyóval. A rózsaszín tetőn két fehér mályvacukorgömb ül. Oldalt két krém elem alkotja a nagy bögrefület, amely a fogantyú is. A nyílás hógolyót fúj, a kakaós gőz csak kozmetika.",
+      "Parts": [
+        {
+          "Name": "Body",
+          "Shape": "Cylinder",
+          "Size": [
+            1.6,
+            1.4,
+            1.4
+          ],
+          "RGB": [
+            133,
+            80,
+            54
+          ],
+          "Material": "SmoothPlastic",
+          "Offset": [
+            0,
+            0,
+            0
+          ],
+          "Rotation": [
+            0,
+            0,
+            90
+          ]
+        },
+        {
+          "Name": "Barrel",
+          "Shape": "Cylinder",
+          "Size": [
+            1.4,
+            0.75,
+            0.75
+          ],
+          "RGB": [
+            255,
+            235,
+            201
+          ],
+          "Material": "SmoothPlastic",
+          "Offset": [
+            0,
+            0,
+            -1.5
+          ],
+          "Rotation": [
+            0,
+            90,
+            0
+          ]
+        },
+        {
+          "Name": "Lid",
+          "Shape": "Cylinder",
+          "Size": [
+            0.25,
+            1.55,
+            1.55
+          ],
+          "RGB": [
+            255,
+            155,
+            190
+          ],
+          "Material": "SmoothPlastic",
+          "Offset": [
+            0,
+            0.9,
+            0
+          ],
+          "Rotation": [
+            0,
+            0,
+            90
+          ]
+        },
+        {
+          "Name": "MallowL",
+          "Shape": "Ball",
+          "Size": [
+            0.65,
+            0.65,
+            0.65
+          ],
+          "RGB": [
+            238,
+            247,
+            255
+          ],
+          "Material": "SmoothPlastic",
+          "Offset": [
+            -0.35,
+            1.2,
+            0
+          ],
+          "Rotation": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "Name": "MallowR",
+          "Shape": "Ball",
+          "Size": [
+            0.65,
+            0.65,
+            0.65
+          ],
+          "RGB": [
+            238,
+            247,
+            255
+          ],
+          "Material": "SmoothPlastic",
+          "Offset": [
+            0.35,
+            1.2,
+            0.1
+          ],
+          "Rotation": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "Name": "HandleTop",
+          "Shape": "Block",
+          "Size": [
+            0.5,
+            0.35,
+            1
+          ],
+          "RGB": [
+            255,
+            235,
+            201
+          ],
+          "Material": "SmoothPlastic",
+          "Offset": [
+            0.9,
+            0.45,
+            0.3
+          ],
+          "Rotation": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "Name": "HandleSide",
+          "Shape": "Block",
+          "Size": [
+            0.4,
+            1,
+            0.4
+          ],
+          "RGB": [
+            255,
+            235,
+            201
+          ],
+          "Material": "SmoothPlastic",
+          "Offset": [
+            1.1,
+            0,
+            0.6
+          ],
+          "Rotation": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "Name": "Grip",
+          "Shape": "Block",
+          "Size": [
+            0.6,
+            0.8,
+            0.6
+          ],
+          "RGB": [
+            211,
+            64,
+            82
+          ],
+          "Material": "SmoothPlastic",
+          "Offset": [
+            0,
+            -0.9,
+            0.45
+          ],
+          "Rotation": [
+            0,
+            0,
+            0
+          ]
+        }
+      ]
+    },
+    {
+      "Id": "W07",
+      "Name": "Solstice Snowthrower",
+      "Description": "Wind up a little winter wonder.",
+      "Slot": "Main",
+      "Role": "charge",
+      "Damage": 560,
+      "CooldownSeconds": 1.6,
+      "ProjectileSpeed": 190,
+      "Range": 160,
+      "Price": 30000000,
+      "Currency": "Cash",
+      "RequiredBiome": 4,
+      "RequiredLevel": 15,
+      "Permanent": true,
+      "Consumable": false,
+      "SpecialEffects": {
+        "SplashRadius": 0,
+        "SplashEdgeDamageMultiplier": 1,
+        "SlowPercent": 0,
+        "SlowSeconds": 0,
+        "FreezeSeconds": 0,
+        "PierceCount": 1,
+        "ProjectilesPerShot": 1,
+        "BurstIntervalSeconds": 0,
+        "ChargeSeconds": 1.2,
+        "HomingAcquireRange": 0,
+        "HomingConeDegrees": 0,
+        "HomingTurnDegreesPerSecond": 0,
+        "GravityStudsPerSecondSquared": 0
+      },
+      "CycleSeconds": 2.8,
+      "BaseDPS": 200.0,
+      "ReferenceSavingSeconds": 5769.23,
+      "ProjectileVisual": {
+        "RGB": [
+          180,
+          155,
+          242
+        ],
+        "DiameterStuds": 1.25,
+        "Trail": "Lavender comet with gold flecks",
+        "TrailLifetimeSeconds": 0.15
+      },
+      "SoundIdea": "Rising music-box note, then a soft bass bell.",
+      "ArtBriefHU": "Lila ovális zenegép hosszú arany keretű jégcsővel. A hátsó fehér hóüst és a felső arany napgömb töltés közben pulzál. Az oldalsó krém felhúzókar és a lila talp mechanikus karácsonyi játékot idéz. Átlövéskor a hóüst fénye egyszer villan.",
+      "Parts": [
+        {
+          "Name": "Body",
+          "Shape": "Ball",
+          "Size": [
+            1.7,
+            1.3,
+            2.4
+          ],
+          "RGB": [
+            180,
+            155,
+            242
+          ],
+          "Material": "SmoothPlastic",
+          "Offset": [
+            0,
+            0,
+            0
+          ],
+          "Rotation": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "Name": "Barrel",
+          "Shape": "Cylinder",
+          "Size": [
+            1.8,
+            0.9,
+            0.9
+          ],
+          "RGB": [
+            100,
+            207,
+            239
+          ],
+          "Material": "SmoothPlastic",
+          "Offset": [
+            0,
+            0,
+            -1.8
+          ],
+          "Rotation": [
+            0,
+            90,
+            0
+          ]
+        },
+        {
+          "Name": "Muzzle",
+          "Shape": "Cylinder",
+          "Size": [
+            0.25,
+            1.15,
+            1.15
+          ],
+          "RGB": [
+            255,
+            202,
+            91
+          ],
+          "Material": "SmoothPlastic",
+          "Offset": [
+            0,
+            0,
+            -2.55
+          ],
+          "Rotation": [
+            0,
+            90,
+            0
+          ]
+        },
+        {
+          "Name": "Tank",
+          "Shape": "Ball",
+          "Size": [
+            1.2,
+            1.2,
+            1.2
+          ],
+          "RGB": [
+            238,
+            247,
+            255
+          ],
+          "Material": "SmoothPlastic",
+          "Offset": [
+            0,
+            0.5,
+            1
+          ],
+          "Rotation": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "Name": "Ornament",
+          "Shape": "Ball",
+          "Size": [
+            0.55,
+            0.55,
+            0.55
+          ],
+          "RGB": [
+            255,
+            202,
+            91
+          ],
+          "Material": "Neon",
+          "Offset": [
+            0,
+            0.95,
+            -0.35
+          ],
+          "Rotation": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "Name": "Grip",
+          "Shape": "Block",
+          "Size": [
+            0.6,
+            1.1,
+            0.8
+          ],
+          "RGB": [
+            180,
+            155,
+            242
+          ],
+          "Material": "SmoothPlastic",
+          "Offset": [
+            0,
+            -0.95,
+            0.5
+          ],
+          "Rotation": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "Name": "Key",
+          "Shape": "Block",
+          "Size": [
+            0.3,
+            0.8,
+            0.8
+          ],
+          "RGB": [
+            255,
+            235,
+            201
+          ],
+          "Material": "SmoothPlastic",
+          "Offset": [
+            1,
+            0.1,
+            0.4
+          ],
+          "Rotation": [
+            0,
+            0,
+            0
+          ]
+        }
+      ]
+    },
+    {
+      "Id": "W08",
+      "Name": "Elf Parcel Popper",
+      "Description": "Special delivery: snow, snow, snow!",
+      "Slot": "Main",
+      "Role": "homing",
+      "Damage": 144,
+      "CooldownSeconds": 0.6,
+      "ProjectileSpeed": 130,
+      "Range": 140,
+      "Price": 60000000,
+      "Currency": "Cash",
+      "RequiredBiome": 4,
+      "RequiredLevel": 18,
+      "Permanent": true,
+      "Consumable": false,
+      "SpecialEffects": {
+        "SplashRadius": 0,
+        "SplashEdgeDamageMultiplier": 1,
+        "SlowPercent": 0,
+        "SlowSeconds": 0,
+        "FreezeSeconds": 0,
+        "PierceCount": 0,
+        "ProjectilesPerShot": 1,
+        "BurstIntervalSeconds": 0,
+        "ChargeSeconds": 0,
+        "HomingAcquireRange": 120,
+        "HomingConeDegrees": 12,
+        "HomingTurnDegreesPerSecond": 90,
+        "GravityStudsPerSecondSquared": 0
+      },
+      "CycleSeconds": 0.6,
+      "BaseDPS": 240.0,
+      "ReferenceSavingSeconds": 11538.46,
+      "ProjectileVisual": {
+        "RGB": [
+          170,
+          255,
+          190
+        ],
+        "DiameterStuds": 0.85,
+        "Trail": "Green ribbon and parcel sparkles",
+        "TrailLifetimeSeconds": 0.15
+      },
+      "SoundIdea": "Toy conveyor tick and a cheerful bell ding.",
+      "ArtBriefHU": "Zöld ajándékdoboz piros keresztpánttal; a széles krém kézbesítőcsőből gömbölyű csomaghó repül. A tetején két arany gömb alkot masnit, hátul fehér hóadagoló. A barna alsó fogó rövid, a doboz sarkai a végső meshben lekerekítettek.",
+      "Parts": [
+        {
+          "Name": "Body",
+          "Shape": "Block",
+          "Size": [
+            1.6,
+            1.4,
+            2
+          ],
+          "RGB": [
+            36,
+            127,
+            95
+          ],
+          "Material": "SmoothPlastic",
+          "Offset": [
+            0,
+            0,
+            0
+          ],
+          "Rotation": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "Name": "RibbonH",
+          "Shape": "Block",
+          "Size": [
+            1.65,
+            0.3,
+            2.05
+          ],
+          "RGB": [
+            211,
+            64,
+            82
+          ],
+          "Material": "SmoothPlastic",
+          "Offset": [
+            0,
+            0.2,
+            0
+          ],
+          "Rotation": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "Name": "RibbonV",
+          "Shape": "Block",
+          "Size": [
+            0.3,
+            1.45,
+            2.05
+          ],
+          "RGB": [
+            211,
+            64,
+            82
+          ],
+          "Material": "SmoothPlastic",
+          "Offset": [
+            0,
+            0,
+            0
+          ],
+          "Rotation": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "Name": "Barrel",
+          "Shape": "Cylinder",
+          "Size": [
+            1.4,
+            0.9,
+            0.9
+          ],
+          "RGB": [
+            255,
+            235,
+            201
+          ],
+          "Material": "SmoothPlastic",
+          "Offset": [
+            0,
+            0,
+            -1.65
+          ],
+          "Rotation": [
+            0,
+            90,
+            0
+          ]
+        },
+        {
+          "Name": "BowL",
+          "Shape": "Ball",
+          "Size": [
+            0.7,
+            0.4,
+            0.7
+          ],
+          "RGB": [
+            255,
+            202,
+            91
+          ],
+          "Material": "SmoothPlastic",
+          "Offset": [
+            -0.35,
+            0.95,
+            0
+          ],
+          "Rotation": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "Name": "BowR",
+          "Shape": "Ball",
+          "Size": [
+            0.7,
+            0.4,
+            0.7
+          ],
+          "RGB": [
+            255,
+            202,
+            91
+          ],
+          "Material": "SmoothPlastic",
+          "Offset": [
+            0.35,
+            0.95,
+            0
+          ],
+          "Rotation": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "Name": "Tank",
+          "Shape": "Ball",
+          "Size": [
+            1,
+            1,
+            1
+          ],
+          "RGB": [
+            238,
+            247,
+            255
+          ],
+          "Material": "SmoothPlastic",
+          "Offset": [
+            0,
+            0.15,
+            1
+          ],
+          "Rotation": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "Name": "Grip",
+          "Shape": "Block",
+          "Size": [
+            0.6,
+            1,
+            0.8
+          ],
+          "RGB": [
+            133,
+            80,
+            54
+          ],
+          "Material": "SmoothPlastic",
+          "Offset": [
+            0,
+            -1,
+            0.5
+          ],
+          "Rotation": [
+            0,
+            0,
+            0
+          ]
+        }
+      ]
+    },
+    {
+      "Id": "W09",
+      "Name": "Aurora Sleigh Bells",
+      "Description": "Ring in a three-snowball blizzard.",
+      "Slot": "Main",
+      "Role": "burst",
+      "Damage": 140,
+      "CooldownSeconds": 1.2,
+      "ProjectileSpeed": 200,
+      "Range": 170,
+      "Price": 350000000,
+      "Currency": "Cash",
+      "RequiredBiome": 5,
+      "RequiredLevel": 25,
+      "Permanent": true,
+      "Consumable": false,
+      "SpecialEffects": {
+        "SplashRadius": 0,
+        "SplashEdgeDamageMultiplier": 1,
+        "SlowPercent": 0,
+        "SlowSeconds": 0,
+        "FreezeSeconds": 0,
+        "PierceCount": 0,
+        "ProjectilesPerShot": 3,
+        "BurstIntervalSeconds": 0.1,
+        "ChargeSeconds": 0,
+        "HomingAcquireRange": 0,
+        "HomingConeDegrees": 0,
+        "HomingTurnDegreesPerSecond": 0,
+        "GravityStudsPerSecondSquared": 0
+      },
+      "CycleSeconds": 1.2,
+      "BaseDPS": 350.0,
+      "ReferenceSavingSeconds": 6363.64,
+      "ProjectileVisual": {
+        "RGB": [
+          150,
+          255,
+          235
+        ],
+        "DiameterStuds": 1,
+        "Trail": "Mint and lavender aurora streak",
+        "TrailLifetimeSeconds": 0.15
+      },
+      "SoundIdea": "Three warm sleigh-bell notes; no metallic weapon crack.",
+      "ArtBriefHU": "Türkiz-lila miniszán mint hóvető, két arany talppal és elöl három krémszínű haranggal. A hógolyók a harangokból egymás után indulnak. A fehér hózsák és a piros fogó meleg kontraszt; az egész sziluett játékbolti szánkó, nem gépfegyver.",
+      "Parts": [
+        {
+          "Name": "Body",
+          "Shape": "Block",
+          "Size": [
+            1.7,
+            1,
+            2.4
+          ],
+          "RGB": [
+            180,
+            155,
+            242
+          ],
+          "Material": "SmoothPlastic",
+          "Offset": [
+            0,
+            0,
+            0
+          ],
+          "Rotation": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "Name": "RunnerL",
+          "Shape": "Block",
+          "Size": [
+            0.25,
+            0.3,
+            3.8
+          ],
+          "RGB": [
+            255,
+            202,
+            91
+          ],
+          "Material": "SmoothPlastic",
+          "Offset": [
+            -0.8,
+            -0.6,
+            -0.2
+          ],
+          "Rotation": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "Name": "RunnerR",
+          "Shape": "Block",
+          "Size": [
+            0.25,
+            0.3,
+            3.8
+          ],
+          "RGB": [
+            255,
+            202,
+            91
+          ],
+          "Material": "SmoothPlastic",
+          "Offset": [
+            0.8,
+            -0.6,
+            -0.2
+          ],
+          "Rotation": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "Name": "BellL",
+          "Shape": "Cylinder",
+          "Size": [
+            1.2,
+            0.6,
+            0.6
+          ],
+          "RGB": [
+            255,
+            235,
+            201
+          ],
+          "Material": "SmoothPlastic",
+          "Offset": [
+            -0.6,
+            0,
+            -1.8
+          ],
+          "Rotation": [
+            0,
+            90,
+            0
+          ]
+        },
+        {
+          "Name": "BellC",
+          "Shape": "Cylinder",
+          "Size": [
+            1.2,
+            0.6,
+            0.6
+          ],
+          "RGB": [
+            255,
+            235,
+            201
+          ],
+          "Material": "SmoothPlastic",
+          "Offset": [
+            0,
+            0,
+            -1.8
+          ],
+          "Rotation": [
+            0,
+            90,
+            0
+          ]
+        },
+        {
+          "Name": "BellR",
+          "Shape": "Cylinder",
+          "Size": [
+            1.2,
+            0.6,
+            0.6
+          ],
+          "RGB": [
+            255,
+            235,
+            201
+          ],
+          "Material": "SmoothPlastic",
+          "Offset": [
+            0.6,
+            0,
+            -1.8
+          ],
+          "Rotation": [
+            0,
+            90,
+            0
+          ]
+        },
+        {
+          "Name": "Tank",
+          "Shape": "Ball",
+          "Size": [
+            1.3,
+            1.3,
+            1.3
+          ],
+          "RGB": [
+            238,
+            247,
+            255
+          ],
+          "Material": "SmoothPlastic",
+          "Offset": [
+            0,
+            0.85,
+            0.6
+          ],
+          "Rotation": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "Name": "Grip",
+          "Shape": "Block",
+          "Size": [
+            0.6,
+            1,
+            0.7
+          ],
+          "RGB": [
+            211,
+            64,
+            82
+          ],
+          "Material": "SmoothPlastic",
+          "Offset": [
+            0,
+            -0.9,
+            0.8
+          ],
+          "Rotation": [
+            0,
+            0,
+            0
+          ]
+        }
+      ]
+    },
+    {
+      "Id": "W10",
+      "Name": "North Star Snowglobe",
+      "Description": "Shake up winter. Send a snowstorm.",
+      "Slot": "Main",
+      "Role": "charge",
+      "Damage": 1080,
+      "CooldownSeconds": 1.6,
+      "ProjectileSpeed": 170,
+      "Range": 180,
+      "Price": 700000000,
+      "Currency": "Cash",
+      "RequiredBiome": 5,
+      "RequiredLevel": 30,
+      "Permanent": true,
+      "Consumable": false,
+      "SpecialEffects": {
+        "SplashRadius": 10,
+        "SplashEdgeDamageMultiplier": 0.5,
+        "SlowPercent": 0,
+        "SlowSeconds": 0,
+        "FreezeSeconds": 0,
+        "PierceCount": 0,
+        "ProjectilesPerShot": 1,
+        "BurstIntervalSeconds": 0,
+        "ChargeSeconds": 0.8,
+        "HomingAcquireRange": 0,
+        "HomingConeDegrees": 0,
+        "HomingTurnDegreesPerSecond": 0,
+        "GravityStudsPerSecondSquared": 0
+      },
+      "CycleSeconds": 2.4,
+      "BaseDPS": 450.0,
+      "ReferenceSavingSeconds": 12727.27,
+      "ProjectileVisual": {
+        "RGB": [
+          220,
+          235,
+          255
+        ],
+        "DiameterStuds": 1.6,
+        "Trail": "White comet with tiny gold stars",
+        "TrailLifetimeSeconds": 0.15
+      },
+      "SoundIdea": "Snowglobe shimmer, toy chime crescendo, then a pillow-soft boom.",
+      "ArtBriefHU": "Kézben tartható hatalmas hógömb széles lila talpon. A fehér gömb előtt arany gyűrűs jégcső, belül türkiz gömb jelzi az északi fényt; a tetején arany Wedge csillagék. A két barna alsó fogó kétkezes hógömbjátékot ad. A primitive változat opak, a végleges mesh áttetsző héjat kaphat, de a körvonal mobilon is maradjon olvasható.",
+      "Parts": [
+        {
+          "Name": "Body",
+          "Shape": "Ball",
+          "Size": [
+            2,
+            2,
+            2
+          ],
+          "RGB": [
+            238,
+            247,
+            255
+          ],
+          "Material": "SmoothPlastic",
+          "Offset": [
+            0,
+            0.35,
+            0
+          ],
+          "Rotation": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "Name": "Base",
+          "Shape": "Cylinder",
+          "Size": [
+            0.5,
+            2.1,
+            2.1
+          ],
+          "RGB": [
+            180,
+            155,
+            242
+          ],
+          "Material": "SmoothPlastic",
+          "Offset": [
+            0,
+            -0.8,
+            0
+          ],
+          "Rotation": [
+            0,
+            0,
+            90
+          ]
+        },
+        {
+          "Name": "Barrel",
+          "Shape": "Cylinder",
+          "Size": [
+            1.8,
+            1,
+            1
+          ],
+          "RGB": [
+            100,
+            207,
+            239
+          ],
+          "Material": "SmoothPlastic",
+          "Offset": [
+            0,
+            0.15,
+            -1.7
+          ],
+          "Rotation": [
+            0,
+            90,
+            0
+          ]
+        },
+        {
+          "Name": "Muzzle",
+          "Shape": "Cylinder",
+          "Size": [
+            0.25,
+            1.35,
+            1.35
+          ],
+          "RGB": [
+            255,
+            202,
+            91
+          ],
+          "Material": "SmoothPlastic",
+          "Offset": [
+            0,
+            0.15,
+            -2.55
+          ],
+          "Rotation": [
+            0,
+            90,
+            0
+          ]
+        },
+        {
+          "Name": "Core",
+          "Shape": "Ball",
+          "Size": [
+            0.7,
+            0.7,
+            0.7
+          ],
+          "RGB": [
+            100,
+            207,
+            239
+          ],
+          "Material": "Neon",
+          "Offset": [
+            0,
+            1.15,
+            0
+          ],
+          "Rotation": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "Name": "Star",
+          "Shape": "Wedge",
+          "Size": [
+            0.65,
+            0.8,
+            0.3
+          ],
+          "RGB": [
+            255,
+            202,
+            91
+          ],
+          "Material": "SmoothPlastic",
+          "Offset": [
+            0,
+            1.75,
+            0
+          ],
+          "Rotation": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "Name": "GripL",
+          "Shape": "Block",
+          "Size": [
+            0.45,
+            1,
+            0.7
+          ],
+          "RGB": [
+            133,
+            80,
+            54
+          ],
+          "Material": "SmoothPlastic",
+          "Offset": [
+            -0.65,
+            -1.3,
+            0.3
+          ],
+          "Rotation": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "Name": "GripR",
+          "Shape": "Block",
+          "Size": [
+            0.45,
+            1,
+            0.7
+          ],
+          "RGB": [
+            133,
+            80,
+            54
+          ],
+          "Material": "SmoothPlastic",
+          "Offset": [
+            0.65,
+            -1.3,
+            0.3
+          ],
+          "Rotation": [
+            0,
+            0,
+            0
+          ]
+        }
+      ]
+    }
+  ],
+  "AmmoUpgrades": [
+    {
+      "Id": "A01",
+      "Name": "Packed Snowball",
+      "Description": "A snug squeeze for a stronger snowball.",
+      "Type": "AmmoUpgrade",
+      "Slot": "Ammo",
+      "Price": 180,
+      "Currency": "Cash",
+      "RequiredBiome": 1,
+      "RequiredLevel": 2,
+      "Permanent": true,
+      "Consumable": false,
+      "DamageMultiplier": 1.1,
+      "Damage": 0,
+      "CooldownSeconds": 0,
+      "ProjectileSpeed": 0,
+      "Range": 0,
+      "SpecialEffects": {
+        "SplashRadius": 0,
+        "SplashEdgeDamageMultiplier": 1,
+        "SlowPercent": 0,
+        "SlowSeconds": 0,
+        "FreezeSeconds": 0,
+        "PierceCount": 0,
+        "ProjectilesPerShot": 1,
+        "BurstIntervalSeconds": 0,
+        "ChargeSeconds": 0,
+        "HomingAcquireRange": 0,
+        "HomingConeDegrees": 0,
+        "HomingTurnDegreesPerSecond": 0,
+        "GravityStudsPerSecondSquared": 0
+      },
+      "MainLockSeconds": 0,
+      "ReferenceSavingSeconds": 60.0,
+      "ProjectileVisual": {
+        "RGB": [
+          238,
+          247,
+          255
+        ],
+        "DiameterStuds": 0,
+        "Trail": "Dense powder",
+        "TrailLifetimeSeconds": 0.15
+      },
+      "SoundIdea": "Soft crunchy pop."
+    },
+    {
+      "Id": "A02",
+      "Name": "Ice Core",
+      "Description": "A little icy heart, a bigger snowy bonk.",
+      "Type": "AmmoUpgrade",
+      "Slot": "Ammo",
+      "Price": 7000,
+      "Currency": "Cash",
+      "RequiredBiome": 2,
+      "RequiredLevel": 5,
+      "Permanent": true,
+      "Consumable": false,
+      "DamageMultiplier": 1.2,
+      "Damage": 0,
+      "CooldownSeconds": 0,
+      "ProjectileSpeed": 0,
+      "Range": 0,
+      "SpecialEffects": {
+        "SplashRadius": 0,
+        "SplashEdgeDamageMultiplier": 1,
+        "SlowPercent": 0,
+        "SlowSeconds": 0,
+        "FreezeSeconds": 0,
+        "PierceCount": 0,
+        "ProjectilesPerShot": 1,
+        "BurstIntervalSeconds": 0,
+        "ChargeSeconds": 0,
+        "HomingAcquireRange": 0,
+        "HomingConeDegrees": 0,
+        "HomingTurnDegreesPerSecond": 0,
+        "GravityStudsPerSecondSquared": 0
+      },
+      "MainLockSeconds": 0,
+      "ReferenceSavingSeconds": 194.44,
+      "ProjectileVisual": {
+        "RGB": [
+          100,
+          207,
+          239
+        ],
+        "DiameterStuds": 0,
+        "Trail": "Blue glints",
+        "TrailLifetimeSeconds": 0.15
+      },
+      "SoundIdea": "Tiny ice chink."
+    },
+    {
+      "Id": "A03",
+      "Name": "Peppermint Burst",
+      "Description": "Mint swirls make every snowball merrier.",
+      "Type": "AmmoUpgrade",
+      "Slot": "Ammo",
+      "Price": 240000,
+      "Currency": "Cash",
+      "RequiredBiome": 3,
+      "RequiredLevel": 10,
+      "Permanent": true,
+      "Consumable": false,
+      "DamageMultiplier": 1.25,
+      "Damage": 0,
+      "CooldownSeconds": 0,
+      "ProjectileSpeed": 0,
+      "Range": 0,
+      "SpecialEffects": {
+        "SplashRadius": 0,
+        "SplashEdgeDamageMultiplier": 1,
+        "SlowPercent": 0,
+        "SlowSeconds": 0,
+        "FreezeSeconds": 0,
+        "PierceCount": 0,
+        "ProjectilesPerShot": 1,
+        "BurstIntervalSeconds": 0,
+        "ChargeSeconds": 0,
+        "HomingAcquireRange": 0,
+        "HomingConeDegrees": 0,
+        "HomingTurnDegreesPerSecond": 0,
+        "GravityStudsPerSecondSquared": 0
+      },
+      "MainLockSeconds": 0,
+      "ReferenceSavingSeconds": 500.0,
+      "ProjectileVisual": {
+        "RGB": [
+          255,
+          155,
+          190
+        ],
+        "DiameterStuds": 0,
+        "Trail": "Peppermint sparks",
+        "TrailLifetimeSeconds": 0.15
+      },
+      "SoundIdea": "Candy tick."
+    },
+    {
+      "Id": "A04",
+      "Name": "Starlight Snow",
+      "Description": "A pinch of North Star sparkle.",
+      "Type": "AmmoUpgrade",
+      "Slot": "Ammo",
+      "Price": 33000000,
+      "Currency": "Cash",
+      "RequiredBiome": 5,
+      "RequiredLevel": 25,
+      "Permanent": true,
+      "Consumable": false,
+      "DamageMultiplier": 1.3,
+      "Damage": 0,
+      "CooldownSeconds": 0,
+      "ProjectileSpeed": 0,
+      "Range": 0,
+      "SpecialEffects": {
+        "SplashRadius": 0,
+        "SplashEdgeDamageMultiplier": 1,
+        "SlowPercent": 0,
+        "SlowSeconds": 0,
+        "FreezeSeconds": 0,
+        "PierceCount": 0,
+        "ProjectilesPerShot": 1,
+        "BurstIntervalSeconds": 0,
+        "ChargeSeconds": 0,
+        "HomingAcquireRange": 0,
+        "HomingConeDegrees": 0,
+        "HomingTurnDegreesPerSecond": 0,
+        "GravityStudsPerSecondSquared": 0
+      },
+      "MainLockSeconds": 0,
+      "ReferenceSavingSeconds": 600.0,
+      "ProjectileVisual": {
+        "RGB": [
+          255,
+          245,
+          190
+        ],
+        "DiameterStuds": 0,
+        "Trail": "Gold star dust",
+        "TrailLifetimeSeconds": 0.15
+      },
+      "SoundIdea": "Quiet star twinkle."
+    },
+    {
+      "Id": "S01",
+      "Name": "Cocoa Bomb",
+      "Description": "A marshmallow snow cloud for a crowded party.",
+      "Type": "Throwable",
+      "Slot": "Special",
+      "Price": 360000,
+      "Currency": "Cash",
+      "RequiredBiome": 3,
+      "RequiredLevel": 10,
+      "Permanent": true,
+      "Consumable": false,
+      "DamageMultiplier": 1,
+      "Damage": 120,
+      "CooldownSeconds": 12,
+      "ProjectileSpeed": 65,
+      "Range": 80,
+      "SpecialEffects": {
+        "SplashRadius": 10,
+        "SplashEdgeDamageMultiplier": 0.5,
+        "SlowPercent": 0,
+        "SlowSeconds": 0,
+        "FreezeSeconds": 0,
+        "PierceCount": 0,
+        "ProjectilesPerShot": 1,
+        "BurstIntervalSeconds": 0,
+        "ChargeSeconds": 0,
+        "HomingAcquireRange": 0,
+        "HomingConeDegrees": 0,
+        "HomingTurnDegreesPerSecond": 0,
+        "GravityStudsPerSecondSquared": 35
+      },
+      "MainLockSeconds": 0.6,
+      "ReferenceSavingSeconds": 750.0,
+      "ProjectileVisual": {
+        "RGB": [
+          255,
+          235,
+          201
+        ],
+        "DiameterStuds": 1.4,
+        "Trail": "Cream steam",
+        "TrailLifetimeSeconds": 0.15
+      },
+      "SoundIdea": "Mug clink and fluffy poof."
+    },
+    {
+      "Id": "S02",
+      "Name": "Frosty Present",
+      "Description": "Unwrap a snowy surprise. No receipt needed.",
+      "Type": "Throwable",
+      "Slot": "Special",
+      "Price": 22000000,
+      "Currency": "Cash",
+      "RequiredBiome": 5,
+      "RequiredLevel": 25,
+      "Permanent": true,
+      "Consumable": false,
+      "DamageMultiplier": 1,
+      "Damage": 600,
+      "CooldownSeconds": 15,
+      "ProjectileSpeed": 70,
+      "Range": 90,
+      "SpecialEffects": {
+        "SplashRadius": 12,
+        "SplashEdgeDamageMultiplier": 0.5,
+        "SlowPercent": 40,
+        "SlowSeconds": 3,
+        "FreezeSeconds": 0.6,
+        "PierceCount": 0,
+        "ProjectilesPerShot": 1,
+        "BurstIntervalSeconds": 0,
+        "ChargeSeconds": 0,
+        "HomingAcquireRange": 0,
+        "HomingConeDegrees": 0,
+        "HomingTurnDegreesPerSecond": 0,
+        "GravityStudsPerSecondSquared": 35
+      },
+      "MainLockSeconds": 0.6,
+      "ReferenceSavingSeconds": 400.0,
+      "ProjectileVisual": {
+        "RGB": [
+          100,
+          207,
+          239
+        ],
+        "DiameterStuds": 1.5,
+        "Trail": "Blue ribbon",
+        "TrailLifetimeSeconds": 0.15
+      },
+      "SoundIdea": "Wrapping-paper rustle and toy-bell poof."
+    }
+  ],
+  "BossRebalance": [
+    {
+      "Id": "Nutcracker",
+      "Name": "Hollow Drum Nutcracker",
+      "RequiredBiome": 2,
+      "OldHP": 900,
+      "HP": 2400,
+      "OldHPPerExtraPlayer": 0,
+      "HPPerExtraPlayer": 0,
+      "FightTimeoutSeconds": 180
+    },
+    {
+      "Id": "Golem",
+      "Name": "Lantern Snow Golem",
+      "RequiredBiome": 3,
+      "OldHP": 1800,
+      "HP": 6000,
+      "OldHPPerExtraPlayer": 0,
+      "HPPerExtraPlayer": 0,
+      "FightTimeoutSeconds": 180
+    },
+    {
+      "Id": "Yeti",
+      "Name": "Frostmitt Yeti",
+      "RequiredBiome": 4,
+      "OldHP": 3600,
+      "HP": 14000,
+      "OldHPPerExtraPlayer": 0,
+      "HPPerExtraPlayer": 0,
+      "FightTimeoutSeconds": 180
+    },
+    {
+      "Id": "Brute",
+      "Name": "Gingerclock Brute",
+      "RequiredBiome": 5,
+      "OldHP": 6000,
+      "HP": 26000,
+      "OldHPPerExtraPlayer": 0,
+      "HPPerExtraPlayer": 0,
+      "FightTimeoutSeconds": 180
+    },
+    {
+      "Id": "Krampus",
+      "Name": "Krampus",
+      "RequiredBiome": 1,
+      "OldHP": 3000,
+      "HP": 30000,
+      "OldHPPerExtraPlayer": 1500,
+      "HPPerExtraPlayer": 15000,
+      "FightTimeoutSeconds": 300
+    }
+  ],
+  "LegacyMigration": {
+    "Version": 1,
+    "GrantThroughTier": true,
+    "LauncherTierToWeaponId": {
+      "1": "W01",
+      "2": "W03",
+      "3": "W05",
+      "4": "W07"
+    }
+  },
+  "TTKAssumptions": {
+    "Formula": "(HP + HPPerExtraPlayer * (players - 1)) / (players * BaseDPS)",
+    "Players": [
+      1,
+      4
+    ],
+    "AmmoMultiplier": 1,
+    "SpecialDamage": 0,
+    "Accuracy": 1,
+    "Uptime": 1,
+    "IncludesTravelTime": false,
+    "IncludesShotRounding": false,
+    "IncludesWeakSpot": false
+  },
+  "TTKSeconds": [
+    {
+      "WeaponId": "W01",
+      "BossId": "Nutcracker",
+      "Players": 1,
+      "Seconds": 192.0,
+      "WithinTimeout": false
+    },
+    {
+      "WeaponId": "W01",
+      "BossId": "Nutcracker",
+      "Players": 4,
+      "Seconds": 48.0,
+      "WithinTimeout": true
+    },
+    {
+      "WeaponId": "W01",
+      "BossId": "Golem",
+      "Players": 1,
+      "Seconds": 480.0,
+      "WithinTimeout": false
+    },
+    {
+      "WeaponId": "W01",
+      "BossId": "Golem",
+      "Players": 4,
+      "Seconds": 120.0,
+      "WithinTimeout": true
+    },
+    {
+      "WeaponId": "W01",
+      "BossId": "Yeti",
+      "Players": 1,
+      "Seconds": 1120.0,
+      "WithinTimeout": false
+    },
+    {
+      "WeaponId": "W01",
+      "BossId": "Yeti",
+      "Players": 4,
+      "Seconds": 280.0,
+      "WithinTimeout": false
+    },
+    {
+      "WeaponId": "W01",
+      "BossId": "Brute",
+      "Players": 1,
+      "Seconds": 2080.0,
+      "WithinTimeout": false
+    },
+    {
+      "WeaponId": "W01",
+      "BossId": "Brute",
+      "Players": 4,
+      "Seconds": 520.0,
+      "WithinTimeout": false
+    },
+    {
+      "WeaponId": "W01",
+      "BossId": "Krampus",
+      "Players": 1,
+      "Seconds": 2400.0,
+      "WithinTimeout": false
+    },
+    {
+      "WeaponId": "W01",
+      "BossId": "Krampus",
+      "Players": 4,
+      "Seconds": 1500.0,
+      "WithinTimeout": false
+    },
+    {
+      "WeaponId": "W02",
+      "BossId": "Nutcracker",
+      "Players": 1,
+      "Seconds": 120.0,
+      "WithinTimeout": true
+    },
+    {
+      "WeaponId": "W02",
+      "BossId": "Nutcracker",
+      "Players": 4,
+      "Seconds": 30.0,
+      "WithinTimeout": true
+    },
+    {
+      "WeaponId": "W02",
+      "BossId": "Golem",
+      "Players": 1,
+      "Seconds": 300.0,
+      "WithinTimeout": false
+    },
+    {
+      "WeaponId": "W02",
+      "BossId": "Golem",
+      "Players": 4,
+      "Seconds": 75.0,
+      "WithinTimeout": true
+    },
+    {
+      "WeaponId": "W02",
+      "BossId": "Yeti",
+      "Players": 1,
+      "Seconds": 700.0,
+      "WithinTimeout": false
+    },
+    {
+      "WeaponId": "W02",
+      "BossId": "Yeti",
+      "Players": 4,
+      "Seconds": 175.0,
+      "WithinTimeout": true
+    },
+    {
+      "WeaponId": "W02",
+      "BossId": "Brute",
+      "Players": 1,
+      "Seconds": 1300.0,
+      "WithinTimeout": false
+    },
+    {
+      "WeaponId": "W02",
+      "BossId": "Brute",
+      "Players": 4,
+      "Seconds": 325.0,
+      "WithinTimeout": false
+    },
+    {
+      "WeaponId": "W02",
+      "BossId": "Krampus",
+      "Players": 1,
+      "Seconds": 1500.0,
+      "WithinTimeout": false
+    },
+    {
+      "WeaponId": "W02",
+      "BossId": "Krampus",
+      "Players": 4,
+      "Seconds": 937.5,
+      "WithinTimeout": false
+    },
+    {
+      "WeaponId": "W03",
+      "BossId": "Nutcracker",
+      "Players": 1,
+      "Seconds": 53.3,
+      "WithinTimeout": true
+    },
+    {
+      "WeaponId": "W03",
+      "BossId": "Nutcracker",
+      "Players": 4,
+      "Seconds": 13.3,
+      "WithinTimeout": true
+    },
+    {
+      "WeaponId": "W03",
+      "BossId": "Golem",
+      "Players": 1,
+      "Seconds": 133.3,
+      "WithinTimeout": true
+    },
+    {
+      "WeaponId": "W03",
+      "BossId": "Golem",
+      "Players": 4,
+      "Seconds": 33.3,
+      "WithinTimeout": true
+    },
+    {
+      "WeaponId": "W03",
+      "BossId": "Yeti",
+      "Players": 1,
+      "Seconds": 311.1,
+      "WithinTimeout": false
+    },
+    {
+      "WeaponId": "W03",
+      "BossId": "Yeti",
+      "Players": 4,
+      "Seconds": 77.8,
+      "WithinTimeout": true
+    },
+    {
+      "WeaponId": "W03",
+      "BossId": "Brute",
+      "Players": 1,
+      "Seconds": 577.8,
+      "WithinTimeout": false
+    },
+    {
+      "WeaponId": "W03",
+      "BossId": "Brute",
+      "Players": 4,
+      "Seconds": 144.4,
+      "WithinTimeout": true
+    },
+    {
+      "WeaponId": "W03",
+      "BossId": "Krampus",
+      "Players": 1,
+      "Seconds": 666.7,
+      "WithinTimeout": false
+    },
+    {
+      "WeaponId": "W03",
+      "BossId": "Krampus",
+      "Players": 4,
+      "Seconds": 416.7,
+      "WithinTimeout": false
+    },
+    {
+      "WeaponId": "W04",
+      "BossId": "Nutcracker",
+      "Players": 1,
+      "Seconds": 40.0,
+      "WithinTimeout": true
+    },
+    {
+      "WeaponId": "W04",
+      "BossId": "Nutcracker",
+      "Players": 4,
+      "Seconds": 10.0,
+      "WithinTimeout": true
+    },
+    {
+      "WeaponId": "W04",
+      "BossId": "Golem",
+      "Players": 1,
+      "Seconds": 100.0,
+      "WithinTimeout": true
+    },
+    {
+      "WeaponId": "W04",
+      "BossId": "Golem",
+      "Players": 4,
+      "Seconds": 25.0,
+      "WithinTimeout": true
+    },
+    {
+      "WeaponId": "W04",
+      "BossId": "Yeti",
+      "Players": 1,
+      "Seconds": 233.3,
+      "WithinTimeout": false
+    },
+    {
+      "WeaponId": "W04",
+      "BossId": "Yeti",
+      "Players": 4,
+      "Seconds": 58.3,
+      "WithinTimeout": true
+    },
+    {
+      "WeaponId": "W04",
+      "BossId": "Brute",
+      "Players": 1,
+      "Seconds": 433.3,
+      "WithinTimeout": false
+    },
+    {
+      "WeaponId": "W04",
+      "BossId": "Brute",
+      "Players": 4,
+      "Seconds": 108.3,
+      "WithinTimeout": true
+    },
+    {
+      "WeaponId": "W04",
+      "BossId": "Krampus",
+      "Players": 1,
+      "Seconds": 500.0,
+      "WithinTimeout": false
+    },
+    {
+      "WeaponId": "W04",
+      "BossId": "Krampus",
+      "Players": 4,
+      "Seconds": 312.5,
+      "WithinTimeout": false
+    },
+    {
+      "WeaponId": "W05",
+      "BossId": "Nutcracker",
+      "Players": 1,
+      "Seconds": 24.0,
+      "WithinTimeout": true
+    },
+    {
+      "WeaponId": "W05",
+      "BossId": "Nutcracker",
+      "Players": 4,
+      "Seconds": 6.0,
+      "WithinTimeout": true
+    },
+    {
+      "WeaponId": "W05",
+      "BossId": "Golem",
+      "Players": 1,
+      "Seconds": 60.0,
+      "WithinTimeout": true
+    },
+    {
+      "WeaponId": "W05",
+      "BossId": "Golem",
+      "Players": 4,
+      "Seconds": 15.0,
+      "WithinTimeout": true
+    },
+    {
+      "WeaponId": "W05",
+      "BossId": "Yeti",
+      "Players": 1,
+      "Seconds": 140.0,
+      "WithinTimeout": true
+    },
+    {
+      "WeaponId": "W05",
+      "BossId": "Yeti",
+      "Players": 4,
+      "Seconds": 35.0,
+      "WithinTimeout": true
+    },
+    {
+      "WeaponId": "W05",
+      "BossId": "Brute",
+      "Players": 1,
+      "Seconds": 260.0,
+      "WithinTimeout": false
+    },
+    {
+      "WeaponId": "W05",
+      "BossId": "Brute",
+      "Players": 4,
+      "Seconds": 65.0,
+      "WithinTimeout": true
+    },
+    {
+      "WeaponId": "W05",
+      "BossId": "Krampus",
+      "Players": 1,
+      "Seconds": 300.0,
+      "WithinTimeout": true
+    },
+    {
+      "WeaponId": "W05",
+      "BossId": "Krampus",
+      "Players": 4,
+      "Seconds": 187.5,
+      "WithinTimeout": true
+    },
+    {
+      "WeaponId": "W06",
+      "BossId": "Nutcracker",
+      "Players": 1,
+      "Seconds": 20.0,
+      "WithinTimeout": true
+    },
+    {
+      "WeaponId": "W06",
+      "BossId": "Nutcracker",
+      "Players": 4,
+      "Seconds": 5.0,
+      "WithinTimeout": true
+    },
+    {
+      "WeaponId": "W06",
+      "BossId": "Golem",
+      "Players": 1,
+      "Seconds": 50.0,
+      "WithinTimeout": true
+    },
+    {
+      "WeaponId": "W06",
+      "BossId": "Golem",
+      "Players": 4,
+      "Seconds": 12.5,
+      "WithinTimeout": true
+    },
+    {
+      "WeaponId": "W06",
+      "BossId": "Yeti",
+      "Players": 1,
+      "Seconds": 116.7,
+      "WithinTimeout": true
+    },
+    {
+      "WeaponId": "W06",
+      "BossId": "Yeti",
+      "Players": 4,
+      "Seconds": 29.2,
+      "WithinTimeout": true
+    },
+    {
+      "WeaponId": "W06",
+      "BossId": "Brute",
+      "Players": 1,
+      "Seconds": 216.7,
+      "WithinTimeout": false
+    },
+    {
+      "WeaponId": "W06",
+      "BossId": "Brute",
+      "Players": 4,
+      "Seconds": 54.2,
+      "WithinTimeout": true
+    },
+    {
+      "WeaponId": "W06",
+      "BossId": "Krampus",
+      "Players": 1,
+      "Seconds": 250.0,
+      "WithinTimeout": true
+    },
+    {
+      "WeaponId": "W06",
+      "BossId": "Krampus",
+      "Players": 4,
+      "Seconds": 156.2,
+      "WithinTimeout": true
+    },
+    {
+      "WeaponId": "W07",
+      "BossId": "Nutcracker",
+      "Players": 1,
+      "Seconds": 12.0,
+      "WithinTimeout": true
+    },
+    {
+      "WeaponId": "W07",
+      "BossId": "Nutcracker",
+      "Players": 4,
+      "Seconds": 3.0,
+      "WithinTimeout": true
+    },
+    {
+      "WeaponId": "W07",
+      "BossId": "Golem",
+      "Players": 1,
+      "Seconds": 30.0,
+      "WithinTimeout": true
+    },
+    {
+      "WeaponId": "W07",
+      "BossId": "Golem",
+      "Players": 4,
+      "Seconds": 7.5,
+      "WithinTimeout": true
+    },
+    {
+      "WeaponId": "W07",
+      "BossId": "Yeti",
+      "Players": 1,
+      "Seconds": 70.0,
+      "WithinTimeout": true
+    },
+    {
+      "WeaponId": "W07",
+      "BossId": "Yeti",
+      "Players": 4,
+      "Seconds": 17.5,
+      "WithinTimeout": true
+    },
+    {
+      "WeaponId": "W07",
+      "BossId": "Brute",
+      "Players": 1,
+      "Seconds": 130.0,
+      "WithinTimeout": true
+    },
+    {
+      "WeaponId": "W07",
+      "BossId": "Brute",
+      "Players": 4,
+      "Seconds": 32.5,
+      "WithinTimeout": true
+    },
+    {
+      "WeaponId": "W07",
+      "BossId": "Krampus",
+      "Players": 1,
+      "Seconds": 150.0,
+      "WithinTimeout": true
+    },
+    {
+      "WeaponId": "W07",
+      "BossId": "Krampus",
+      "Players": 4,
+      "Seconds": 93.8,
+      "WithinTimeout": true
+    },
+    {
+      "WeaponId": "W08",
+      "BossId": "Nutcracker",
+      "Players": 1,
+      "Seconds": 10.0,
+      "WithinTimeout": true
+    },
+    {
+      "WeaponId": "W08",
+      "BossId": "Nutcracker",
+      "Players": 4,
+      "Seconds": 2.5,
+      "WithinTimeout": true
+    },
+    {
+      "WeaponId": "W08",
+      "BossId": "Golem",
+      "Players": 1,
+      "Seconds": 25.0,
+      "WithinTimeout": true
+    },
+    {
+      "WeaponId": "W08",
+      "BossId": "Golem",
+      "Players": 4,
+      "Seconds": 6.2,
+      "WithinTimeout": true
+    },
+    {
+      "WeaponId": "W08",
+      "BossId": "Yeti",
+      "Players": 1,
+      "Seconds": 58.3,
+      "WithinTimeout": true
+    },
+    {
+      "WeaponId": "W08",
+      "BossId": "Yeti",
+      "Players": 4,
+      "Seconds": 14.6,
+      "WithinTimeout": true
+    },
+    {
+      "WeaponId": "W08",
+      "BossId": "Brute",
+      "Players": 1,
+      "Seconds": 108.3,
+      "WithinTimeout": true
+    },
+    {
+      "WeaponId": "W08",
+      "BossId": "Brute",
+      "Players": 4,
+      "Seconds": 27.1,
+      "WithinTimeout": true
+    },
+    {
+      "WeaponId": "W08",
+      "BossId": "Krampus",
+      "Players": 1,
+      "Seconds": 125.0,
+      "WithinTimeout": true
+    },
+    {
+      "WeaponId": "W08",
+      "BossId": "Krampus",
+      "Players": 4,
+      "Seconds": 78.1,
+      "WithinTimeout": true
+    },
+    {
+      "WeaponId": "W09",
+      "BossId": "Nutcracker",
+      "Players": 1,
+      "Seconds": 6.9,
+      "WithinTimeout": true
+    },
+    {
+      "WeaponId": "W09",
+      "BossId": "Nutcracker",
+      "Players": 4,
+      "Seconds": 1.7,
+      "WithinTimeout": true
+    },
+    {
+      "WeaponId": "W09",
+      "BossId": "Golem",
+      "Players": 1,
+      "Seconds": 17.1,
+      "WithinTimeout": true
+    },
+    {
+      "WeaponId": "W09",
+      "BossId": "Golem",
+      "Players": 4,
+      "Seconds": 4.3,
+      "WithinTimeout": true
+    },
+    {
+      "WeaponId": "W09",
+      "BossId": "Yeti",
+      "Players": 1,
+      "Seconds": 40.0,
+      "WithinTimeout": true
+    },
+    {
+      "WeaponId": "W09",
+      "BossId": "Yeti",
+      "Players": 4,
+      "Seconds": 10.0,
+      "WithinTimeout": true
+    },
+    {
+      "WeaponId": "W09",
+      "BossId": "Brute",
+      "Players": 1,
+      "Seconds": 74.3,
+      "WithinTimeout": true
+    },
+    {
+      "WeaponId": "W09",
+      "BossId": "Brute",
+      "Players": 4,
+      "Seconds": 18.6,
+      "WithinTimeout": true
+    },
+    {
+      "WeaponId": "W09",
+      "BossId": "Krampus",
+      "Players": 1,
+      "Seconds": 85.7,
+      "WithinTimeout": true
+    },
+    {
+      "WeaponId": "W09",
+      "BossId": "Krampus",
+      "Players": 4,
+      "Seconds": 53.6,
+      "WithinTimeout": true
+    },
+    {
+      "WeaponId": "W10",
+      "BossId": "Nutcracker",
+      "Players": 1,
+      "Seconds": 5.3,
+      "WithinTimeout": true
+    },
+    {
+      "WeaponId": "W10",
+      "BossId": "Nutcracker",
+      "Players": 4,
+      "Seconds": 1.3,
+      "WithinTimeout": true
+    },
+    {
+      "WeaponId": "W10",
+      "BossId": "Golem",
+      "Players": 1,
+      "Seconds": 13.3,
+      "WithinTimeout": true
+    },
+    {
+      "WeaponId": "W10",
+      "BossId": "Golem",
+      "Players": 4,
+      "Seconds": 3.3,
+      "WithinTimeout": true
+    },
+    {
+      "WeaponId": "W10",
+      "BossId": "Yeti",
+      "Players": 1,
+      "Seconds": 31.1,
+      "WithinTimeout": true
+    },
+    {
+      "WeaponId": "W10",
+      "BossId": "Yeti",
+      "Players": 4,
+      "Seconds": 7.8,
+      "WithinTimeout": true
+    },
+    {
+      "WeaponId": "W10",
+      "BossId": "Brute",
+      "Players": 1,
+      "Seconds": 57.8,
+      "WithinTimeout": true
+    },
+    {
+      "WeaponId": "W10",
+      "BossId": "Brute",
+      "Players": 4,
+      "Seconds": 14.4,
+      "WithinTimeout": true
+    },
+    {
+      "WeaponId": "W10",
+      "BossId": "Krampus",
+      "Players": 1,
+      "Seconds": 66.7,
+      "WithinTimeout": true
+    },
+    {
+      "WeaponId": "W10",
+      "BossId": "Krampus",
+      "Players": 4,
+      "Seconds": 41.7,
+      "WithinTimeout": true
+    }
+  ]
+}
