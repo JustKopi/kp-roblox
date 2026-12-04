@@ -274,6 +274,7 @@ function World.SendHome(player: Player, delaySeconds: number?)
 			hum.PlatformStand = false
 		end
 		root.AssemblyLinearVelocity = Vector3.zero
+		s.allowTeleportUntil = os.clock() + 2
 		root.CFrame = World.SpawnCF(plot) + Vector3.new(0, 3, 0)
 		Core.Effect("Caught", { Pos = root.Position })
 	end)
@@ -350,7 +351,8 @@ function World.Build()
 		cap.MaterialVariant = "STX_WhiteSnow"
 		local b = Data.BiomeAtZ(d.Position[3] + 1)
 		local need = b and b.RequiredSpeed or 0
-		local text = d.Label .. (need > 0 and ("\n" .. Core.Format.Money(need) .. " Speed") or "")
+		local reb = b and b.RequiredRebirth or 0
+		local text = d.Label .. (need > 0 and ("\n" .. Core.Format.Money(need) .. " Speed") or "") .. (reb > 0 and ("  •  Rebirth " .. reb) or "")
 		for _, face in ipairs({ Enum.NormalId.Front, Enum.NormalId.Back }) do
 			local gui = Instance.new("SurfaceGui")
 			gui.Face, gui.SizingMode, gui.PixelsPerStud = face, Enum.SurfaceGuiSizingMode.PixelsPerStud, 32
@@ -404,6 +406,7 @@ function World.Build()
 			g.Color = RB.RGB(b.AmbientRGB)
 			g.Transparency = 0.3
 			g:SetAttribute("RequiredSpeed", b.RequiredSpeed)
+			g:SetAttribute("RequiredRebirth", b.RequiredRebirth or 0)
 			g:SetAttribute("Biome", b.Id)
 			g.Parent = gates
 			World.Gates[b.Id] = g
@@ -584,6 +587,7 @@ function World.Build()
 			place(m, pos, 0, nests)
 			table.insert(World.Nests, {
 				Id = b.Id .. "_" .. i,
+				Def = b.NestDefs and b.NestDefs[i] or nil, -- V4: őrök (vezető + flankerek), tojás-tábla
 				Biome = b,
 				Position = V3(pos),
 				Model = m,

@@ -3,10 +3,10 @@
 return {
     ["GroundSurfaceY"] = 0,
     ["BoundsMin"] = { -900, -12, -660 },
-    ["BoundsMax"] = { 900, 120, 5320 },
+    ["BoundsMax"] = { 900, 120, 15320 },
     ["TrackWidth"] = 96,
     ["TrackZMin"] = -320,
-    ["TrackZMax"] = 5200,
+    ["TrackZMax"] = 15200,
     ["SafeReturnZ"] = 200,
     ["BasePositions"] = {
         {
@@ -874,10 +874,13 @@ return {
         ["Material"] = "Glass",
         ["Transparency"] = 0.8,
     },
-    ["HatcherOffsets"] = {
-        { -34, 0, 38 },
-        { 0, 0, 38 },
-        { 34, 0, 38 },
+    ["HatcherOffsets"] = { -- V4: 6 keltető a hátsó fal előtt (a bejárat szabad marad)
+        { -36, 0, 37 },
+        { 36, 0, 37 },
+        { -22, 0, 37 },
+        { 22, 0, 37 },
+        { -8, 0, 37 },
+        { 8, 0, 37 },
     },
     ["PendingRewardPositionOffset"] = { 34, 2, -30 },
     ["NestEggYOffset"] = 1.2,

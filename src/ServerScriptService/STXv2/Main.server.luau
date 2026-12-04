@@ -97,8 +97,10 @@ local function snapshot(player: Player, s)
 			MutationId = pet.MutationId,
 			SizeId = pet.SizeId,
 			Slot = pet.Slot,
-			Income = Config.PetIncome(pet.PetId, pet.MutationId, pet.SizeId, p.HouseTier, p.Rebirths, false) * progMult,
+			Income = Config.PetActive(pet, p) and Config.PetIncome(pet.PetId, pet.MutationId, pet.SizeId, p.HouseTier, p.Rebirths, false, p.IncomeGrandfather) * progMult or 0,
+			Dormant = not Config.PetActive(pet, p),
 			Sell = Config.PetSellValue(pet.PetId, pet.MutationId, pet.SizeId),
+			Fav = pet.Fav == true,
 		})
 	end
 	local eggs = {}
@@ -127,9 +129,10 @@ local function snapshot(player: Player, s)
 		Speed = p.Speed,
 		TrainRate = s.gain or Speed.Rate(s),
 		Activity = s.activity,
-		EffTier = Speed.Tier(s),
-		WorkCap = Config.Speed.MaxWorkPerSecondByBiome[Config.HighestBiome(p.Speed)],
-		Biome = Config.HighestBiome(p.Speed),
+		License = (Speed.License(s)),
+		Licenses = p.Licenses,
+		LicenseCredit = p.LicenseCredit or 0,
+		Biome = Config.HighestBiome(p.Speed, p.Rebirths),
 		Legacy = p.LegacyRun == true,
 		RebirthReq = Shop.RebirthReq(p, level),
 		SellQuote = s.sellQuote and { GUID = s.sellQuote.GUID, Token = s.sellQuote.Token, Price = s.sellQuote.Price, ReadyIn = math.max(0, s.sellQuote.NotBefore - t), ExpiresIn = math.max(0, s.sellQuote.Expires - t) } or nil,
@@ -246,7 +249,7 @@ end
 local function onPlayerAdded(player: Player)
 	local slot = { plotId = freePlot() }
 	loading[player] = slot
-	local profile, err, noSave = Profiles.Load(player)
+	local profile, err, noSave, session = Profiles.Load(player)
 	loading[player] = nil
 	if not player.Parent then
 		return
@@ -272,6 +275,7 @@ local function onPlayerAdded(player: Player)
 		passMult = 1,
 		dirty = true,
 		noSave = noSave,
+		session = session,
 		lastSave = os.clock(),
 	}
 	local ls = Instance.new("Folder")
@@ -344,7 +348,10 @@ task.spawn(function()
 	while true do
 		task.wait(Config.Persistence.AutosaveSeconds)
 		for player, s in pairs(Core.S) do
-			task.spawn(Profiles.Save, player, s, false)
+			task.spawn(function()
+				Profiles.Save(player, s, false)
+				Profiles.CheckLease(player, s)
+			end)
 		end
 	end
 end)

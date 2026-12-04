@@ -51,7 +51,7 @@ local function buy(player: Player, payload, s)
 	if not nearWorkshop(player) then
 		return Core.Toast(player, "Move closer to the Snow Workshop.", "Warn")
 	end
-	if Config.HighestBiome(p.Speed) < def.RequiredBiome then
+	if Config.HighestBiome(p.Speed, p.Rebirths) < def.RequiredBiome then
 		return Core.Toast(player, ("Reach %s to buy this."):format(Config.Biomes[def.RequiredBiome].Name), "Warn")
 	end
 	if Core.Level(player) < def.RequiredLevel then

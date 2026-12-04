@@ -151,6 +151,7 @@ function Eggs.SpawnAtNest(nest)
 	local E = info
 	E.State = "Nest"
 	E.Nest = nest
+	E.NestId = nest.Id -- V4 rebirth-követelmény: e körben hány különböző fészekből hozott haza tojást
 	E.Source = "Wild"
 	E.Biome = nest.Biome.Id
 	E.SpawnedAt = now()
@@ -196,7 +197,7 @@ end
 
 local function canEnterAt(s, pos: Vector3): boolean
 	local b = Data.BiomeAtZ(pos.Z)
-	return (not b) or s.profile.Speed >= b.RequiredSpeed
+	return (not b) or Config.BiomeOpen(b, s.profile.Speed, s.profile.Rebirths)
 end
 
 function Eggs.TryPickup(player: Player, E)
@@ -282,8 +283,8 @@ end
 function Eggs.Drop(player: Player, reason: string?)
 	local s = Core.S[player]
 	local E = s and s.carrying
-	if not E then
-		return
+	if not E or s.depositing then
+		return -- átadás (tartós írás) közben nem lehet elejteni
 	end
 	s.carrying = nil
 	s.reservedSlot = nil
@@ -411,15 +412,41 @@ function Eggs.Deposit(player: Player)
 			destroyLive(E)
 			return Core.Toast(player, "The ornament vanished back to its owner.", "Warn")
 		end
+		-- tartós átadás: előbb a tulajdonos "sírkövét" írjuk (a régi GUID törlendő nála),
+		-- a tolvaj új GUID-dal kapja a díszt -> részleges mentésnél sincs duplikáció
+		if s.depositing then
+			return
+		end
+		s.depositing = true
 		hatch = rec.HatchRemaining
-		os_.profile.Eggs[E.GUID] = nil
-		os_.dirty = true
-		Eggs.RenderPlot(owner)
-		Core.Toast(owner, player.DisplayName .. " stole your " .. Data.Egg[E.EggId].Name .. "!", "Bad")
+		local Profiles = require(script.Parent.Profiles)
+		local recorded = Profiles.RecordTransfer(E.OriginalOwner, E.GUID)
+		s.depositing = nil
+		if s.carrying ~= E or not player.Parent then
+			return -- közben elejtette / kilépett: a megszokott visszaadás intézi
+		end
+		if not recorded then
+			s.carrying = nil
+			s.reservedSlot = nil
+			player:SetAttribute("Carrying", nil)
+			Eggs.ReturnRaided(E)
+			destroyLive(E)
+			return Core.Toast(player, "The save service is busy – the ornament went back to its owner.", "Warn")
+		end
+		slot = s.reservedSlot or Core.FreeSlot(s, true) or slot
+		local ownerS = owner and Core.S[owner]
+		if ownerS and ownerS.profile.Eggs[E.GUID] then
+			ownerS.profile.Eggs[E.GUID] = nil
+			ownerS.dirty = true
+			Eggs.RenderPlot(owner)
+			Core.Toast(owner, player.DisplayName .. " stole your " .. Data.Egg[E.EggId].Name .. "!", "Bad")
+			task.spawn(Profiles.Save, owner, ownerS, false)
+		end
 		p.Stats.Steals = (p.Stats.Steals or 0) + 1
 	end
-	p.Eggs[E.GUID] = {
-		GUID = E.GUID,
+	local newGuid = E.Source == "Raid" and Core.GUID() or E.GUID
+	p.Eggs[newGuid] = {
+		GUID = newGuid,
 		EggId = E.EggId,
 		PetId = E.PetId,
 		MutationId = E.MutationId,
@@ -429,12 +456,20 @@ function Eggs.Deposit(player: Player)
 		PlacedAt = os.time(),
 		ProtectedUntil = os.time() + ER.PlacedEggProtectedSeconds,
 	}
+	s.dirty = true
+	if E.Source == "Raid" then
+		task.spawn(require(script.Parent.Profiles).Save, player, s, false)
+	end
 	s.carrying = nil
 	s.reservedSlot = nil
 	player:SetAttribute("Carrying", nil)
 	local source = E.Source
 	destroyLive(E)
 	p.Deliveries = (p.Deliveries or 0) + 1
+	if source == "Wild" and E.NestId then
+		p.RunNests = p.RunNests or {}
+		p.RunNests[E.NestId] = true
+	end
 	-- delivery XP (by biome of origin)
 	local b = Data.Biome[E.Biome or ""]
 	local xp = b and Config.Economy.DeliveryXPByBiome[b.Index] or Config.Economy.DeliveryXPByBiome[1]
@@ -445,18 +480,8 @@ function Eggs.Deposit(player: Player)
 	Eggs.RenderPlot(player)
 end
 
--- Give an egg straight into the pen (rewards). Returns true if placed.
-function Eggs.GrantEgg(player: Player, eggId: string, opts): boolean
-	local s = Core.S[player]
-	if not s then
-		return false
-	end
-	local slot = Core.FreeSlot(s)
-	if not slot then
-		Core.AddCash(player, Config.Economy.RewardOverflowCash)
-		Core.Toast(player, "Pen full – ornament reward turned into $" .. Config.Economy.RewardOverflowCash, "Warn")
-		return false
-	end
+-- díszt tesz egy szabad slotba (jutalom vagy postaláda)
+local function placeReward(player: Player, s, slot: number, eggId: string, opts)
 	local info = Eggs.Roll(eggId, opts)
 	s.profile.Eggs[info.GUID] = {
 		GUID = info.GUID,
@@ -469,10 +494,54 @@ function Eggs.GrantEgg(player: Player, eggId: string, opts): boolean
 		PlacedAt = os.time(),
 		ProtectedUntil = os.time() + ER.PlacedEggProtectedSeconds,
 	}
-	Core.Toast(player, "Reward ornament: " .. Data.Egg[eggId].Name .. " placed in your pen!", "Good")
 	Eggs.RenderPlot(player)
 	s.dirty = true
+end
+
+local MAILBOX_MAX = 40
+
+-- Give an egg straight into the pen (rewards). Returns true if placed.
+-- Tele karámnál a jutalom a tartós postaládába kerül, és automatikusan megérkezik, ha felszabadul egy hely.
+function Eggs.GrantEgg(player: Player, eggId: string, opts): boolean
+	local s = Core.S[player]
+	if not s or not Data.Egg[eggId] then
+		return false
+	end
+	local slot = Core.FreeSlot(s)
+	local name = Data.Egg[eggId].Name
+	if not slot then
+		local mb = s.profile.Mailbox
+		if #mb < MAILBOX_MAX then
+			table.insert(mb, { EggId = eggId, PetId = opts and opts.PetId or nil, At = os.time() })
+			s.dirty = true
+			Core.Toast(player, ("Pen full – %s waits in your mailbox (%d). It arrives when a slot frees up."):format(name, #mb), "Warn")
+		else
+			Core.AddCash(player, Config.Economy.RewardOverflowCash)
+			Core.Toast(player, "Mailbox full – ornament reward turned into $" .. Config.Economy.RewardOverflowCash, "Warn")
+		end
+		return false
+	end
+	placeReward(player, s, slot, eggId, opts)
+	Core.Toast(player, "Reward ornament: " .. name .. " placed in your pen!", "Good")
 	return true
+end
+
+-- postaláda: ha van szabad hely, egy díszt kiveszünk és lerakunk
+local function deliverMail(player: Player, s)
+	local mb = s.profile.Mailbox
+	if #mb == 0 or s.carrying then
+		return
+	end
+	local slot = Core.FreeSlot(s)
+	if not slot then
+		return
+	end
+	local m = table.remove(mb, 1)
+	if type(m) == "table" and Data.Egg[m.EggId] then
+		placeReward(player, s, slot, m.EggId, m.PetId and { PetId = m.PetId } or nil)
+		Core.Toast(player, ("Mailbox: %s placed in your pen!%s"):format(Data.Egg[m.EggId].Name, #mb > 0 and (" (" .. #mb .. " left)") or ""), "Good")
+	end
+	s.dirty = true
 end
 
 -- Raid (steal an unhatched egg from another lodge) -----------------------------------------------
@@ -638,6 +707,12 @@ function Eggs.RenderPlot(player: Player)
 	for _, pet in pairs(p.Pets) do
 		local def = Data.Pet[pet.PetId]
 		local m = Eggs.MakePetModel(def, pet.SizeId, pet.MutationId, Config.Base.PetDisplayScale)
+		-- V4: 8x5 rács, a kirakat-modell legfeljebb 6x6 alapterületű (a Giant bónusza és címkéje marad)
+		local _, ext = m:GetBoundingBox()
+		local foot = math.max(ext.X, ext.Z)
+		if foot > 6 then
+			m:ScaleTo(m:GetScale() * 6 / foot)
+		end
 		m:PivotTo(plot.SlotCF[pet.Slot] * CFrame.new(0, 1.1, 0) * CFrame.Angles(0, math.pi, 0))
 		m.Parent = plot.Content
 		-- címke a szimulátor-stílusban: ritkaság / név / bevétel
@@ -646,8 +721,13 @@ function Eggs.RenderPlot(player: Player)
 		local sz = pet.SizeId ~= "Regular" and (pet.SizeId .. " ") or ""
 		RB.Label(bb, def.Rarity, Data.RarityColor(def.Rarity), 24, 0)
 		RB.Label(bb, sz .. mut .. def.Name, Color3.new(1, 1, 1), 22, 25)
-		local inc = Config.PetIncome(pet.PetId, pet.MutationId, pet.SizeId, house, p.Rebirths, false)
-		RB.Label(bb, "$" .. Format.Rate(inc) .. "/s", Color3.fromRGB(90, 230, 80), 24, 50)
+		if Config.PetActive(pet, p) then
+			local inc = Config.PetIncome(pet.PetId, pet.MutationId, pet.SizeId, house, p.Rebirths, false, p.IncomeGrandfather)
+			RB.Label(bb, "$" .. Format.Rate(inc) .. "/s", Color3.fromRGB(90, 230, 80), 24, 50)
+		else
+			local ob = Config.Biomes[Config.PetOriginBiome(pet.PetId) or 1]
+			RB.Label(bb, "Dormant – reach " .. (ob and ob.Name or "its biome"), Color3.fromRGB(170, 180, 210), 18, 50)
+		end
 	end
 	s.dirty = true
 end
@@ -665,7 +745,9 @@ function Eggs.IncomePerSecond(s): number
 	local p = s.profile
 	local total = 0
 	for _, pet in pairs(p.Pets) do
-		total += Config.PetIncome(pet.PetId, pet.MutationId, pet.SizeId, p.HouseTier, p.Rebirths, Core.Flags.DoubleCash)
+		if Config.PetActive(pet, p) then
+			total += Config.PetIncome(pet.PetId, pet.MutationId, pet.SizeId, p.HouseTier, p.Rebirths, Core.Flags.DoubleCash, p.IncomeGrandfather)
+		end
 	end
 	-- barát-bónusz (Rewards: s.friendMult, max 1.10) × saját fejlődés (szint + Speed)
 	return total * (s.friendMult or 1) * Config.ProgressIncomeMult(Data.Level(p.XP), p.Speed)
@@ -713,12 +795,18 @@ local function sellBlocked(player: Player, s, guid: string): string?
 	if not pet then
 		return "That pet is no longer in your pen."
 	end
+	if not Config.PetActive(pet, p) then
+		return "This pet is dormant – reach its biome first to sell it."
+	end
 	local n = 0
 	for _ in pairs(p.Pets) do
 		n += 1
 	end
 	if n < 2 then
 		return "You can't sell your last pet."
+	end
+	if pet.Fav then
+		return "This pet is a favorite – unstar it first."
 	end
 	if Config.PetSellValue(pet.PetId, pet.MutationId, pet.SizeId) <= 0 then
 		return "This pet can't be sold."
@@ -780,6 +868,11 @@ end
 -- Loops --------------------------------------------------------------------------------------------
 local function secondTick()
 	local t = now()
+	for player, s in pairs(Core.S) do
+		if #s.profile.Mailbox > 0 then
+			deliverMail(player, s)
+		end
+	end
 	-- nests
 	for _, nest in ipairs(World.Nests) do
 		if nest.Egg == nil then
@@ -913,6 +1006,18 @@ function Eggs.Start()
 		if type(payload.GUID) == "string" and type(payload.Token) == "string" then
 			Eggs.SellConfirm(player, payload.GUID, payload.Token)
 		end
+	end)
+	-- kedvenc jelölés (eladásvédelem)
+	Core.Handle("FavPet", function(player, payload, s)
+		local pet = type(payload.GUID) == "string" and s.profile.Pets[payload.GUID]
+		if not pet then
+			return
+		end
+		pet.Fav = not pet.Fav or nil
+		if s.sellQuote and s.sellQuote.GUID == payload.GUID then
+			s.sellQuote = nil
+		end
+		s.dirty = true
 	end)
 	Core.Handle("SellCancel", function(player, _, s)
 		s.sellQuote = nil

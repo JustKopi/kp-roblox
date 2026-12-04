@@ -240,19 +240,19 @@ function Barn.Build(parent: Instance, origin: CFrame)
 	stack(44.5, -35, 0, 2)
 	stack(-44.5, 30, 0, 3)
 	stack(44.5, 34, 0, 1)
-	stack(-44, 14, 90, 1)
+	stack(-46, 14, 90, 1)
 	-- itató vályú
 	for _, s in ipairs({ -1, 1 }) do
-		local tc = L(CFrame.new(s * 45, 0, -8))
+		local tc = L(CFrame.new(s * 46.3, 0, -8))
 		deco(part(f, "Trough", Vector3.new(3.2, 2.2, 9), tc * CFrame.new(0, 1.1, 0), BEAM, Enum.Material.Wood))
 		local water = deco(part(f, "TroughWater", Vector3.new(2.4, 0.2, 8.2), tc * CFrame.new(0, 2.05, 0), Color3.fromRGB(110, 170, 210), Enum.Material.Glass))
 		water.Transparency = 0.3
 	end
 	-- ládák, tejeskannák, vasvilla
-	local crate = part(f, "Crate", Vector3.new(4, 4, 4), L(CFrame.new(44.5, 2, 16) * CFrame.Angles(0, math.rad(12), 0)), Color3.fromRGB(150, 110, 70), Enum.Material.WoodPlanks)
+	local crate = part(f, "Crate", Vector3.new(4, 4, 4), L(CFrame.new(46, 2, 16) * CFrame.Angles(0, math.rad(4), 0)), Color3.fromRGB(150, 110, 70), Enum.Material.WoodPlanks)
 	part(f, "Crate", Vector3.new(3, 3, 3), crate.CFrame * CFrame.new(0, 3.5, 0) * CFrame.Angles(0, math.rad(25), 0), Color3.fromRGB(140, 100, 62), Enum.Material.WoodPlanks)
 	for i, z in ipairs({ 22, 24.5 }) do
-		local can = L(CFrame.new(45, 0, z + 0.3 * i))
+		local can = L(CFrame.new(46.3, 0, z + 0.3 * i))
 		deco(part(f, "MilkCan", Vector3.new(2.6, 1.8, 1.8), can * CFrame.new(0, 1.3, 0) * CFrame.Angles(0, 0, math.rad(90)), Color3.fromRGB(190, 196, 204), Enum.Material.Metal, Enum.PartType.Cylinder))
 		deco(part(f, "MilkCanTop", Vector3.new(0.6, 1.1, 1.1), can * CFrame.new(0, 2.9, 0) * CFrame.Angles(0, 0, math.rad(90)), Color3.fromRGB(170, 176, 184), Enum.Material.Metal, Enum.PartType.Cylinder))
 	end

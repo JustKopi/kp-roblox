@@ -156,6 +156,17 @@ local BIOME_SET = {
 	B3 = { Small = { { "SnowyBoulder", 6, 9 }, { "Iceberg", 6, 9 } }, Big = { { "Iceberg", 16, 26 }, { "SnowyRedwood", 60, 85 } } },
 	B4 = { Small = { { "TreeStump", 5, 8 }, { "SnowyBoulder", 6, 9 } }, Big = { { "SnowyRedwood", 70, 100 }, { "SnowyLog", 8, 11 } } },
 	B5 = { Small = { { "Iceberg", 6, 9 }, { "SnowPile", 4, 6 } }, Big = { { "Iceberg", 18, 28 }, { "SnowyRedwood", 70, 100 } } },
+	-- V4 biomok
+	B6 = { Small = { { "TreeStump", 5, 8 }, { "SnowyLog", 6, 8 } }, Big = { { "SnowyRedwood", 75, 105 }, { "SnowyLog", 9, 12 } } }, -- fatelep
+	B7 = { Small = { { "Iceberg", 5, 8 }, { "SnowPile", 4, 6 } }, Big = { { "Iceberg", 20, 30 }, { "SnowyBoulder", 12, 16 } } }, -- kikötő
+	B8 = { Small = { { "SnowPile", 4, 6 }, { "TreeStump", 5, 7 } }, Big = { { "SnowyRedwood", 60, 85 } } }, -- játékgyár
+	B9 = { Small = { { "SnowyBoulder", 5, 8 }, { "TreeStump", 4, 6 } }, Big = { { "SnowyRedwood", 65, 95 } } }, -- üvegház
+	B10 = { Small = { { "SnowyBoulder", 7, 11 }, { "Iceberg", 6, 9 } }, Big = { { "SnowyBoulder", 18, 28 }, { "Iceberg", 18, 26 } } }, -- kristálybánya
+	B11 = { Small = { { "SnowPile", 5, 8 }, { "Iceberg", 5, 8 } }, Big = { { "Iceberg", 22, 32 } } }, -- felhőút
+	B12 = { Small = { { "SnowyBoulder", 6, 9 }, { "SnowPile", 4, 6 } }, Big = { { "SnowyRedwood", 70, 100 }, { "SnowyBoulder", 14, 20 } } }, -- postavár
+	B13 = { Small = { { "SnowyBoulder", 6, 10 }, { "Iceberg", 5, 8 } }, Big = { { "SnowyBoulder", 16, 24 }, { "SnowyRedwood", 70, 95 } } }, -- csillagvizsgáló
+	B14 = { Small = { { "SnowPile", 4, 6 }, { "TreeStump", 5, 7 } }, Big = { { "SnowyRedwood", 65, 95 }, { "SnowyLog", 8, 10 } } }, -- rózsakert
+	B15 = { Small = { { "Iceberg", 6, 10 }, { "SnowyBoulder", 6, 9 } }, Big = { { "Iceberg", 24, 34 }, { "SnowyRedwood", 75, 105 } } }, -- határvidék
 }
 local function biomeDecor(parent)
 	local f = Instance.new("Folder")
@@ -174,7 +185,7 @@ local function biomeDecor(parent)
 	for _, d in ipairs(world and world:GetDescendants() or {}) do
 		if d:IsA("ProximityPrompt") and d.Parent and d.Parent:IsA("BasePart") then
 			table.insert(keep, d.Parent.Position)
-		elseif d:IsA("Model") and d.Name:match("^G%d$") then
+		elseif (d:IsA("Model") and d.Name:match("^G%d+$")) or (d:IsA("BasePart") and d.Name == "KeepClear") then
 			table.insert(keep, d:GetPivot().Position)
 		end
 	end
@@ -188,9 +199,13 @@ local function biomeDecor(parent)
 		return true
 	end
 	local n = 0
-	for z = 440, 4860, 70 do -- Z 215..400: vásári falu (Village.luau); 4880-tól a Great Tree Heist (Heist.luau)
+	local zEnd = Core.Config.Biomes[#Core.Config.Biomes].ZMax - 30
+	for z = 440, zEnd, 70 do -- Z 215..400: vásári falu (Village.luau); a B5 vége (4880+) a Great Tree Heist ligete
 		local b = Data.BiomeAtZ(z)
 		local set = b and BIOME_SET[b.Id]
+		if b and b.Id == "B5" and z > 4860 then
+			set = nil
+		end
 		if set then
 			for _, side in ipairs({ -1, 1 }) do
 				-- kicsi a futóút mellett, nagy a fal előtt
@@ -198,7 +213,7 @@ local function biomeDecor(parent)
 					local x = side * (band[2] + rng:NextNumber(0, band[3]))
 					local pz = z + rng:NextNumber(-25, 25)
 					local hit = workspace:Raycast(Vector3.new(x, 300, pz), Vector3.new(0, -400, 0), params)
-					if hit and (hit.Instance == workspace.Terrain or hit.Instance.Name:match("^B%dGround$")) and free(x, pz, band[4]) then
+					if hit and (hit.Instance == workspace.Terrain or hit.Instance.Name:match("^B%d+Ground$")) and free(x, pz, band[4]) then
 						local pick = band[1][rng:NextInteger(1, #band[1])]
 						local h = rng:NextNumber(pick[2], pick[3])
 						local m = prop(f, pick[1], h, Vector3.new(x, hit.Position.Y, pz), rng:NextNumber(0, 360))

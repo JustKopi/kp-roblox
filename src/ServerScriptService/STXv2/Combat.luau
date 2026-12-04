@@ -98,6 +98,21 @@ local function damageEntity(e, player: Player, amount: number)
 	if e.Dead then
 		return
 	end
+	-- V4: rebirth-kapus boss – jogosultság nélkül nem sebezhető
+	local gate = e.GateId or (e.Parent and e.Parent.GateId)
+	if gate then
+		local ps = Core.S[player]
+		if not (ps and Config.BossOpen(gate, ps.profile.Rebirths)) then
+			if ps and os.clock() - (ps.lastGateToast or 0) > 4 then
+				ps.lastGateToast = os.clock()
+				Core.Toast(player, ("Reach Rebirth %d to fight %s!"):format(Config.BossGates[gate].Rebirth, e.Parent and e.Parent.Name or e.Name), "Warn")
+			end
+			return
+		end
+	end
+	e.FirstHitAt = e.FirstHitAt or os.clock()
+	e.FirstHit = e.FirstHit or {}
+	e.FirstHit[player] = e.FirstHit[player] or os.clock()
 	amount = math.max(1, math.floor(math.min(amount, BOSS.DamageCapPerHit) + 0.5))
 	e.HP = math.max(0, e.HP - amount)
 	if e.Kind ~= "Minion" or not e.Parent then
@@ -638,6 +653,49 @@ local function nextBossUnix(now)
 	return Config.NextKrampusUnix(now)
 end
 
+-- V4: csak a jogosult (elég rebirth) játékosok
+local function eligibleOnly(list, id: string)
+	local out = {}
+	for _, pl in ipairs(list) do
+		local ps = Core.S[pl]
+		if ps and Config.BossOpen(id, ps.profile.Rebirths) then
+			table.insert(out, pl)
+		end
+	end
+	return out
+end
+local function toastEligible(id: string, text: string)
+	for pl, ps in pairs(Core.S) do
+		if Config.BossOpen(id, ps.profile.Rebirths) then
+			Core.Toast(pl, text, "Boss")
+		end
+	end
+end
+
+-- V4 kudarc / timeout: >=45 s aktív részvétel és max(30, HP×1%) sebzés után kis vigaszdíj (tojás nincs);
+-- ugyanazt a tartós cooldownt fogyasztja, mint a siker, így nem farmolható
+local function failReward(e, name: string, key: string, cooldown: number)
+	local F = Config.BossFail
+	local goal = math.max(F.MinDamage, e.MaxHP * F.DamageFraction)
+	local now = os.clock()
+	for player, dmg in pairs(e.Damage) do
+		local ps = Core.S[player]
+		local since = e.FirstHit and e.FirstHit[player]
+		if ps and player.Parent and dmg >= goal and since and now - since >= F.ActiveSeconds then
+			local cds = ps.profile.MiniCooldowns
+			if (tonumber(cds[key]) or 0) <= os.time() then
+				cds[key] = os.time() + cooldown
+				local p = ps.profile
+				local inc = math.min(Eggs.IncomePerSecond(ps), Config.ReferenceIncome(Config.HighestBiome(p.Speed, p.Rebirths)))
+				local cash = math.max(1, math.floor(inc * F.IncomeSeconds))
+				Core.AddCash(player, cash)
+				Core.AddXP(player, F.XP)
+				Core.Toast(player, ("%s got away! Consolation: $%s and %d XP"):format(name, Format.Money(cash), F.XP), "Info")
+			end
+		end
+	end
+end
+
 local function rewardBoss(e, victory: boolean)
 	local goal = Config.ContributionGoal(e.MaxHP, BOSS.ContributionFraction, BOSS.ContributionMinDamage)
 	local top, topDmg = nil, 0
@@ -681,14 +739,14 @@ local function bossFight()
 	local hp = Config.KrampusHP(math.max(BOSS.MinPlayers, alive))
 	local model = RB.Get("Krampus", BOSS.Recipe, 20)
 	local center = RB.V3(BOSS.Position)
-	local e = newEntity("Boss", model, CFrame.new(center) * CFrame.Angles(0, math.pi, 0), hp, "KRAMPUS", {})
+	local e = newEntity("Boss", model, CFrame.new(center) * CFrame.Angles(0, math.pi, 0), hp, "KRAMPUS", { GateId = "Krampus" })
 	Combat.Boss = e
 	local ends = Core.Unix() + BOSS.FightSeconds
 	pub:SetAttribute("BossState", "Fight")
 	pub:SetAttribute("BossEnds", ends)
 	pub:SetAttribute("BossHP", hp)
 	pub:SetAttribute("BossMaxHP", hp)
-	Core.ToastAll("KRAMPUS has arrived! The arena gates are sealed!", "Boss")
+	toastEligible("Krampus", "KRAMPUS has arrived! The arena gates are sealed!")
 	Core.Effect("BossSpawn", { Pos = center })
 	local victory = false
 	e.OnDeath = function()
@@ -733,10 +791,11 @@ local function bossFight()
 	end
 	pub:SetAttribute("BossHP", e.HP)
 	if victory then
-		Core.ToastAll("Krampus defeated! Rewards sent to the heroes!", "Boss")
+		toastEligible("Krampus", "Krampus defeated! Rewards sent to the heroes!")
 		Core.Effect("BossDefeat", { Pos = center })
 	else
-		Core.ToastAll("Krampus left. Try next time!", "Boss")
+		toastEligible("Krampus", "Krampus left. Try next time!")
+		failReward(e, "Krampus", "Krampus", 1800)
 	end
 	rewardBoss(e, victory)
 	removeEntity(e)
@@ -775,7 +834,7 @@ local function bossScheduler()
 			if not announced and nextAt - Core.Unix() <= BOSS.AnnouncementSeconds then
 				announced = true
 				pub:SetAttribute("BossState", "Soon")
-				Core.ToastAll("Krampus arrives in 1 minute! Join before the gates close!", "Boss")
+				toastEligible("Krampus", "Krampus arrives in 1 minute! Join before the gates close!")
 			end
 			task.wait(1)
 		end
@@ -799,9 +858,10 @@ local function rewardMini(e, def)
 	for player, dmg in pairs(e.Damage) do
 		local s = Core.S[player]
 		if s and player.Parent and dmg >= goal then
-			s.miniCooldown = s.miniCooldown or {}
-			if (s.miniCooldown[def.Id] or 0) <= os.clock() then
-				s.miniCooldown[def.Id] = os.clock() + def.RewardCooldownSeconds
+			-- tartós (UTC) cooldown a profilban: szerverváltással nem kerülhető meg
+			local cds = s.profile.MiniCooldowns
+			if (tonumber(cds[def.Id]) or 0) <= os.time() then
+				cds[def.Id] = os.time() + def.RewardCooldownSeconds
 				Core.AddCash(player, def.RewardCash)
 				Core.AddXP(player, def.RewardXP)
 				Eggs.GrantEgg(player, def.RewardEgg, { PetId = def.GuaranteedPet })
@@ -818,10 +878,10 @@ local function miniLoop(def)
 	local home = RB.V3(def.Position)
 	while true do
 		local model = RB.Get(miniModelId[def.Id], def.Recipe, 14)
-		local e = newEntity("Mini", model, CFrame.new(home), def.HP, def.Name, {})
+		local e = newEntity("Mini", model, CFrame.new(home), def.HP, def.Name, { GateId = def.Id })
 		Combat.Minis[def.Id] = e
 		local biome = Data.BiomeAtZ(home.Z)
-		Core.Effect("MiniSpawn", { Name = def.Name, Where = biome and biome.Name or "the wilds" })
+		Core.Effect("MiniSpawn", { Id = def.Id, Name = def.Name, Where = biome and biome.Name or "the wilds" })
 		local dead = false
 		e.OnDeath = function()
 			dead = true
@@ -829,14 +889,22 @@ local function miniLoop(def)
 		local emptySince = nil
 		local cooldowns = {}
 		local rot = 1
+		local timedOut = false
 		while not dead do
-			local near = playersNear(home, def.ArenaRadius)
+			-- V4: az első találattól számított időkorlát, utána a boss elmenekül (vigaszdíj)
+			if e.FirstHitAt and os.clock() - e.FirstHitAt > (def.FightTimeoutSeconds or 180) then
+				timedOut = true
+				break
+			end
+			local near = eligibleOnly(playersNear(home, def.ArenaRadius), def.Id)
 			if #near == 0 then
 				emptySince = emptySince or os.clock()
 				e.Npc:MoveTo(home, def.MoveSpeed, home.Y)
 				if os.clock() - emptySince > def.ResetAfterEmptySeconds and e.HP < e.MaxHP then
 					e.HP = e.MaxHP
 					e.Damage = {}
+					e.FirstHitAt = nil
+					e.FirstHit = {}
 					e.Fill.Size = UDim2.fromScale(1, 1)
 				end
 				task.wait(0.5)
@@ -868,8 +936,12 @@ local function miniLoop(def)
 				task.wait(def.AttackGapSeconds)
 			end
 		end
-		Core.Effect("BossDefeat", { Pos = e.Npc:Position() })
-		rewardMini(e, def)
+		if timedOut then
+			failReward(e, def.Name, def.Id, def.RewardCooldownSeconds)
+		else
+			Core.Effect("BossDefeat", { Pos = e.Npc:Position() })
+			rewardMini(e, def)
+		end
 		removeEntity(e)
 		Combat.Minis[def.Id] = nil
 		task.wait(def.RespawnSeconds)
@@ -881,23 +953,64 @@ local function lockedOut(player: Player)
 	return pub:GetAttribute("BossState") == "Fight" and not (Combat.Roster and Combat.Roster[player])
 end
 
+-- teleport-feltételek (szerver): hely, hordozott tárgy, farablás / kézbesítés állapota
+local function busyCarrying(player: Player, s): string?
+	if s.carrying then
+		return "Place your ornament first."
+	end
+	if s.job then
+		return "Finish your gift delivery first."
+	end
+	local Heist = require(script.Parent.Heist)
+	if Heist.S and Heist.S.Player == player then
+		return "You are carrying the Great Tree!"
+	end
+	if s.heist then
+		return "You're in the Great Tree heist!"
+	end
+	return nil
+end
+
+local PORTAL_RANGE = 18
 local function arenaEnter(player: Player, _, s)
+	local root = Core.Root(player)
+	if not root or not s then
+		return
+	end
+	-- csak a portál mellől (a prompt távolsága + tűrés)
+	local portal = World.ArenaPortal
+	if not portal or (root.Position - portal.Position).Magnitude > PORTAL_RANGE then
+		return
+	end
+	if not Config.BossOpen("Krampus", s.profile.Rebirths) then
+		return Core.Toast(player, ("Krampus unlocks at Rebirth %d."):format(Config.BossGates.Krampus.Rebirth), "Warn")
+	end
 	if lockedOut(player) then
 		return Core.Toast(player, "The battle already started – wait for the next Krampus!", "Warn")
 	end
-	if s.carrying then
-		return Core.Toast(player, "Place your ornament before joining the battle.", "Warn")
+	local why = busyCarrying(player, s)
+	if why then
+		return Core.Toast(player, why, "Warn")
 	end
-	local root = Core.Root(player)
-	if root then
-		root.CFrame = CFrame.new(RB.V3(Config.Map.ArenaEntrance) + Vector3.new(0, 2, 0))
-	end
+	s.allowTeleportUntil = os.clock() + 2
+	root.CFrame = CFrame.new(RB.V3(Config.Map.ArenaEntrance) + Vector3.new(0, 2, 0))
 end
-local function arenaLeave(player: Player)
+local function arenaLeave(player: Player, _, s)
 	local root = Core.Root(player)
-	if root then
-		root.CFrame = CFrame.new(RB.V3(Config.Map.ArenaReturn) + Vector3.new(0, 2, 0))
+	if not root or not s then
+		return
 	end
+	-- csak az arénából / a bejárata elől lehet "hazaugrani"; hordozott tárggyal soha
+	local c = RB.V3(Config.Map.ArenaCenter)
+	local near = math.abs(root.Position.X - c.X) < 130 and root.Position.Z > c.Z - 170 and root.Position.Z < c.Z + 130
+	if not (inArena(root.Position) or near) then
+		return
+	end
+	if busyCarrying(player, s) then
+		return
+	end
+	s.allowTeleportUntil = os.clock() + 2
+	root.CFrame = CFrame.new(RB.V3(Config.Map.ArenaReturn) + Vector3.new(0, 2, 0))
 end
 
 function Combat.Start()
@@ -926,14 +1039,18 @@ function Combat.Start()
 			for player, s in pairs(Core.S) do
 				local r = Core.Root(player)
 				local inside = r and inArena(r.Position) or false
-				if inside and lockedOut(player) then
+				if inside and (lockedOut(player) or not Config.BossOpen("Krampus", s.profile.Rebirths)) then
 					-- késve érkezett: vissza a bejárat elé
 					r.AssemblyLinearVelocity = Vector3.zero
 					r.CFrame = CFrame.new(RB.V3(Config.Map.ArenaReturn) + Vector3.new(0, 3, 0))
 					inside = false
 					if os.clock() - (s.lastLockToast or 0) > 3 then
 						s.lastLockToast = os.clock()
-						Core.Toast(player, "The battle already started – wait for the next Krampus!", "Warn")
+						if Config.BossOpen("Krampus", s.profile.Rebirths) then
+							Core.Toast(player, "The battle already started – wait for the next Krampus!", "Warn")
+						else
+							Core.Toast(player, ("Krampus unlocks at Rebirth %d."):format(Config.BossGates.Krampus.Rebirth), "Warn")
+						end
 					end
 				end
 				if s.inArena ~= inside then

@@ -337,6 +337,17 @@ local THEME = {
 	B3 = { scenes = { "iceHut", "iceHut", "campfire", "cairn" }, glow = rgb(170, 220, 255), bush = rgb(60, 100, 90), tent = rgb(200, 80, 60) },
 	B4 = { scenes = { "cabin", "campfire", "rabbits", "bushes", "fence", "tent" }, glow = WARM, bush = rgb(66, 92, 50), tent = rgb(120, 140, 60) },
 	B5 = { scenes = { "tent", "cairn", "campfire", "cairn", "iceHut" }, glow = rgb(190, 150, 255), bush = rgb(70, 80, 100), tent = rgb(110, 70, 150) },
+	-- V4 biomok (a fény a biome-paletta kiemelő színe)
+	B6 = { scenes = { "cabin", "campfire", "fence", "cabin", "bushes" }, glow = rgb(220, 159, 83), bush = rgb(45, 70, 60), tent = rgb(140, 90, 50) },
+	B7 = { scenes = { "iceHut", "campfire", "fence", "cabin" }, glow = rgb(244, 208, 122), bush = rgb(40, 80, 90), tent = rgb(30, 78, 106) },
+	B8 = { scenes = { "tent", "cabin", "campfire", "rabbits", "fence" }, glow = rgb(232, 183, 166), bush = rgb(88, 130, 110), tent = rgb(116, 35, 66) },
+	B9 = { scenes = { "bushes", "cabin", "rabbits", "bushes", "fence" }, glow = rgb(244, 229, 171), bush = rgb(42, 116, 99), tent = rgb(170, 230, 205) },
+	B10 = { scenes = { "cairn", "campfire", "tent", "cairn" }, glow = rgb(111, 226, 245), bush = rgb(60, 58, 90), tent = rgb(125, 104, 210) },
+	B11 = { scenes = { "iceHut", "cairn", "tent", "iceHut" }, glow = rgb(238, 185, 225), bush = rgb(128, 174, 218), tent = rgb(235, 239, 255) },
+	B12 = { scenes = { "cabin", "fence", "campfire", "tent", "cabin" }, glow = rgb(255, 190, 120), bush = rgb(69, 103, 90), tent = rgb(151, 43, 53) },
+	B13 = { scenes = { "tent", "cairn", "campfire", "iceHut" }, glow = rgb(255, 215, 136), bush = rgb(50, 60, 100), tent = rgb(28, 35, 83) },
+	B14 = { scenes = { "bushes", "rabbits", "fence", "cabin", "bushes" }, glow = rgb(231, 153, 183), bush = rgb(95, 120, 90), tent = rgb(95, 44, 99) },
+	B15 = { scenes = { "iceHut", "campfire", "cairn", "tent", "cabin" }, glow = rgb(110, 228, 213), bush = rgb(40, 80, 90), tent = rgb(22, 57, 78) },
 }
 
 local function biomeScenes(parent)
@@ -349,7 +360,7 @@ local function biomeScenes(parent)
 	for _, d in ipairs(parent:GetDescendants()) do
 		if d:IsA("ProximityPrompt") and d.Parent and d.Parent:IsA("BasePart") then
 			table.insert(keep, d.Parent.Position)
-		elseif (d:IsA("Model") and d.Name:match("^G%d$")) or (d:IsA("BasePart") and (d.Name == "Pond" or d.Name == "Crystal")) then
+		elseif (d:IsA("Model") and d.Name:match("^G%d+$")) or (d:IsA("BasePart") and (d.Name == "Pond" or d.Name == "Crystal" or d.Name == "KeepClear")) then
 			table.insert(keep, d:GetPivot().Position)
 		end
 	end
@@ -367,7 +378,7 @@ local function biomeScenes(parent)
 		local theme = THEME[b.Id]
 		if theme then
 			local z1 = math.max(b.ZMin + 40, VILLAGE_Z[2] + 20)
-			local z2 = math.min(b.ZMax - 40, HEIST_Z - 30)
+			local z2 = b.Id == "B5" and math.min(b.ZMax - 40, HEIST_Z - 30) or (b.ZMax - 40)
 			-- lámpások a futósáv két oldalán
 			for z = z1, z2, 90 do
 				for _, side in ipairs({ -1, 1 }) do

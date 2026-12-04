@@ -9,11 +9,54 @@ local AI = Config.GuardianAI
 
 local Guardians = { List = {} }
 
-local function build(nest)
-	local def = Data.Guardian[nest.Biome.Guardian]
+-- V4 menekülési képlet (EscapeRules): a biome-küszöbből számolt hordási sebesség, nem a játékosé
+local function carrySpeed(biome): number
+	local S = math.min(60000, biome.RequiredSpeed or 0)
+	return (22 + math.min(130, 1.3 * math.sqrt(S))) * 0.85
+end
+
+-- escape ward: a fészektől a kijárat (hub, -Z) felé L = 4v távolságra; elérésekor a tojás őrei visszafordulnak
+local function wardZ(nest): number
+	local v = carrySpeed(nest.Biome)
+	return nest.Position.Z - 4 * v
+end
+
+local function wardMarker(nest, z: number)
+	-- látható jel: világító küszöb + két kis oszlop a fészek X-én (14 stud széles folyosó)
+	local col = RB.RGB(nest.Biome.AmbientRGB or { 120, 220, 255 })
+	local f = Instance.new("Model")
+	f.Name = "Ward_" .. nest.Id
+	local strip = Instance.new("Part")
+	strip.Anchored, strip.CanCollide, strip.CanQuery, strip.CanTouch = true, false, false, false
+	strip.Size = Vector3.new(14, 0.1, 1.6)
+	strip.Position = Vector3.new(nest.Position.X, 0.12, z)
+	strip.Material = Enum.Material.Neon
+	strip.Color = col
+	strip.Transparency = 0.25
+	strip.Parent = f
+	for _, s in ipairs({ -1, 1 }) do
+		local post = Instance.new("Part")
+		post.Anchored, post.CanCollide, post.CanQuery, post.CanTouch = true, false, false, false
+		post.Size = Vector3.new(0.8, 5, 0.8)
+		post.Position = Vector3.new(nest.Position.X + s * 7.4, 2.5, z)
+		post.Material = Enum.Material.Neon
+		post.Color = col
+		post.Parent = f
+	end
+	f.Parent = World.FXFolder
+end
+
+local function buildOne(nest, spec, leadHome)
+	local def = Data.Guardian[spec and spec.Type or nest.Biome.Guardian] or Data.Guardian[nest.Biome.Guardian]
 	local model = RB.Get(def.Id, def.Recipe, 10)
 	model.Name = def.Id
-	local home = nest.Position + RB.V3(Config.Map.NestGuardianOffset)
+	local home
+	if spec and spec.Role == "Flanker" and leadHome then
+		local o = spec.Offset or { 0, 0 }
+		home = leadHome + Vector3.new(o[1], 0, o[2])
+	else
+		home = leadHome
+	end
 	local npc = Npc.new(model, CFrame.lookAt(home, nest.Position), World.NPCFolder)
 	local bb = RB.Billboard(npc.Root, npc.Height + 2, 180, 40, 90)
 	RB.Label(bb, def.Name, Data.RarityColor("Legendary"), 22)
@@ -25,12 +68,41 @@ local function build(nest)
 		Npc = npc,
 		State = "Idle",
 		Status = status,
+		Role = spec and spec.Role or "Pursuer",
+		Speed = def.Speed + (spec and spec.SpeedAdjust or 0),
+		Delay = spec and spec.Delay or 0,
+		WardZ = wardZ(nest),
 	}
+end
+
+-- egy fészek összes őre (régi fészek: egy vezető a régi helyén)
+local function build(nest)
+	local list = {}
+	local base = nest.Position + RB.V3(Config.Map.NestGuardianOffset)
+	local guards = nest.Def and nest.Def.Guards
+	if not guards or #guards == 0 then
+		table.insert(list, buildOne(nest, nil, base))
+	else
+		-- a vezető a tojás mögött d = 6.5 + 8 + .3v távolságra (legalább a régi 16 stud)
+		local d = math.max(16, 6.5 + 8 + 0.3 * carrySpeed(nest.Biome))
+		local leadHome = nest.Position + Vector3.new(0, 0, d)
+		for _, spec in ipairs(guards) do
+			table.insert(list, buildOne(nest, spec, leadHome))
+		end
+	end
+	wardMarker(nest, list[1].WardZ)
+	return list
 end
 
 local function catch(g, player: Player)
 	local s = Core.S[player]
 	if not s or (s.guardImmuneUntil or 0) > os.clock() then
+		return
+	end
+	-- egyszeri catch-zár tojásonként: ha egy másik őr már elkapta (a tojás visszament), ez nem kap el újra
+	if g.Egg and s.carrying ~= g.Egg then
+		g.State = "Return"
+		g.Target = nil
 		return
 	end
 	local root = Core.Root(player)
@@ -94,7 +166,7 @@ local function tick(dt)
 				g.State = "Return"
 			elseif t >= (g.PursueAt or 0) then
 				local tp = root.Position
-				local sp = math.max(def.Speed, Guardians.HuntSpeed and Guardians.HuntSpeed() or def.Speed)
+				local sp = math.max(g.Speed, Guardians.HuntSpeed and Guardians.HuntSpeed() or g.Speed)
 				g.Npc:MoveTo(tp, sp, 0)
 				local flat = Vector3.new(tp.X - here.X, 0, tp.Z - here.Z).Magnitude
 				if flat <= def.CatchRadius + 2.5 and math.abs(tp.Y - (here.Y + 3)) <= AI.CatchVerticalTolerance + 4 then
@@ -110,12 +182,17 @@ local function tick(dt)
 			local s = player and Core.S[player]
 			local E = s and s.carrying
 			local root = player and Core.Root(player)
-			if not s or not root or E ~= g.Egg or root.Position.Z < AI.AbandonAtZ or t - g.ChaseStart > def.MaxChaseSeconds then
+			local leashed = (Vector3.new(here.X, 0, here.Z) - Vector3.new(g.Home.X, 0, g.Home.Z)).Magnitude > (def.LeashStuds or 900)
+			local warded = root ~= nil and root.Position.Z <= g.WardZ -- csak a saját fészek őrei üldözik ezt a tojást
+			if not s or not root or E ~= g.Egg or root.Position.Z < AI.AbandonAtZ or t - g.ChaseStart > (def.MaxChaseSeconds or 12) or leashed or warded then
+				if warded and g.Role ~= "Flanker" and player then
+					Core.Toast(player, "You reached the escape ward – " .. def.Name .. " gives up. Run home!", "Good")
+				end
 				g.State = "Return"
 				g.Target = nil
 			elseif t >= g.PursueAt then
 				local tp = root.Position
-				g.Npc:MoveTo(tp, def.Speed, 0)
+				g.Npc:MoveTo(tp, g.Speed, 0)
 				local flat = Vector3.new(tp.X - here.X, 0, tp.Z - here.Z).Magnitude
 				if flat <= def.CatchRadius + 2.5 and math.abs(tp.Y - (here.Y + 3)) <= AI.CatchVerticalTolerance + 4 then
 					catch(g, player)
@@ -158,18 +235,22 @@ local function onPicked(player: Player, E, nest)
 			g.Target = player
 			g.Egg = E
 			g.ChaseStart = os.clock()
-			g.PursueAt = os.clock() + g.Def.PursuitDelaySeconds
-			g.Npc:SignalAttack("Alert", math.min(g.Def.PursuitDelaySeconds or 1, 1.2)) -- kliens: felágaskodás / üvöltés
+			g.PursueAt = os.clock() + (g.Def.PursuitDelaySeconds or 0) + (g.Delay or 0)
+			g.Npc:SignalAttack("Alert", math.min(math.max(g.Def.PursuitDelaySeconds or 1, 0.4), 1.2)) -- kliens: felágaskodás / üvöltés
 			g.Npc:SetAnimState("Chase")
-			Core.Toast(player, g.Def.Name .. " spotted your ornament! RUN!", "Bad")
-			Core.NotifyRemote:FireClient(player, "Chase", { Name = g.Def.Name })
+			if g.Role ~= "Flanker" then
+				Core.Toast(player, g.Def.Name .. " spotted your ornament! RUN!", "Bad")
+				Core.NotifyRemote:FireClient(player, "Chase", { Name = g.Def.Name })
+			end
 		end
 	end
 end
 
 function Guardians.Start()
 	for _, nest in ipairs(World.Nests) do
-		table.insert(Guardians.List, build(nest))
+		for _, g in ipairs(build(nest)) do
+			table.insert(Guardians.List, g)
+		end
 	end
 	Core.On("EggPicked", onPicked)
 	task.spawn(function()

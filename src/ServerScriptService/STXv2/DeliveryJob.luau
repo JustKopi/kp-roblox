@@ -196,7 +196,7 @@ end
 -- várható jutalom (a panel előre mutatja)
 function Job.Quote(s, i0: number?, b0: number?)
 	local p = s.profile
-	local b = math.min(b0 or 99, Config.HighestBiome(p.Speed))
+	local b = math.min(b0 or 99, Config.HighestBiome(p.Speed, p.Rebirths))
 	local I = math.min(i0 or math.huge, Config.BaseIncomeSum(p.Pets))
 	local iref = Config.ReferenceIncome(b)
 	return math.floor(math.min(DJ.RewardIncomeSeconds * iref, math.max(DJ.MinimumCash, DJ.RewardIncomeSeconds * I)))
@@ -236,7 +236,7 @@ function Job.Begin(player: Player, s)
 		Next = 1,
 		AcceptedAt = t,
 		I0 = Config.BaseIncomeSum(p.Pets),
-		B0 = Config.HighestBiome(p.Speed),
+		B0 = Config.HighestBiome(p.Speed, p.Rebirths),
 	}
 	attachPack(player)
 	player:SetAttribute("GiftJob", true)

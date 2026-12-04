@@ -137,6 +137,8 @@ CMD.SetLevel = function(_, t, s, a)
 end
 CMD.SetRebirths = function(_, t, s, a)
 	s.profile.Rebirths = math.clamp(math.floor(num(a.Value, 0)), 0, Config.Rebirth.Max)
+	s.profile.Slots = Config.BarnCapacity(s.profile)
+	Eggs.RenderPlot(t)
 end
 CMD.AddBoost = function(_, t, s, a)
 	s.profile.BoostSeconds = (s.profile.BoostSeconds or 0) + num(a.Value, 600)
@@ -153,9 +155,8 @@ CMD.MaxUpgrades = function(_, t, s)
 	for _, w in ipairs(Config.Weapons.Specials) do
 		p.Specials[w.Id] = true
 	end
-	for _, r in ipairs(B.SlotUpgrades) do
-		p.Slots = math.max(p.Slots, r.Slot)
-	end
+	p.PurchasedSlots = B.PurchasableSlots
+	p.Slots = Config.BarnCapacity(p)
 	for _, r in ipairs(B.HatcherUpgrades) do
 		p.Hatchers = math.max(p.Hatchers, r.Hatchers)
 	end

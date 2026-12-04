@@ -457,7 +457,8 @@ local function buildTrail(char: Model, def)
 	if not root then
 		return nil
 	end
-	local st = { Objs = {}, Ribbons = {}, Emitters = {}, Def = def }
+	local st = { Objs = {}, Ribbons = {}, Emitters = {}, Satellites = {}, Def = def, Phase = 0, Stride = 0, Side = 1 }
+	st.Humanoid = char:FindFirstChildOfClass("Humanoid")
 	local function att(pos)
 		local a = Instance.new("Attachment")
 		a.Name = "STXTrail"
@@ -470,6 +471,7 @@ local function buildTrail(char: Model, def)
 	local function ribbon(p0, p1, colors, lifeK, tr0, w1, faceCam)
 		local t = Instance.new("Trail")
 		t.Name = "STXTrail"
+		t.Enabled = false
 		t.Attachment0, t.Attachment1 = att(p0), att(p1)
 		t.Color = Trails.Seq(colors)
 		t.LightEmission = 1
@@ -490,6 +492,22 @@ local function buildTrail(char: Model, def)
 	st.Core = ribbon(Vector3.new(0, -0.3, 0.7), Vector3.new(0, -1.7, 0.7), def.Core, 0.85, 0.05, 0.3, true)
 	-- 3) talajcsík (vízszintes)
 	st.Floor = ribbon(Vector3.new(-1.3, -2.85, 0.4), Vector3.new(1.3, -2.85, 0.4), def.Glow, 1.4, 0.55, 0.1, false)
+	-- A kísérő fények külön csíkot rajzolnak, így a játékos mögött fonat marad.
+	for i = 1, def.Orbit.Count do
+		local color = Trails.OrbitColor(def, i)
+		local strand = ribbon(Vector3.zero, Vector3.zero, def.Glow, 1.05, 0.13, 0, true)
+		strand.Color = ColorSequence.new(color)
+		local orb = part({
+			Name = "STXTrailOrb",
+			Shape = Enum.PartType.Ball,
+			Size = Vector3.one * def.Orbit.Size,
+			Position = root.Position,
+			Color = color,
+			Transparency = 1,
+		})
+		table.insert(st.Objs, orb)
+		table.insert(st.Satellites, { Orb = orb, Strand = strand })
+	end
 	-- 4) részecskék
 	local fx = att(Vector3.new(0, -1.8, 0.9))
 	local function emitter(tex, rgb, size, lifeS, accel, speed, spin, light)
@@ -522,6 +540,11 @@ local function buildTrail(char: Model, def)
 	end
 	if def.Smoke then
 		table.insert(st.Emitters, { E = emitter(Trails.Tex.Smoke, def.Smoke, 1.4, 1.4, Vector3.new(0, 3, 0), 1.5, true, 0), Base = 8 })
+	end
+	if def.Step.Count > 0 then
+		st.Foot = att(Vector3.new(0, -2.5, 0.15))
+		st.Burst = emitter(Trails.Tex[def.Step.Texture], def.Light, 0.65, 0.65, Vector3.new(0, def.Step.Lift, 0), 7, true)
+		st.Burst.Parent = st.Foot
 	end
 	-- 5) fény
 	local L = Instance.new("PointLight")
@@ -584,33 +607,89 @@ task.spawn(function()
 	end
 end)
 
-local hueT = 0
+local elapsed, pending = 0, 0
 RunService.RenderStepped:Connect(function(dt)
-	hueT += dt
-	local cam = workspace.CurrentCamera
-	local cp = cam and cam.CFrame.Position or Vector3.zero
-	for _, st in pairs(trailOf) do
-		local root = st.Root
-		if root and root.Parent then
-			local v = root.AssemblyLinearVelocity
-			local sp = Vector3.new(v.X, 0, v.Z).Magnitude
-			local moving = sp > 3
-			local near = (root.Position - cp).Magnitude < 300
-			local k = math.clamp(sp / 28, 0, 2.5)
-			for _, r in ipairs(st.Ribbons) do
-				r.Enabled = moving and near
+	pending += dt
+	if pending < 1 / 30 then
+		return
+	end
+	dt, pending = math.min(pending, 0.1), 0
+	elapsed += dt
+	local camera = workspace.CurrentCamera
+	if not camera then
+		return
+	end
+	for plr, st in pairs(trailOf) do
+		local root, def = st.Root, st.Def
+		if not root.Parent then
+			continue
+		end
+		local distance = (root.Position - camera.CFrame.Position).Magnitude
+		local visible = distance <= 250
+		if visible ~= st.Visible then
+			st.Visible = visible
+			st.Light.Enabled = visible
+			for _, entry in ipairs(st.Emitters) do
+				entry.E.Enabled = visible
+				if not visible then entry.E:Clear() end
 			end
-			for _, e in ipairs(st.Emitters) do
-				e.E.Rate = (moving and near) and e.Base * (0.4 + k) or 0
+			if not visible then
+				for _, ribbon in ipairs(st.Ribbons) do
+					ribbon.Enabled = false
+					ribbon:Clear()
+				end
+				for _, item in ipairs(st.Satellites) do item.Orb.Transparency = 1 end
+				if st.Burst then st.Burst:Clear() end
+				st.Stride = 0
 			end
-			st.Light.Brightness = moving and math.min(2.2, 0.6 + k * 0.6) or 0.3
-			if st.Def.Hue then
-				local h = hueT * 0.18
-				st.Glow.Color = hueSeq(h, 0.75, 1)
-				st.Core.Color = hueSeq(h + 0.1, 0.35, 1)
-				st.Floor.Color = st.Glow.Color
-				st.Light.Color = Color3.fromHSV(h % 1, 0.6, 1)
+		end
+		if not visible then continue end
+
+		local velocity = root.AssemblyLinearVelocity
+		local speed = Vector2.new(velocity.X, velocity.Z).Magnitude
+		local moving = speed > 3
+		local k = math.clamp(speed / 28, 0, 1.8)
+		local density = plr ~= player and distance > 120 and 0.25 or 1
+		st.Phase = (st.Phase + dt * def.Orbit.Speed * (0.65 + k)) % (2 * math.pi)
+		local pulse = math.sin(elapsed * (def.Smoke and 16 or 4) + st.Phase)
+		local width = 0.7 + k * 0.43 + pulse * 0.07
+		local center = Vector3.new(0, -1.5, 0.65)
+		local spread = Vector3.yAxis * width
+		st.Core.Attachment0.Position = center + spread * 0.5
+		st.Core.Attachment1.Position = center - spread * 0.5
+		st.Glow.Attachment0.Position = center + spread * 1.5
+		st.Glow.Attachment1.Position = center - spread * 1.5
+		for i, item in ipairs(st.Satellites) do
+			local pos = center + Trails.OrbitOffset(def, i, st.Phase)
+			local edge = spread * def.Orbit.Width * 0.5
+			item.Strand.Attachment0.Position = pos + edge
+			item.Strand.Attachment1.Position = pos - edge
+			item.Orb.Position = root.CFrame:PointToWorldSpace(pos)
+			item.Orb.Transparency = 0.08
+		end
+		for _, ribbon in ipairs(st.Ribbons) do ribbon.Enabled = moving end
+		for _, entry in ipairs(st.Emitters) do
+			entry.E.Rate = moving and entry.Base * (0.35 + k) * density or 0
+		end
+		st.Light.Brightness = moving and (0.55 + k * 0.65 + pulse * 0.15) or 0.22
+		if st.Burst and moving and st.Humanoid and st.Humanoid.FloorMaterial ~= Enum.Material.Air then
+			st.Stride += math.min(speed, 65) * dt
+			if st.Stride >= 5 then
+				st.Stride %= 5
+				st.Side *= -1
+				st.Foot.Position = Vector3.new(st.Side * 0.55, -2.5, 0.15)
+				st.Burst:Emit(math.max(1, math.floor(def.Step.Count * density)))
 			end
+		else
+			st.Stride = 0
+		end
+		if def.Hue and elapsed >= (st.NextHue or 0) then
+			st.NextHue = elapsed + 0.1
+			local h = def.Id == "Aurora" and (0.53 + 0.11 * math.sin(elapsed)) or elapsed * 0.13
+			st.Glow.Color = hueSeq(h, 0.75, 1)
+			st.Core.Color = hueSeq(h + 0.05, 0.35, 1)
+			st.Floor.Color = st.Glow.Color
+			st.Light.Color = Color3.fromHSV(h % 1, 0.6, 1)
 		end
 	end
 end)

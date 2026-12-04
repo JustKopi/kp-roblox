@@ -906,6 +906,29 @@ local function card(order, title, sub, btnText, btnColor, onClick, accent)
 end
 UI.Card = card
 
+-- Előnézeti kép a kártya bal oldalán (rákattintva nagyít); a szövegek jobbra csúsznak
+local ItemPreview = require(script.Parent:WaitForChild("ItemPreview"))
+UI.ItemPreview = ItemPreview
+local function thumb(f, spec, extraRight: number?)
+	local h = f.Size.Y.Offset
+	local sz = math.clamp(h - 14, 56, 84)
+	for _, l in ipairs(f:GetChildren()) do
+		if l:IsA("TextLabel") then
+			l.Position = UDim2.fromOffset(l.Position.X.Offset + sz + 6, l.Position.Y.Offset)
+			l.Size = UDim2.new(1, l.Size.X.Offset - sz - 6 - (extraRight or 0), 0, l.Size.Y.Offset)
+		end
+	end
+	spec.Title = spec.Title or ""
+	return ItemPreview.Thumb(f, spec, UDim2.fromOffset(sz, sz), UDim2.new(0, 18, 0.5, 0), 25, Vector2.new(0, 0.5))
+end
+UI.Thumb = thumb
+
+-- Egy treadmill-szint modell-receptje
+local function treadmillRecipe(i: number)
+	local t = Config.Treadmills[i]
+	return (t and t.Model and Config.Models[t.Model]) or Config.Models["Treadmill" .. math.clamp(i, 1, 6)]
+end
+
 -- Ajándékdoboz a "CLAIM" gomb helyett ------------------------------------------------------------------
 -- state: "ready" (kinyitható, ugrál), "locked" (még nem jár, szürkés), "open" (kinyitva, felnyitott fedél)
 local bouncers = setmetatable({}, { __mode = "k" })
@@ -982,7 +1005,7 @@ renderers.Shop = function(s)
 	if shopTab == "Launcher" then
 		shopTab = "Treadmill"
 	end
-	setTabs({ { "Treadmill", "Treadmills" }, { "Base", "Lodge" } }, shopTab, function(t)
+	setTabs({ { "Treadmill", "Training" }, { "Base", "Lodge" } }, shopTab, function(t)
 		shopTab = t
 		modalSig = nil
 		UI.Refresh(true)
@@ -990,51 +1013,63 @@ renderers.Shop = function(s)
 	clearBody()
 	local nxt = s.Next or {}
 	if shopTab == "Treadmill" then
-		local cap = s.WorkCap or 0.5
-		local info = label({ Parent = modalBody, Text = ("Improves treadmill and running training.  Effective gain: +%s Speed/s  •  Biome training limit: %s work/s"):format(string.format("%.2f", s.TrainRate or 0), string.format("%.2f", cap)), Font = BODY2, Color = C.Focus, Size = UDim2.new(1, 0, 0, 34), Order = 0, Z = 23 })
+		-- V4: biomonkénti edzési licencek (a megvett futópadok csak kinézetet adnak)
+		local credit = s.LicenseCredit or 0
+		local own = s.Licenses or {}
+		local act = s.License or 1
+		local txt0 = ("Each biome has its own training license. Your best license up to the biome you reached is used.  Now: +%s Speed/s"):format(string.format("%.2f", s.TrainRate or 0))
+		if credit > 0 then
+			txt0 ..= ("  •  Old treadmill credit: $%s"):format(Format.Money(credit))
+		end
+		local info = label({ Parent = modalBody, Text = txt0, Font = BODY2, Color = C.Focus, Size = UDim2.new(1, 0, 0, 34), Order = 0, Z = 23 })
 		info.TextWrapped = true
 		info.TextXAlignment = Enum.TextXAlignment.Center
-		for i, t in ipairs(Config.Treadmills) do
-			local owned = s.TreadmillTier >= i
-			local isNext = s.TreadmillTier + 1 == i
-			local active = (s.EffTier or 1) >= i
-			local bName = Config.Biomes[t.RequiredBiome or 1].Name
-			local sub = ("%s work/s • Level %d • %s"):format(string.format("%.2f", t.SpeedPerSecond), t.RequiredLevel, bName)
-			if owned and not active then
-				sub ..= "  <font color='#FFB060'>(resting until next biome)</font>"
+		for i, L in ipairs(Config.TrainingLicenses or {}) do
+			local b = Config.Biomes[i]
+			local owned = i == 1 or own["B" .. i] == true
+			local reached = (s.Biome or 1) >= i
+			local sub = ("%s work/s on pads  •  %s"):format(Format.Money(L.WorkPerSecond), b and b.Name or "?")
+			if i == act then
+				sub ..= "  <font color='#9FE29F'>(active)</font>"
+			elseif owned and not reached then
+				sub ..= "  <font color='#FFB060'>(resting until you reach this biome)</font>"
 			end
-			local txt, col = nil, nil
+			local cost = math.max(0, L.Price - credit)
+			local txt, col
 			if owned then
-				txt, col = (s.TreadmillTier == i and "Equipped" or "Owned"), Color3.fromRGB(80, 90, 110)
-			elseif isNext then
-				local bOk = (s.Biome or 1) >= (t.RequiredBiome or 1)
-				txt = (not bOk and "Locked") or (s.Level < t.RequiredLevel and ("Lv " .. t.RequiredLevel)) or ("$" .. Format.Money(t.Price))
-				col = (bOk and s.Cash >= t.Price and s.Level >= t.RequiredLevel) and C.Primary or Color3.fromRGB(90, 100, 120)
-			else
+				txt, col = (i == act) and "Active" or "Owned", Color3.fromRGB(80, 90, 110)
+			elseif not reached then
 				txt, col = "Locked", Color3.fromRGB(60, 66, 80)
+			else
+				txt = cost > 0 and ("$" .. Format.Money(cost)) or "Free (credit)"
+				col = s.Cash >= cost and C.Primary or Color3.fromRGB(90, 100, 120)
 			end
-			card(i, t.Name, sub, txt, col, function()
-				if isNext then
-					send("Buy", { Category = "Treadmill" })
+			local f = card(i, (b and b.Name or ("Biome " .. i)) .. " License", sub, txt, col, function()
+				if not owned and reached then
+					send("BuyLicense", { Biome = i })
 				end
 			end, owned and C.Focus or nil)
+			thumb(f, { Kind = "Recipe", Recipe = treadmillRecipe(math.clamp(math.ceil(i * 6 / 15), 1, 6)), Title = (b and b.Name or "") .. " License", Sub = sub, Color = owned and C.Focus or nil })
 		end
 	elseif shopTab == "Base" then
 		local o = 0
+		local RECIPE = { Slot = "PenSlot", Hatcher = "Hatchery", House = "Base" }
 		local function row(title, sub, info, cat)
 			o += 1
+			local f
 			if info and info.Biome and (s.Biome or 1) < info.Biome then
-				card(o, title, sub .. "  <font color='#FFB060'>• needs " .. Config.Biomes[info.Biome].Name .. "</font>", "Locked", Color3.fromRGB(60, 66, 80), function() end)
+				f = card(o, title, sub .. "  <font color='#FFB060'>• needs " .. Config.Biomes[info.Biome].Name .. "</font>", "Locked", Color3.fromRGB(60, 66, 80), function() end)
 			elseif info then
-				card(o, title, sub, "$" .. Format.Money(info.Price), s.Cash >= info.Price and C.Primary or Color3.fromRGB(90, 100, 120), function()
+				f = card(o, title, sub, "$" .. Format.Money(info.Price), s.Cash >= info.Price and C.Primary or Color3.fromRGB(90, 100, 120), function()
 					send("Buy", { Category = cat })
 				end)
 			else
-				card(o, title, sub, "MAX", Color3.fromRGB(80, 90, 110), function() end, C.Focus)
+				f = card(o, title, sub, "MAX", Color3.fromRGB(80, 90, 110), function() end, C.Focus)
 			end
+			thumb(f, { Kind = "Recipe", Recipe = Config.Models[RECIPE[cat]], Title = title, Sub = sub })
 		end
-		row("Pen Slot " .. (nxt.Slot and nxt.Slot.Slot or s.Slots), ("You have %d / %d slots for ornaments and pets"):format(s.Slots, Config.Base.MaxSlots), nxt.Slot, "Slot")
-		row("Hatcher " .. (nxt.Hatcher and nxt.Hatcher.Hatchers or s.Hatchers), ("Hatch %d ornament(s) at the same time"):format(s.Hatchers), nxt.Hatcher, "Hatcher")
+		row("Barn Slot " .. (nxt.Slot and nxt.Slot.Slot or s.Slots), ("You have %d / %d slots. Each rebirth adds +1 for free"):format(s.Slots, Config.Base.MaxSlots), nxt.Slot, "Slot")
+		row("Hatcher " .. (nxt.Hatcher and nxt.Hatcher.Hatchers or s.Hatchers), ("Hatch %d / %d ornaments at the same time"):format(s.Hatchers, Config.Base.MaxHatchers), nxt.Hatcher, "Hatcher")
 		local house = Config.Base.HouseUpgrades[s.HouseTier]
 		row(nxt.House and nxt.House.Name or house.Name, ("Pet income x%s"):format(nxt.House and nxt.House.Mult or house.IncomeMultiplier), nxt.House, "House")
 	end
@@ -1131,7 +1166,7 @@ local function gearCard(order: number, def, slot: string, s, mode: string)
 			l.TextYAlignment = Enum.TextYAlignment.Top
 		end
 	end
-	gearView(f, def, UDim2.fromOffset(78, 70), UDim2.fromOffset(16, 11), 25)
+	ItemPreview.Thumb(f, { Kind = "Gear", Def = def, Title = def.Name, Sub = sub, Color = equipped and C.Gold or (owned and C.Ice or nil) }, UDim2.fromOffset(72, 72), UDim2.new(0, 18, 0.5, 0), 25, Vector2.new(0, 0.5))
 	return f
 end
 
@@ -1169,7 +1204,7 @@ renderers.Inventory = function(s)
 	-- Bonk mindig a tiéd (az első fülön)
 	if invTab == "Weapon" then
 		local f = card(o, "Bonk", "Your trusty bonk! Knocks ornaments out of thieves' hands. [F]", nil, nil, nil, C.Danger)
-		icon(f, ICON.Bonk, UDim2.fromOffset(56, 56), UDim2.new(1, -76, 0.5, -28), 25)
+		thumb(f, { Kind = "Recipe", Recipe = Config.Models.BonkMitten, Image = ICON.Bonk, Title = "Bonk", Sub = "Your trusty bonk! Knocks ornaments out of thieves' hands. [F]", Color = C.Danger })
 		o += 1
 	end
 	for _, def in ipairs(Config.Weapons[GEARLIST[invTab]]) do
@@ -1199,13 +1234,17 @@ renderers.Pen = function(s)
 		o += 1
 		local egg = Data.Egg[e.EggId]
 		local status = e.Raided and "Being stolen!" or ("Hatching: " .. Format.Time(e.HatchRemaining))
-		card(o, egg.Name, status .. " • will hatch " .. Data.Pet[e.PetId].Name, nil, nil, nil, Data.RarityColor(egg.Rarity))
+		local sub = status .. " • will hatch " .. Data.Pet[e.PetId].Name
+		local f = card(o, egg.Name, sub, nil, nil, nil, Data.RarityColor(egg.Rarity))
+		thumb(f, { Kind = "Egg", Def = egg, Title = egg.Name, Sub = egg.Rarity .. " • " .. sub, Color = Data.RarityColor(egg.Rarity) })
 	end
 	for _, pet in ipairs(list) do
 		o += 1
 		local def = Data.Pet[pet.PetId]
 		local name = (pet.SizeId ~= "Regular" and (pet.SizeId .. " ") or "") .. (pet.MutationId ~= "Plain" and (pet.MutationId .. " ") or "") .. def.Name
-		card(o, name, ("%s • $%s/s • sells for $%s"):format(def.Rarity, Format.Rate(pet.Income), Format.Money(pet.Sell)), nil, nil, nil, Data.RarityColor(def.Rarity))
+		local sub = ("%s • $%s/s • sells for $%s"):format(def.Rarity, Format.Rate(pet.Income), Format.Money(pet.Sell))
+		local f = card(o, name, sub, nil, nil, nil, Data.RarityColor(def.Rarity))
+		thumb(f, { Kind = "Pet", Def = def, Title = name, Sub = sub, Color = Data.RarityColor(def.Rarity) })
 	end
 	if #list > 0 then
 		o += 1
@@ -1226,30 +1265,35 @@ renderers.Index = function(s)
 	setTabs(nil)
 	clearBody()
 	local grid = new("Frame", { Parent = modalBody, BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, ZIndex = 23 })
-	new("UIGridLayout", { Parent = grid, CellSize = UDim2.fromOffset(150, 92), CellPadding = UDim2.fromOffset(8, 8), SortOrder = Enum.SortOrder.LayoutOrder })
+	new("UIGridLayout", { Parent = grid, CellSize = UDim2.fromOffset(150, 172), CellPadding = UDim2.fromOffset(8, 8), SortOrder = Enum.SortOrder.LayoutOrder })
 	for i, pet in ipairs(Config.Pets) do
 		local known = have[pet.Id]
-		local f = panel({ Parent = grid, Size = UDim2.fromOffset(150, 92), Color = known and C.Card or Color3.fromRGB(20, 30, 44), Order = i, Z = 23 })
-		label({ Parent = f, Text = known and pet.Name or "???", Font = HEAD, Color = known and Data.RarityColor(pet.Rarity) or C.Muted, Size = UDim2.new(1, -12, 0, 40), Position = UDim2.fromOffset(6, 6), AlignX = Enum.TextXAlignment.Center, Z = 24, Stroke = true, MaxText = 18 })
-		label({ Parent = f, Text = pet.Rarity, Font = BODY2, Color = Data.RarityColor(pet.Rarity), Size = UDim2.new(1, -12, 0, 18), Position = UDim2.fromOffset(6, 48), AlignX = Enum.TextXAlignment.Center, Z = 24 })
-		label({ Parent = f, Text = "$" .. Format.Money(pet.IncomePerSecond) .. "/s base", Font = BODY2, Color = C.Muted, Size = UDim2.new(1, -12, 0, 16), Position = UDim2.fromOffset(6, 68), AlignX = Enum.TextXAlignment.Center, Z = 24 })
+		local f = panel({ Parent = grid, Size = UDim2.fromOffset(150, 172), Color = known and C.Card or Color3.fromRGB(20, 30, 44), Order = i, Z = 23 })
+		-- előnézet: ismert pet színesben, ismeretlen sötét sziluettként
+		local tb = ItemPreview.Thumb(f, { Kind = "Pet", Def = pet, Title = known and pet.Name or "???", Sub = known and (pet.Rarity .. " • $" .. Format.Money(pet.IncomePerSecond) .. "/s base") or "Hatch this pet to reveal it!", Color = Data.RarityColor(pet.Rarity), Silhouette = not known }, UDim2.fromOffset(82, 82), UDim2.new(0.5, 0, 0, 6), 25, Vector2.new(0.5, 0))
+		label({ Parent = f, Text = known and pet.Name or "???", Font = HEAD, Color = known and Data.RarityColor(pet.Rarity) or C.Muted, Size = UDim2.new(1, -12, 0, 32), Position = UDim2.fromOffset(6, 92), AlignX = Enum.TextXAlignment.Center, Z = 24, Stroke = true, MaxText = 18 })
+		label({ Parent = f, Text = pet.Rarity, Font = BODY2, Color = Data.RarityColor(pet.Rarity), Size = UDim2.new(1, -12, 0, 18), Position = UDim2.fromOffset(6, 128), AlignX = Enum.TextXAlignment.Center, Z = 24 })
+		label({ Parent = f, Text = "$" .. Format.Money(pet.IncomePerSecond) .. "/s base", Font = BODY2, Color = C.Muted, Size = UDim2.new(1, -12, 0, 16), Position = UDim2.fromOffset(6, 148), AlignX = Enum.TextXAlignment.Center, Z = 24 })
 	end
 end
 
+local rebirthConfirm = 0 -- kétlépéses megerősítés: az első kattintás után 6 mp-ig élesítve
 renderers.Rebirth = function(s)
 	modalTitle.Text = "Rebirth"
 	setTabs(nil)
 	clearBody()
 	local R = Config.Rebirth
 	label({ Parent = modalBody, Text = ("Rebirths: %d / %d"):format(s.Rebirths, R.Max), Font = HEAD, Color = C.Gold, Size = UDim2.new(1, 0, 0, 34), Z = 23, Order = 1 }).TextXAlignment = Enum.TextXAlignment.Center
-	local info = label({ Parent = modalBody, Text = "Reset Cash, uncollected Cash, Speed and Level. Keep pets and upgrades.\nGain +15% income and +10% training forever!", Font = BODY, Size = UDim2.new(1, 0, 0, 56), Z = 23, Order = 2 })
-	info.TextXAlignment = Enum.TextXAlignment.Center
-	info.TextWrapped = true
 	local q = s.RebirthReq
 	if s.Rebirths >= R.Max or not q then
 		card(3, "Max rebirth reached", "You are a true Christmas legend!", nil)
 		return
 	end
+	-- mi marad / mi nullázódik
+	local info = label({ Parent = modalBody, Text = "<font color='#FF9A8A'>Resets:</font> Cash, uncollected Cash, Speed\n<font color='#9FE29F'>Keeps:</font> Level, pets, ornaments, slots, hatchers, treadmills, gear, trails, titles", Font = BODY2, Size = UDim2.new(1, 0, 0, 48), Z = 23, Order = 2 })
+	info.RichText = true
+	info.TextWrapped = true
+	info.TextXAlignment = Enum.TextXAlignment.Center
 	local function row(order, title, have, need, fmt)
 		local ok = have >= need
 		card(order, title, ("%s / %s"):format(fmt(have), fmt(need)), ok and "Done" or "Not yet", ok and Color3.fromRGB(40, 170, 90) or Color3.fromRGB(90, 100, 120), function() end, ok and C.Focus or nil)
@@ -1260,22 +1304,46 @@ renderers.Rebirth = function(s)
 	local function num(v)
 		return Format.Money(math.floor(v))
 	end
-	local function hrs(v)
-		return Format.Time(math.floor(v))
+	row(3, "Speed", q.Have.Speed, q.Speed, num)
+	row(4, "Level", q.Have.Level, q.Level, tostring)
+	row(5, "Cash (incl. uncollected)", q.Have.Cash, q.Cost, money)
+	row(6, "Hatches this run", q.Have.Hatches, q.Hatches, tostring)
+	if q.Biome then
+		local ok = (q.Have.Biome or 1) >= q.Biome
+		card(7, "Reach " .. tostring(q.BiomeName), ok and "Reached!" or ("You are in " .. tostring(Config.Biomes[q.Have.Biome or 1] and Config.Biomes[q.Have.Biome or 1].Name or "?")), ok and "Done" or "Not yet", ok and Color3.fromRGB(40, 170, 90) or Color3.fromRGB(90, 100, 120), function() end, ok and C.Focus or nil)
 	end
-	row(3, "Level", q.Have.Level, q.Level, tostring)
-	row(4, "Cash (incl. uncollected)", q.Have.Cash, q.Cost, money)
-	row(5, "Speed", q.Have.Speed, q.Speed, num)
-	if q.Online > 0 then
-		row(6, "Play time this run", q.Have.Online, q.Online, hrs)
+	if q.Nests and q.Nests > 0 then
+		row(8, "Different nests raided in " .. tostring(q.BiomeName), q.Have.Nests or 0, q.Nests, tostring)
 	end
-	if q.Hatches > 0 then
-		row(7, "Hatches this run", q.Have.Hatches, q.Hatches, tostring)
+	-- jutalom
+	local gains = { ("Income x%s"):format(tostring(q.IncomeMult)), ("Training x%s"):format(tostring(q.TrainingMult)), ("+1 Barn Slot (%d bonus total)"):format(q.SlotBonus or 0) }
+	for _, u in ipairs(q.Unlocks or {}) do
+		table.insert(gains, "Unlocks " .. u)
 	end
-	card(8, "Rebirth " .. (s.Rebirths + 1), "All your Cash above the cost is reset too.", q.Ok and "REBIRTH" or "Not yet", q.Ok and Color3.fromRGB(200, 120, 40) or Color3.fromRGB(90, 100, 120), function()
-		if q.Ok then
+	if q.Title then
+		table.insert(gains, ('Title "%s"'):format(q.Title))
+	end
+	card(9, "You gain", table.concat(gains, "  •  "), nil, nil, nil, C.Gold)
+	local armed = os.clock() < rebirthConfirm
+	local txt = (not q.Ok and "Not yet") or (armed and "CONFIRM!" or "REBIRTH")
+	card(10, "Rebirth " .. q.Number, armed and "<font color='#FFD45A'>Click again to confirm. Cash and Speed reset!</font>" or "Ready when you are.", txt, q.Ok and (armed and C.Danger or Color3.fromRGB(200, 120, 40)) or Color3.fromRGB(90, 100, 120), function()
+		if not q.Ok then
+			return
+		end
+		if os.clock() < rebirthConfirm then
+			rebirthConfirm = 0
 			send("Rebirth")
 			UI.Close()
+		else
+			rebirthConfirm = os.clock() + 6
+			modalSig = nil
+			UI.Refresh(true)
+			task.delay(6.1, function()
+				if modalOpen == "Rebirth" then
+					modalSig = nil
+					UI.Refresh(true)
+				end
+			end)
 		end
 	end, C.Gold)
 end
@@ -1333,16 +1401,22 @@ renderers.SellStand = function(s)
 	table.sort(list, function(a, b)
 		return a.Sell < b.Sell
 	end)
-	local hint = label({ Parent = modalBody, Text = "Pick a pet to get an offer. You can't sell your last pet.", Font = BODY2, Color = C.Muted, Size = UDim2.new(1, 0, 0, 24), Order = 1, Z = 23 })
+	local hint = label({ Parent = modalBody, Text = "Pick a pet to get an offer. Star your favorites to protect them.", Font = BODY2, Color = C.Muted, Size = UDim2.new(1, 0, 0, 24), Order = 1, Z = 23 })
 	hint.TextXAlignment = Enum.TextXAlignment.Center
 	for o, pet in ipairs(list) do
 		local def = Data.Pet[pet.PetId]
-		local canSell = #list > 1
-		card(o + 1, petName(pet), ("%s • $%s/s"):format(def.Rarity, Format.Rate(pet.Income)), "Sell $" .. Format.Money(pet.Sell), canSell and Color3.fromRGB(190, 90, 60) or Color3.fromRGB(90, 100, 120), function()
+		local canSell = #list > 1 and not pet.Fav
+		local f = card(o + 1, petName(pet), ("%s • $%s/s"):format(def.Rarity, Format.Rate(pet.Income)), pet.Fav and "Protected" or ("Sell $" .. Format.Money(pet.Sell)), canSell and Color3.fromRGB(190, 90, 60) or Color3.fromRGB(90, 100, 120), function()
 			if canSell then
 				send("SellQuote", { GUID = pet.GUID })
 			end
 		end, Data.RarityColor(def.Rarity))
+		thumb(f, { Kind = "Pet", Def = def, Title = petName(pet), Sub = ("%s • $%s/s • sells for $%s"):format(def.Rarity, Format.Rate(pet.Income), Format.Money(pet.Sell)), Color = Data.RarityColor(def.Rarity) }, 56)
+		-- kedvenc csillag (eladásvédelem)
+		local star = button({ Parent = f, Text = pet.Fav and "★" or "☆", Color = pet.Fav and C.Gold or Color3.fromRGB(70, 80, 110), Size = UDim2.fromOffset(50, 50), AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -182, 0.5, 0), Z = 24, OnClick = function()
+			send("FavPet", { GUID = pet.GUID })
+		end })
+		star:SetAttribute("NoTranslate", true)
 	end
 	if #list == 0 then
 		local l = label({ Parent = modalBody, Text = "You have no pets to sell yet.", Font = BODY, Color = C.Muted, Size = UDim2.new(1, 0, 0, 40), Order = 2, Z = 23 })
@@ -1412,10 +1486,9 @@ local function renderTrails(s)
 			btnText, btnColor = "Locked", Color3.fromRGB(70, 74, 90)
 		end
 		local f = card(i, t.Name, t.Desc .. "  <font color='#FFD45A'>" .. TrailsCfg.UnlockText(t) .. "</font>", btnText, btnColor, onClick, accent)
-		-- előnézeti csík (élő gradiens)
-		local sw = new("Frame", { Parent = f, BackgroundColor3 = Color3.new(1, 1, 1), Size = UDim2.fromOffset(70, 22), AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -184, 0, 12), ZIndex = 25 }, { corner(11), stroke(OUTLINE, 2, 0) })
-		local gr = new("UIGradient", { Parent = sw, Color = TrailsCfg.Seq(t.Glow) })
-		TweenService:Create(gr, TweenInfo.new(1.6, Enum.EasingStyle.Linear, Enum.EasingDirection.InOut, -1), { Offset = Vector2.new(1, 0) }):Play()
+		-- animált előnézet (rákattintva nagyít)
+		f.Size = UDim2.new(1, 0, 0, 92)
+		thumb(f, { Kind = "Trail", Id = t.Id, Title = t.Name, Sub = t.Desc .. "  <font color='#FFD45A'>" .. TrailsCfg.UnlockText(t) .. "</font>", Color = accent })
 		if not have then
 			f.BackgroundTransparency = 0.35
 		end
@@ -1439,11 +1512,29 @@ renderers.Styles = function(s)
 		if e.Id == "CarolBoost10" and s.BoostSeconds > 0 then
 			sub = sub .. ("  <font color='#85EBBF'>(%s left)</font>"):format(Format.Time(s.BoostSeconds))
 		end
-		card(i, e.Name, sub, owned and "Owned" or ("R$ " .. e.SuggestedRobux), owned and Color3.fromRGB(80, 90, 110) or Color3.fromRGB(40, 160, 90), function()
+		local f = card(i, e.Name, sub, owned and "Owned" or ("R$ " .. e.SuggestedRobux), owned and Color3.fromRGB(80, 90, 110) or Color3.fromRGB(40, 160, 90), function()
 			if not owned then
 				send("Product", { Id = e.Id })
 			end
 		end, C.Gold)
+		-- előnézet: motoros futópad, csík, kunyhó-stílus vagy ikon
+		local spec = { Title = e.Name, Sub = sub, Color = C.Gold }
+		local trailId
+		for _, t in ipairs(TrailsCfg.List) do
+			if t.Unlock and t.Unlock.Product == e.Id then
+				trailId = t.Id
+			end
+		end
+		if trailId then
+			spec.Kind, spec.Id = "Trail", trailId
+		elseif e.Model and Config.Models[e.Model] then
+			spec.Kind, spec.Recipe, spec.AI, spec.Height = "Recipe", Config.Models[e.Model], e.Model, 7.5
+		elseif e.Cosmetic == "LanternLodge" and Config.Models.Lantern then
+			spec.Kind, spec.Recipe = "Recipe", Config.Models.Lantern
+		else
+			spec.Kind, spec.Image = "Image", (e.TrainingMultiplier and ICON.Speed) or ICON.Gift
+		end
+		thumb(f, spec)
 	end
 end
 
@@ -1513,6 +1604,37 @@ renderers.Wheel = function(s)
 end
 
 local giftTab = "Gifts"
+-- jutalom-előnézet a kártyán: dísz → 3D gömbdísz, cím → csík, pénz/boost → ikon
+local function rewardThumb(f, rewards)
+	local r
+	for _, x in ipairs(rewards) do
+		if x.Kind == "Egg" or x.Kind == "Title" or not r then
+			r = x
+			if x.Kind == "Egg" then
+				break
+			end
+		end
+	end
+	if not r then
+		return
+	end
+	local desc = RC.DescribeAll(rewards, eggName)
+	if r.Kind == "Egg" and Data.Egg[r.EggId] then
+		local e = Data.Egg[r.EggId]
+		thumb(f, { Kind = "Egg", Def = e, Title = e.Name, Sub = e.Rarity .. " ornament  •  " .. desc, Color = Data.RarityColor(e.Rarity) }, 110)
+		return
+	end
+	if r.Kind == "Title" then
+		for _, t in ipairs(TrailsCfg.List) do
+			if t.Unlock and t.Unlock.Kind == "Title" and t.Unlock.Value == r.Id then
+				thumb(f, { Kind = "Trail", Id = t.Id, Title = t.Name, Sub = desc }, 110)
+				return
+			end
+		end
+	end
+	thumb(f, { Kind = "Image", Image = r.Kind == "Cash" and ICON.Cash or (r.Kind == "Boost" and ICON.Speed or ICON.Gift), Title = desc, Sub = "" }, 110)
+end
+
 local function renderQuests(s)
 	local D = s.Daily or {}
 	label({ Parent = modalBody, Text = ("New quests in %s"):format(Format.Time(D.NextReset or 0)), Font = BODY, Color = C.Focus, Size = UDim2.new(1, 0, 0, 28), Z = 23, Order = 0 }).TextXAlignment = Enum.TextXAlignment.Center
@@ -1524,8 +1646,9 @@ local function renderQuests(s)
 				send("ClaimQuest", { Id = q.Id })
 			end
 		end, done and C.Gold or nil)
+		rewardThumb(f, { q.Reward })
 		-- haladási csík
-		local bar = new("Frame", { Parent = f, BackgroundColor3 = Color3.fromRGB(30, 40, 70), Size = UDim2.new(1, -160, 0, 8), Position = UDim2.new(0, 22, 1, -12), ZIndex = 24 }, { corner(4) })
+		local bar = new("Frame", { Parent = f, BackgroundColor3 = Color3.fromRGB(30, 40, 70), Size = UDim2.new(1, -250, 0, 8), Position = UDim2.new(0, 96, 1, -12), ZIndex = 24 }, { corner(4) })
 		new("Frame", { Parent = bar, BackgroundColor3 = done and C.Gold or Color3.fromRGB(110, 200, 255), Size = UDim2.fromScale(math.clamp(q.Prog / math.max(1, q.Target), 0, 1), 1), ZIndex = 25 }, { corner(4) })
 	end
 end
@@ -1577,11 +1700,12 @@ renderers.Calendar = function(s)
 		local name = row.Minutes >= 60 and ((row.Minutes // 60) .. (row.Minutes >= 120 and " hours" or " hour")) or (row.Minutes .. " min")
 		local accent = i >= 11 and Color3.fromRGB(255, 120, 220) or (i >= 8 and C.Gold or nil)
 		-- átvehető elöl, zárt középen, kinyitott a végén
-		giftCard((ready and 0 or (claimed and 200 or 100)) + i, name, RC.DescribeAll(row.Rewards, eggName), claimed and "open" or (ready and "ready" or "locked"), claimed and "Opened" or (ready and "OPEN!" or Format.Time(row.Minutes * 60 - ps)), function()
+		local gf = giftCard((ready and 0 or (claimed and 200 or 100)) + i, name, RC.DescribeAll(row.Rewards, eggName), claimed and "open" or (ready and "ready" or "locked"), claimed and "Opened" or (ready and "OPEN!" or Format.Time(row.Minutes * 60 - ps)), function()
 			if ready then
 				send("ClaimPlay", { Index = i })
 			end
 		end, accent)
+		rewardThumb(gf, row.Rewards)
 	end
 end
 
@@ -1665,14 +1789,21 @@ local function slider(parent, value: number, order: number, onChange)
 			set(io.Position.X)
 		end
 	end)
-	UserInputService.InputChanged:Connect(function(io)
+	-- globális figyelők: a sor megsemmisülésekor (panel újraépítése) lecsatlakoznak, nem halmozódnak
+	local conns = {}
+	table.insert(conns, UserInputService.InputChanged:Connect(function(io)
 		if dragging and (io.UserInputType == Enum.UserInputType.MouseMovement or io.UserInputType == Enum.UserInputType.Touch) then
 			set(io.Position.X)
 		end
-	end)
-	UserInputService.InputEnded:Connect(function(io)
+	end))
+	table.insert(conns, UserInputService.InputEnded:Connect(function(io)
 		if io.UserInputType == Enum.UserInputType.MouseButton1 or io.UserInputType == Enum.UserInputType.Touch then
 			dragging = false
+		end
+	end))
+	row.Destroying:Connect(function()
+		for _, c in ipairs(conns) do
+			c:Disconnect()
 		end
 	end)
 	return row
@@ -1779,7 +1910,12 @@ end
 -- re-render the modal only when relevant state changed
 local function signature(s)
 	if modalOpen == "Shop" then
-		return table.concat({ shopTab, s.TreadmillTier, s.Slots, s.Hatchers, s.HouseTier, s.LauncherTier, s.Level, s.Biome or 1, s.EffTier or 1, string.format("%.2f", s.TrainRate or 0), math.floor(math.log10(math.max(1, s.Cash)) * 20) }, "|")
+		local lk = {}
+		for k in pairs(s.Licenses or {}) do
+			table.insert(lk, k)
+		end
+		table.sort(lk)
+		return table.concat({ shopTab, s.TreadmillTier, s.Slots, s.Hatchers, s.HouseTier, s.LauncherTier, s.Level, s.Biome or 1, s.License or 1, table.concat(lk, ","), s.LicenseCredit or 0, string.format("%.2f", s.TrainRate or 0), math.floor(math.log10(math.max(1, s.Cash)) * 20) }, "|")
 	elseif modalOpen == "Pen" then
 		local parts = { #s.Pets, #s.Eggs, s.Slots }
 		for _, e in ipairs(s.Eggs) do
@@ -1790,7 +1926,7 @@ local function signature(s)
 		return tostring(#s.Collection)
 	elseif modalOpen == "Rebirth" then
 		local q = s.RebirthReq
-		return table.concat({ s.Rebirths, s.Level, q and tostring(q.Ok) or "", q and math.floor(q.Have.Online / 60) or 0, q and q.Have.Hatches or 0, q and math.floor(q.Have.Speed / 50) or 0 }, "|")
+		return table.concat({ s.Rebirths, s.Level, q and tostring(q.Ok) or "", q and q.Have.Hatches or 0, q and math.floor(q.Have.Speed / 50) or 0, q and q.Have.Nests or 0, q and q.Have.Biome or 0, q and math.floor(q.Have.Cash / 1000) or 0 }, "|")
 	elseif modalOpen == "SellStand" then
 		local q = s.SellQuote
 		return table.concat({ #s.Pets, q and (q.GUID .. q.Token) or "-" }, "|")
@@ -1915,7 +2051,7 @@ function UI.Popup(d)
 			UI.Open("Pen")
 		end } })
 	elseif k == "Rebirth" then
-		UI.ShowPopup("REBIRTH " .. d.Count .. "!", "Income +15% and training +20% for each rebirth. Keep going!", C.Gold)
+		UI.ShowPopup("REBIRTH " .. d.Count .. "!", "Income +10% and training +25% for each rebirth. Keep going!", C.Gold)
 	elseif k == "RaidAlert" then
 		UI.PlaySound("Bad")
 	elseif k == "Product" then
@@ -2177,6 +2313,10 @@ function UI.MiniBossCall(d)
 	if not mini then
 		return
 	end
+	-- V4: csak a jogosultak (elég rebirth) kapnak értesítést
+	if d.Id and not Config.BossOpen(d.Id, player:GetAttribute("Rebirths") or 0) then
+		return
+	end
 	miniSeq += 1
 	local my = miniSeq
 	refs.MiniCallTitle.Text = (d.Name or "Mini-boss"):upper() .. " AWAKENED!"
@@ -2194,6 +2334,10 @@ end
 -- UI.Tick-ből hívva
 local function bossTick(pub: Instance, now: number)
 	local bs = pub:GetAttribute("BossState")
+	-- V4: Krampus R4-től; addig se kártya, se jelző
+	if not Config.BossOpen("Krampus", player:GetAttribute("Rebirths") or 0) then
+		bs = "Waiting"
+	end
 	local inArena = player:GetAttribute("InArena") == true
 	if bs ~= boss.State then
 		local prev = boss.State
@@ -2261,7 +2405,8 @@ function UI.Tick(pub: Instance, now: number)
 		refs.BossPanel.Visible = false
 	end
 	local nextAt = pub:GetAttribute("BossNext")
-	refs.Timer.Text = (bs ~= "Fight" and bs ~= "Soon" and nextAt) and ("KRAMPUS in " .. Format.Time(nextAt - now)) or ""
+	local krOpen = Config.BossOpen("Krampus", player:GetAttribute("Rebirths") or 0)
+	refs.Timer.Text = (krOpen and bs ~= "Fight" and bs ~= "Soon" and nextAt) and ("KRAMPUS in " .. Format.Time(nextAt - now)) or ""
 	local inArena = player:GetAttribute("InArena") == true
 	local inMini = player:GetAttribute("MiniZone") ~= nil
 	refs.ThrowBtn.Visible = false -- a hotbar Blaster slotja váltja
@@ -2283,6 +2428,7 @@ function UI.Init(sendFn)
 	send = sendFn
 	gui = new("ScreenGui", { Name = "STXv2UI", ResetOnSpawn = false, IgnoreGuiInset = false, ZIndexBehavior = Enum.ZIndexBehavior.Sibling, Parent = player:WaitForChild("PlayerGui") })
 	local scale = new("UIScale", { Parent = gui })
+	ItemPreview.Init(gui)
 	local function rescale()
 		local cam = workspace.CurrentCamera
 		if not cam then

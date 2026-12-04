@@ -28,6 +28,7 @@ task.spawn(require(script.Parent:WaitForChild("TreadmillLock")).Init) -- szorzó
 task.spawn(require(script.Parent:WaitForChild("AdminPanel")).Init) -- csak adminoknak (Studio-ban mindenkinek)
 task.spawn(require(script.Parent:WaitForChild("HeistHUD")).Init) -- Great Tree Heist kijelző
 task.spawn(require(script.Parent:WaitForChild("BarnView")).Init) -- pajta-tető elhalványítása, ha bent vagy
+task.spawn(require(script.Parent:WaitForChild("BiomeLighting")).Start) -- V4: B6–B15 saját fény/köd hangulata
 
 UI.ShakeFn = FX.Shake
 
@@ -91,14 +92,16 @@ local function updateGates()
 		return
 	end
 	local speed = player:GetAttribute("Speed") or 0
+	local reb = player:GetAttribute("Rebirths") or 0
 	for _, g in ipairs(gates:GetChildren()) do
 		local need = g:GetAttribute("RequiredSpeed") or 0
-		local open = speed >= need
+		local open = speed >= need and reb >= (g:GetAttribute("RequiredRebirth") or 0)
 		g.CanCollide = not open
 		g.Transparency = open and 0.92 or 0.3
 	end
 end
 player:GetAttributeChangedSignal("Speed"):Connect(updateGates)
+player:GetAttributeChangedSignal("Rebirths"):Connect(updateGates)
 task.defer(updateGates)
 
 -- Bázis-zár: bezárt mező mindenkinek szilárd fal, kivéve a tulajdonost (helyi ütközés);

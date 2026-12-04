@@ -88,10 +88,25 @@ local function step()
 	local mine = player:GetAttribute("Heist")
 	local left = (Public:GetAttribute("HeistEnds") or 0) - workspace:GetServerTimeNow()
 	local by = Public:GetAttribute("HeistBy") or "Someone"
-	local show = state == "Carry" or state == "Gauntlet"
+	-- V4 lobby: csak a jogosultak (R4) látják a toborzást, a csapattagok mindig
+	local lobby = state == "Lobby" and (mine == "Lobby" or (player:GetAttribute("Rebirths") or 0) >= 4)
+	local show = state == "Carry" or state == "Gauntlet" or lobby
 	bar.Visible = show
 	marker.Parent = (mine == "Carry") and workspace or nil
 	if not show then
+		return
+	end
+	if state == "Lobby" then
+		bar.Size = UDim2.fromOffset(500, 60)
+		local n = Public:GetAttribute("HeistCount") or 1
+		title.Text = ("🎄 Great Tree heist party %d/4  •  starts in %s"):format(n, fmt(left))
+		sub.Text = mine == "Lobby" and "Stay near the tree! Party members escort, lure hunters and can take the tree." or ("Join " .. by .. " at the Great Tree in Aurora Crown!")
+		return
+	end
+	if mine == "Escort" then
+		bar.Size = UDim2.fromOffset(560, 70)
+		title.Text = "🛡 ESCORT " .. by:upper() .. "!  " .. fmt(left)
+		sub.Text = state == "Gauntlet" and "Survive together – draw the creatures away from the carrier!" or "Lure hunters away. Hold E on the carrier to take the tree."
 		return
 	end
 	if mine == "Carry" then

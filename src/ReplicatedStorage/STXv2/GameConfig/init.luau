@@ -12,8 +12,8 @@ local Config = {
         ["Speed"] = 0,
         ["Rebirths"] = 0,
         ["TreadmillTier"] = 1,
-        ["Slots"] = 3,
-        ["Hatchers"] = 1,
+        ["Slots"] = 6,
+        ["Hatchers"] = 2,
         ["HouseTier"] = 1,
         ["LauncherTier"] = 1,
         ["TutorialStep"] = 1,
@@ -55,7 +55,7 @@ local Config = {
     },
     ["Speed"] = {
         ["Start"] = 0,
-        ["Cap"] = 20000,
+        ["Cap"] = 60000, -- V4: B15 54000 Speedet kér
         ["BaseWalkSpeed"] = 22,
         ["SqrtFactor"] = 1.3,
         ["MaxWalkBonus"] = 130,
@@ -66,7 +66,7 @@ local Config = {
         ["OnlineWorkPerSecond"] = 0.08,
         ["RunTrainingFactor"] = 0.35,
         ["LoopTrainingFactor"] = 1.10,
-        ["MaxWorkPerSecondByBiome"] = { 0.50, 0.85, 1.60, 2.00, 2.40 },
+        ["MaxWorkPerSecondByBiome"] = { 0.50, 0.85, 1.60, 2.00, 2.40, 3.20, 4.27, 5.33, 6.40, 7.47, 8.53, 9.60, 10.67, 11.73, 12.80 },
         ["RebirthWorkAdd"] = 0.10,
         ["RunTrainingPerSecond"] = 0.2,
         ["MinRunDisplacementPerSecond"] = 8,
@@ -154,6 +154,7 @@ local Config = {
             ["Position"] = { 0, -1, 500.0 },
             ["Size"] = { 480, 2, 600 },
             ["RequiredSpeed"] = 0,
+            ["RequiredRebirth"] = 0,
             ["GatePosition"] = { 0, 10, 200 },
             ["GateSize"] = { 480, 20, 2 },
             ["Nests"] = {
@@ -161,6 +162,101 @@ local Config = {
                 { 128, 0, 410.0 },
                 { -176, 0, 620.0 },
                 { 176, 0, 620.0 },
+                { -100, 0, 512 },
+                { 100, 0, 512 },
+            },
+            ["NestDefs"] = {
+                {
+                    ["Id"] = "B1-N1",
+                    ["Position"] = { -128, 0, 410 },
+                    ["EggTable"] = "Standard",
+                    ["Guards"] = {
+                        {
+                            ["Type"] = "G1",
+                            ["Role"] = "Pursuer",
+                            ["Offset"] = { 0, 0 },
+                            ["SpeedAdjust"] = 0,
+                            ["Delay"] = 0,
+                        },
+                    },
+                },
+                {
+                    ["Id"] = "B1-N2",
+                    ["Position"] = { 128, 0, 410 },
+                    ["EggTable"] = "Standard",
+                    ["Guards"] = {
+                        {
+                            ["Type"] = "G1",
+                            ["Role"] = "Pursuer",
+                            ["Offset"] = { 0, 0 },
+                            ["SpeedAdjust"] = 0,
+                            ["Delay"] = 0,
+                        },
+                    },
+                },
+                {
+                    ["Id"] = "B1-N3",
+                    ["Position"] = { -176, 0, 620 },
+                    ["EggTable"] = "Standard",
+                    ["Guards"] = {
+                        {
+                            ["Type"] = "G1",
+                            ["Role"] = "Pursuer",
+                            ["Offset"] = { 0, 0 },
+                            ["SpeedAdjust"] = 0,
+                            ["Delay"] = 0,
+                        },
+                    },
+                },
+                {
+                    ["Id"] = "B1-N4",
+                    ["Position"] = { 176, 0, 620 },
+                    ["EggTable"] = "Standard",
+                    ["Guards"] = {
+                        {
+                            ["Type"] = "G1",
+                            ["Role"] = "Pursuer",
+                            ["Offset"] = { 0, 0 },
+                            ["SpeedAdjust"] = 0,
+                            ["Delay"] = 0,
+                        },
+                    },
+                },
+                {
+                    ["Id"] = "B1-N5",
+                    ["Position"] = { -100, 0, 512 },
+                    ["EggTable"] = "Standard",
+                    ["Guards"] = {
+                        {
+                            ["Type"] = "G1",
+                            ["Role"] = "Pursuer",
+                            ["Offset"] = { 0, 0 },
+                            ["SpeedAdjust"] = 0,
+                            ["Delay"] = 0,
+                        },
+                    },
+                },
+                {
+                    ["Id"] = "B1-N6",
+                    ["Position"] = { 100, 0, 512 },
+                    ["EggTable"] = "Multi",
+                    ["Guards"] = {
+                        {
+                            ["Type"] = "G1",
+                            ["Role"] = "Pursuer",
+                            ["Offset"] = { 0, 0 },
+                            ["SpeedAdjust"] = 0,
+                            ["Delay"] = 0,
+                        },
+                        {
+                            ["Type"] = "G1",
+                            ["Role"] = "Flanker",
+                            ["Offset"] = { -14, 12 },
+                            ["SpeedAdjust"] = -2,
+                            ["Delay"] = 0.2,
+                        },
+                    },
+                },
             },
             ["NestRespawnSeconds"] = 12,
             ["Guardian"] = "G1",
@@ -177,6 +273,7 @@ local Config = {
             ["Position"] = { 0, -1, 1200.0 },
             ["Size"] = { 480, 2, 800 },
             ["RequiredSpeed"] = 400,
+            ["RequiredRebirth"] = 0,
             ["GatePosition"] = { 0, 10, 800 },
             ["GateSize"] = { 480, 20, 2 },
             ["Nests"] = {
@@ -184,6 +281,101 @@ local Config = {
                 { 128, 0, 1080.0 },
                 { -176, 0, 1360.0 },
                 { 176, 0, 1360.0 },
+                { -100, 0, 1216 },
+                { 100, 0, 1216 },
+            },
+            ["NestDefs"] = {
+                {
+                    ["Id"] = "B2-N1",
+                    ["Position"] = { -128, 0, 1080 },
+                    ["EggTable"] = "Standard",
+                    ["Guards"] = {
+                        {
+                            ["Type"] = "G2",
+                            ["Role"] = "Pursuer",
+                            ["Offset"] = { 0, 0 },
+                            ["SpeedAdjust"] = 0,
+                            ["Delay"] = 0,
+                        },
+                    },
+                },
+                {
+                    ["Id"] = "B2-N2",
+                    ["Position"] = { 128, 0, 1080 },
+                    ["EggTable"] = "Standard",
+                    ["Guards"] = {
+                        {
+                            ["Type"] = "G2",
+                            ["Role"] = "Pursuer",
+                            ["Offset"] = { 0, 0 },
+                            ["SpeedAdjust"] = 0,
+                            ["Delay"] = 0,
+                        },
+                    },
+                },
+                {
+                    ["Id"] = "B2-N3",
+                    ["Position"] = { -176, 0, 1360 },
+                    ["EggTable"] = "Standard",
+                    ["Guards"] = {
+                        {
+                            ["Type"] = "G2",
+                            ["Role"] = "Pursuer",
+                            ["Offset"] = { 0, 0 },
+                            ["SpeedAdjust"] = 0,
+                            ["Delay"] = 0,
+                        },
+                    },
+                },
+                {
+                    ["Id"] = "B2-N4",
+                    ["Position"] = { 176, 0, 1360 },
+                    ["EggTable"] = "Standard",
+                    ["Guards"] = {
+                        {
+                            ["Type"] = "G2",
+                            ["Role"] = "Pursuer",
+                            ["Offset"] = { 0, 0 },
+                            ["SpeedAdjust"] = 0,
+                            ["Delay"] = 0,
+                        },
+                    },
+                },
+                {
+                    ["Id"] = "B2-N5",
+                    ["Position"] = { -100, 0, 1216 },
+                    ["EggTable"] = "Standard",
+                    ["Guards"] = {
+                        {
+                            ["Type"] = "G2",
+                            ["Role"] = "Pursuer",
+                            ["Offset"] = { 0, 0 },
+                            ["SpeedAdjust"] = 0,
+                            ["Delay"] = 0,
+                        },
+                    },
+                },
+                {
+                    ["Id"] = "B2-N6",
+                    ["Position"] = { 100, 0, 1216 },
+                    ["EggTable"] = "Multi",
+                    ["Guards"] = {
+                        {
+                            ["Type"] = "G2",
+                            ["Role"] = "Pursuer",
+                            ["Offset"] = { 0, 0 },
+                            ["SpeedAdjust"] = 0,
+                            ["Delay"] = 0,
+                        },
+                        {
+                            ["Type"] = "G2",
+                            ["Role"] = "Flanker",
+                            ["Offset"] = { -14, 12 },
+                            ["SpeedAdjust"] = -2,
+                            ["Delay"] = 0.2,
+                        },
+                    },
+                },
             },
             ["NestRespawnSeconds"] = 18,
             ["Guardian"] = "G2",
@@ -200,6 +392,7 @@ local Config = {
             ["Position"] = { 0, -1, 2100.0 },
             ["Size"] = { 480, 2, 1000 },
             ["RequiredSpeed"] = 2000,
+            ["RequiredRebirth"] = 0,
             ["GatePosition"] = { 0, 10, 1600 },
             ["GateSize"] = { 480, 20, 2 },
             ["Nests"] = {
@@ -207,6 +400,101 @@ local Config = {
                 { 128, 0, 1950.0 },
                 { -176, 0, 2300.0 },
                 { 176, 0, 2300.0 },
+                { -100, 0, 2120 },
+                { 100, 0, 2120 },
+            },
+            ["NestDefs"] = {
+                {
+                    ["Id"] = "B3-N1",
+                    ["Position"] = { -128, 0, 1950 },
+                    ["EggTable"] = "Standard",
+                    ["Guards"] = {
+                        {
+                            ["Type"] = "G3",
+                            ["Role"] = "Pursuer",
+                            ["Offset"] = { 0, 0 },
+                            ["SpeedAdjust"] = 0,
+                            ["Delay"] = 0,
+                        },
+                    },
+                },
+                {
+                    ["Id"] = "B3-N2",
+                    ["Position"] = { 128, 0, 1950 },
+                    ["EggTable"] = "Standard",
+                    ["Guards"] = {
+                        {
+                            ["Type"] = "G3",
+                            ["Role"] = "Pursuer",
+                            ["Offset"] = { 0, 0 },
+                            ["SpeedAdjust"] = 0,
+                            ["Delay"] = 0,
+                        },
+                    },
+                },
+                {
+                    ["Id"] = "B3-N3",
+                    ["Position"] = { -176, 0, 2300 },
+                    ["EggTable"] = "Standard",
+                    ["Guards"] = {
+                        {
+                            ["Type"] = "G3",
+                            ["Role"] = "Pursuer",
+                            ["Offset"] = { 0, 0 },
+                            ["SpeedAdjust"] = 0,
+                            ["Delay"] = 0,
+                        },
+                    },
+                },
+                {
+                    ["Id"] = "B3-N4",
+                    ["Position"] = { 176, 0, 2300 },
+                    ["EggTable"] = "Standard",
+                    ["Guards"] = {
+                        {
+                            ["Type"] = "G3",
+                            ["Role"] = "Pursuer",
+                            ["Offset"] = { 0, 0 },
+                            ["SpeedAdjust"] = 0,
+                            ["Delay"] = 0,
+                        },
+                    },
+                },
+                {
+                    ["Id"] = "B3-N5",
+                    ["Position"] = { -100, 0, 2120 },
+                    ["EggTable"] = "Standard",
+                    ["Guards"] = {
+                        {
+                            ["Type"] = "G3",
+                            ["Role"] = "Pursuer",
+                            ["Offset"] = { 0, 0 },
+                            ["SpeedAdjust"] = 0,
+                            ["Delay"] = 0,
+                        },
+                    },
+                },
+                {
+                    ["Id"] = "B3-N6",
+                    ["Position"] = { 100, 0, 2120 },
+                    ["EggTable"] = "Multi",
+                    ["Guards"] = {
+                        {
+                            ["Type"] = "G3",
+                            ["Role"] = "Pursuer",
+                            ["Offset"] = { 0, 0 },
+                            ["SpeedAdjust"] = 0,
+                            ["Delay"] = 0,
+                        },
+                        {
+                            ["Type"] = "G3",
+                            ["Role"] = "Flanker",
+                            ["Offset"] = { -14, 12 },
+                            ["SpeedAdjust"] = -2,
+                            ["Delay"] = 0.2,
+                        },
+                    },
+                },
             },
             ["NestRespawnSeconds"] = 25,
             ["Guardian"] = "G3",
@@ -223,6 +511,7 @@ local Config = {
             ["Position"] = { 0, -1, 3200.0 },
             ["Size"] = { 480, 2, 1200 },
             ["RequiredSpeed"] = 6000,
+            ["RequiredRebirth"] = 0,
             ["GatePosition"] = { 0, 10, 2600 },
             ["GateSize"] = { 480, 20, 2 },
             ["Nests"] = {
@@ -230,6 +519,101 @@ local Config = {
                 { 128, 0, 3020.0 },
                 { -176, 0, 3440.0 },
                 { 176, 0, 3440.0 },
+                { -100, 0, 3224 },
+                { 100, 0, 3224 },
+            },
+            ["NestDefs"] = {
+                {
+                    ["Id"] = "B4-N1",
+                    ["Position"] = { -128, 0, 3020 },
+                    ["EggTable"] = "Standard",
+                    ["Guards"] = {
+                        {
+                            ["Type"] = "G4",
+                            ["Role"] = "Pursuer",
+                            ["Offset"] = { 0, 0 },
+                            ["SpeedAdjust"] = 0,
+                            ["Delay"] = 0,
+                        },
+                    },
+                },
+                {
+                    ["Id"] = "B4-N2",
+                    ["Position"] = { 128, 0, 3020 },
+                    ["EggTable"] = "Standard",
+                    ["Guards"] = {
+                        {
+                            ["Type"] = "G4",
+                            ["Role"] = "Pursuer",
+                            ["Offset"] = { 0, 0 },
+                            ["SpeedAdjust"] = 0,
+                            ["Delay"] = 0,
+                        },
+                    },
+                },
+                {
+                    ["Id"] = "B4-N3",
+                    ["Position"] = { -176, 0, 3440 },
+                    ["EggTable"] = "Standard",
+                    ["Guards"] = {
+                        {
+                            ["Type"] = "G4",
+                            ["Role"] = "Pursuer",
+                            ["Offset"] = { 0, 0 },
+                            ["SpeedAdjust"] = 0,
+                            ["Delay"] = 0,
+                        },
+                    },
+                },
+                {
+                    ["Id"] = "B4-N4",
+                    ["Position"] = { 176, 0, 3440 },
+                    ["EggTable"] = "Standard",
+                    ["Guards"] = {
+                        {
+                            ["Type"] = "G4",
+                            ["Role"] = "Pursuer",
+                            ["Offset"] = { 0, 0 },
+                            ["SpeedAdjust"] = 0,
+                            ["Delay"] = 0,
+                        },
+                    },
+                },
+                {
+                    ["Id"] = "B4-N5",
+                    ["Position"] = { -100, 0, 3224 },
+                    ["EggTable"] = "Standard",
+                    ["Guards"] = {
+                        {
+                            ["Type"] = "G4",
+                            ["Role"] = "Pursuer",
+                            ["Offset"] = { 0, 0 },
+                            ["SpeedAdjust"] = 0,
+                            ["Delay"] = 0,
+                        },
+                    },
+                },
+                {
+                    ["Id"] = "B4-N6",
+                    ["Position"] = { 100, 0, 3224 },
+                    ["EggTable"] = "Multi",
+                    ["Guards"] = {
+                        {
+                            ["Type"] = "G4",
+                            ["Role"] = "Pursuer",
+                            ["Offset"] = { 0, 0 },
+                            ["SpeedAdjust"] = 0,
+                            ["Delay"] = 0,
+                        },
+                        {
+                            ["Type"] = "G4",
+                            ["Role"] = "Flanker",
+                            ["Offset"] = { -14, 12 },
+                            ["SpeedAdjust"] = -2,
+                            ["Delay"] = 0.2,
+                        },
+                    },
+                },
             },
             ["NestRespawnSeconds"] = 35,
             ["Guardian"] = "G4",
@@ -246,6 +630,7 @@ local Config = {
             ["Position"] = { 0, -1, 4500.0 },
             ["Size"] = { 480, 2, 1400 },
             ["RequiredSpeed"] = 14000,
+            ["RequiredRebirth"] = 0,
             ["GatePosition"] = { 0, 10, 3800 },
             ["GateSize"] = { 480, 20, 2 },
             ["Nests"] = {
@@ -253,12 +638,2157 @@ local Config = {
                 { 128, 0, 4290.0 },
                 { -176, 0, 4780.0 },
                 { 176, 0, 4780.0 },
+                { -100, 0, 4528 },
+                { 100, 0, 4528 },
+            },
+            ["NestDefs"] = {
+                {
+                    ["Id"] = "B5-N1",
+                    ["Position"] = { -128, 0, 4290 },
+                    ["EggTable"] = "Standard",
+                    ["Guards"] = {
+                        {
+                            ["Type"] = "G5",
+                            ["Role"] = "Pursuer",
+                            ["Offset"] = { 0, 0 },
+                            ["SpeedAdjust"] = 0,
+                            ["Delay"] = 0,
+                        },
+                    },
+                },
+                {
+                    ["Id"] = "B5-N2",
+                    ["Position"] = { 128, 0, 4290 },
+                    ["EggTable"] = "Standard",
+                    ["Guards"] = {
+                        {
+                            ["Type"] = "G5",
+                            ["Role"] = "Pursuer",
+                            ["Offset"] = { 0, 0 },
+                            ["SpeedAdjust"] = 0,
+                            ["Delay"] = 0,
+                        },
+                    },
+                },
+                {
+                    ["Id"] = "B5-N3",
+                    ["Position"] = { -176, 0, 4780 },
+                    ["EggTable"] = "Standard",
+                    ["Guards"] = {
+                        {
+                            ["Type"] = "G5",
+                            ["Role"] = "Pursuer",
+                            ["Offset"] = { 0, 0 },
+                            ["SpeedAdjust"] = 0,
+                            ["Delay"] = 0,
+                        },
+                    },
+                },
+                {
+                    ["Id"] = "B5-N4",
+                    ["Position"] = { 176, 0, 4780 },
+                    ["EggTable"] = "Standard",
+                    ["Guards"] = {
+                        {
+                            ["Type"] = "G5",
+                            ["Role"] = "Pursuer",
+                            ["Offset"] = { 0, 0 },
+                            ["SpeedAdjust"] = 0,
+                            ["Delay"] = 0,
+                        },
+                    },
+                },
+                {
+                    ["Id"] = "B5-N5",
+                    ["Position"] = { -100, 0, 4528 },
+                    ["EggTable"] = "Standard",
+                    ["Guards"] = {
+                        {
+                            ["Type"] = "G5",
+                            ["Role"] = "Pursuer",
+                            ["Offset"] = { 0, 0 },
+                            ["SpeedAdjust"] = 0,
+                            ["Delay"] = 0,
+                        },
+                    },
+                },
+                {
+                    ["Id"] = "B5-N6",
+                    ["Position"] = { 100, 0, 4528 },
+                    ["EggTable"] = "Multi",
+                    ["Guards"] = {
+                        {
+                            ["Type"] = "G5",
+                            ["Role"] = "Pursuer",
+                            ["Offset"] = { 0, 0 },
+                            ["SpeedAdjust"] = 0,
+                            ["Delay"] = 0,
+                        },
+                        {
+                            ["Type"] = "G5",
+                            ["Role"] = "Flanker",
+                            ["Offset"] = { -14, 12 },
+                            ["SpeedAdjust"] = -2,
+                            ["Delay"] = 0.2,
+                        },
+                    },
+                },
             },
             ["NestRespawnSeconds"] = 45,
             ["Guardian"] = "G5",
             ["AmbientRGB"] = { 180, 155, 242 },
             ["GroundMaterial"] = "Snow",
             ["RecoveryNestsPerPlayer"] = 1,
+        },
+        {
+            ["Id"] = "B6",
+            ["Name"] = "Moonlit Timberyard",
+            ["Index"] = 6,
+            ["ZMin"] = 5200,
+            ["ZMax"] = 6200,
+            ["Position"] = { 0, -1, 5700.0 },
+            ["Size"] = { 480, 2, 1000 },
+            ["RequiredSpeed"] = 18000,
+            ["RequiredRebirth"] = 5,
+            ["GatePosition"] = { 0, 10, 5200 },
+            ["GateSize"] = { 480, 20, 2 },
+            ["Nests"] = {
+                { -110, 0, 5360 },
+                { 110, 0, 5420 },
+                { -180, 0, 5560 },
+                { 180, 0, 5630 },
+                { -110, 0, 5770 },
+                { 110, 0, 5850 },
+                { -180, 0, 5990 },
+                { 180, 0, 6050 },
+            },
+            ["NestDefs"] = {
+                {
+                    ["Id"] = "B6-N1",
+                    ["Position"] = { -110, 0, 5360 },
+                    ["EggTable"] = "Standard",
+                    ["Guards"] = {
+                        {
+                            ["Type"] = "G6",
+                            ["Role"] = "Pursuer",
+                            ["Offset"] = { 0, 0 },
+                            ["SpeedAdjust"] = 0,
+                            ["Delay"] = 0,
+                        },
+                    },
+                },
+                {
+                    ["Id"] = "B6-N2",
+                    ["Position"] = { 110, 0, 5420 },
+                    ["EggTable"] = "Standard",
+                    ["Guards"] = {
+                        {
+                            ["Type"] = "G6",
+                            ["Role"] = "Pursuer",
+                            ["Offset"] = { 0, 0 },
+                            ["SpeedAdjust"] = 0,
+                            ["Delay"] = 0,
+                        },
+                    },
+                },
+                {
+                    ["Id"] = "B6-N3",
+                    ["Position"] = { -180, 0, 5560 },
+                    ["EggTable"] = "Multi",
+                    ["Guards"] = {
+                        {
+                            ["Type"] = "G6",
+                            ["Role"] = "Pursuer",
+                            ["Offset"] = { 0, 0 },
+                            ["SpeedAdjust"] = 0,
+                            ["Delay"] = 0,
+                        },
+                        {
+                            ["Type"] = "G6",
+                            ["Role"] = "Flanker",
+                            ["Offset"] = { -14, 12 },
+                            ["SpeedAdjust"] = -2,
+                            ["Delay"] = 0.2,
+                        },
+                    },
+                },
+                {
+                    ["Id"] = "B6-N4",
+                    ["Position"] = { 180, 0, 5630 },
+                    ["EggTable"] = "Multi",
+                    ["Guards"] = {
+                        {
+                            ["Type"] = "G6",
+                            ["Role"] = "Pursuer",
+                            ["Offset"] = { 0, 0 },
+                            ["SpeedAdjust"] = 0,
+                            ["Delay"] = 0,
+                        },
+                        {
+                            ["Type"] = "G6",
+                            ["Role"] = "Flanker",
+                            ["Offset"] = { -14, 12 },
+                            ["SpeedAdjust"] = -2,
+                            ["Delay"] = 0.2,
+                        },
+                    },
+                },
+                {
+                    ["Id"] = "B6-N5",
+                    ["Position"] = { -110, 0, 5770 },
+                    ["EggTable"] = "Standard",
+                    ["Guards"] = {
+                        {
+                            ["Type"] = "G6",
+                            ["Role"] = "Pursuer",
+                            ["Offset"] = { 0, 0 },
+                            ["SpeedAdjust"] = 0,
+                            ["Delay"] = 0,
+                        },
+                    },
+                },
+                {
+                    ["Id"] = "B6-N6",
+                    ["Position"] = { 110, 0, 5850 },
+                    ["EggTable"] = "Multi",
+                    ["Guards"] = {
+                        {
+                            ["Type"] = "G6",
+                            ["Role"] = "Pursuer",
+                            ["Offset"] = { 0, 0 },
+                            ["SpeedAdjust"] = 0,
+                            ["Delay"] = 0,
+                        },
+                        {
+                            ["Type"] = "G6",
+                            ["Role"] = "Flanker",
+                            ["Offset"] = { -14, 12 },
+                            ["SpeedAdjust"] = -2,
+                            ["Delay"] = 0.2,
+                        },
+                    },
+                },
+                {
+                    ["Id"] = "B6-N7",
+                    ["Position"] = { -180, 0, 5990 },
+                    ["EggTable"] = "Multi",
+                    ["Guards"] = {
+                        {
+                            ["Type"] = "G6",
+                            ["Role"] = "Pursuer",
+                            ["Offset"] = { 0, 0 },
+                            ["SpeedAdjust"] = 0,
+                            ["Delay"] = 0,
+                        },
+                        {
+                            ["Type"] = "G6",
+                            ["Role"] = "Flanker",
+                            ["Offset"] = { -14, 12 },
+                            ["SpeedAdjust"] = -2,
+                            ["Delay"] = 0.2,
+                        },
+                        {
+                            ["Type"] = "G6",
+                            ["Role"] = "Flanker",
+                            ["Offset"] = { 14, 12 },
+                            ["SpeedAdjust"] = -2,
+                            ["Delay"] = 0.2,
+                        },
+                    },
+                },
+                {
+                    ["Id"] = "B6-N8",
+                    ["Position"] = { 180, 0, 6050 },
+                    ["EggTable"] = "Multi",
+                    ["Guards"] = {
+                        {
+                            ["Type"] = "G6",
+                            ["Role"] = "Pursuer",
+                            ["Offset"] = { 0, 0 },
+                            ["SpeedAdjust"] = 0,
+                            ["Delay"] = 0,
+                        },
+                        {
+                            ["Type"] = "G6",
+                            ["Role"] = "Flanker",
+                            ["Offset"] = { -14, 12 },
+                            ["SpeedAdjust"] = -2,
+                            ["Delay"] = 0.2,
+                        },
+                        {
+                            ["Type"] = "G6",
+                            ["Role"] = "Flanker",
+                            ["Offset"] = { 14, 12 },
+                            ["SpeedAdjust"] = -2,
+                            ["Delay"] = 0.2,
+                        },
+                    },
+                },
+            },
+            ["NestRespawnSeconds"] = 45,
+            ["Guardian"] = "G6",
+            ["AmbientRGB"] = { 45, 70, 91 },
+            ["GroundMaterial"] = "Snow",
+            ["RecoveryNestsPerPlayer"] = 1,
+            ["Palette"] = {
+                { 45, 70, 91 },
+                { 179, 211, 222 },
+                { 220, 159, 83 },
+            },
+            ["Lighting"] = {
+                ["ClockTime"] = 21,
+                ["Brightness"] = 2,
+                ["Ambient"] = { 90, 118, 148 },
+                ["FogColor"] = { 125, 157, 181 },
+                ["FogStart"] = 220,
+                ["FogEnd"] = 780,
+            },
+            ["Landmark"] = "Crescent Sawmill",
+        },
+        {
+            ["Id"] = "B7",
+            ["Name"] = "Frostbell Harbor",
+            ["Index"] = 7,
+            ["ZMin"] = 6200,
+            ["ZMax"] = 7200,
+            ["Position"] = { 0, -1, 6700.0 },
+            ["Size"] = { 480, 2, 1000 },
+            ["RequiredSpeed"] = 22000,
+            ["RequiredRebirth"] = 6,
+            ["GatePosition"] = { 0, 10, 6200 },
+            ["GateSize"] = { 480, 20, 2 },
+            ["Nests"] = {
+                { -110, 0, 6360 },
+                { 110, 0, 6420 },
+                { -180, 0, 6560 },
+                { 180, 0, 6630 },
+                { -110, 0, 6770 },
+                { 110, 0, 6850 },
+                { -180, 0, 6990 },
+                { 180, 0, 7050 },
+            },
+            ["NestDefs"] = {
+                {
+                    ["Id"] = "B7-N1",
+                    ["Position"] = { -110, 0, 6360 },
+                    ["EggTable"] = "Standard",
+                    ["Guards"] = {
+                        {
+                            ["Type"] = "G7",
+                            ["Role"] = "Pursuer",
+                            ["Offset"] = { 0, 0 },
+                            ["SpeedAdjust"] = 0,
+                            ["Delay"] = 0,
+                        },
+                    },
+                },
+                {
+                    ["Id"] = "B7-N2",
+                    ["Position"] = { 110, 0, 6420 },
+                    ["EggTable"] = "Standard",
+                    ["Guards"] = {
+                        {
+                            ["Type"] = "G7",
+                            ["Role"] = "Pursuer",
+                            ["Offset"] = { 0, 0 },
+                            ["SpeedAdjust"] = 0,
+                            ["Delay"] = 0,
+                        },
+                    },
+                },
+                {
+                    ["Id"] = "B7-N3",
+                    ["Position"] = { -180, 0, 6560 },
+                    ["EggTable"] = "Multi",
+                    ["Guards"] = {
+                        {
+                            ["Type"] = "G7",
+                            ["Role"] = "Pursuer",
+                            ["Offset"] = { 0, 0 },
+                            ["SpeedAdjust"] = 0,
+                            ["Delay"] = 0,
+                        },
+                        {
+                            ["Type"] = "G7",
+                            ["Role"] = "Flanker",
+                            ["Offset"] = { -14, 12 },
+                            ["SpeedAdjust"] = -2,
+                            ["Delay"] = 0.2,
+                        },
+                    },
+                },
+                {
+                    ["Id"] = "B7-N4",
+                    ["Position"] = { 180, 0, 6630 },
+                    ["EggTable"] = "Multi",
+                    ["Guards"] = {
+                        {
+                            ["Type"] = "G7",
+                            ["Role"] = "Pursuer",
+                            ["Offset"] = { 0, 0 },
+                            ["SpeedAdjust"] = 0,
+                            ["Delay"] = 0,
+                        },
+                        {
+                            ["Type"] = "G7",
+                            ["Role"] = "Flanker",
+                            ["Offset"] = { -14, 12 },
+                            ["SpeedAdjust"] = -2,
+                            ["Delay"] = 0.2,
+                        },
+                    },
+                },
+                {
+                    ["Id"] = "B7-N5",
+                    ["Position"] = { -110, 0, 6770 },
+                    ["EggTable"] = "Standard",
+                    ["Guards"] = {
+                        {
+                            ["Type"] = "G7",
+                            ["Role"] = "Pursuer",
+                            ["Offset"] = { 0, 0 },
+                            ["SpeedAdjust"] = 0,
+                            ["Delay"] = 0,
+                        },
+                    },
+                },
+                {
+                    ["Id"] = "B7-N6",
+                    ["Position"] = { 110, 0, 6850 },
+                    ["EggTable"] = "Multi",
+                    ["Guards"] = {
+                        {
+                            ["Type"] = "G7",
+                            ["Role"] = "Pursuer",
+                            ["Offset"] = { 0, 0 },
+                            ["SpeedAdjust"] = 0,
+                            ["Delay"] = 0,
+                        },
+                        {
+                            ["Type"] = "G7",
+                            ["Role"] = "Flanker",
+                            ["Offset"] = { -14, 12 },
+                            ["SpeedAdjust"] = -2,
+                            ["Delay"] = 0.2,
+                        },
+                    },
+                },
+                {
+                    ["Id"] = "B7-N7",
+                    ["Position"] = { -180, 0, 6990 },
+                    ["EggTable"] = "Multi",
+                    ["Guards"] = {
+                        {
+                            ["Type"] = "G7",
+                            ["Role"] = "Pursuer",
+                            ["Offset"] = { 0, 0 },
+                            ["SpeedAdjust"] = 0,
+                            ["Delay"] = 0,
+                        },
+                        {
+                            ["Type"] = "G7",
+                            ["Role"] = "Flanker",
+                            ["Offset"] = { -14, 12 },
+                            ["SpeedAdjust"] = -2,
+                            ["Delay"] = 0.2,
+                        },
+                        {
+                            ["Type"] = "G7",
+                            ["Role"] = "Flanker",
+                            ["Offset"] = { 14, 12 },
+                            ["SpeedAdjust"] = -2,
+                            ["Delay"] = 0.2,
+                        },
+                    },
+                },
+                {
+                    ["Id"] = "B7-N8",
+                    ["Position"] = { 180, 0, 7050 },
+                    ["EggTable"] = "Multi",
+                    ["Guards"] = {
+                        {
+                            ["Type"] = "G7",
+                            ["Role"] = "Pursuer",
+                            ["Offset"] = { 0, 0 },
+                            ["SpeedAdjust"] = 0,
+                            ["Delay"] = 0,
+                        },
+                        {
+                            ["Type"] = "G7",
+                            ["Role"] = "Flanker",
+                            ["Offset"] = { -14, 12 },
+                            ["SpeedAdjust"] = -2,
+                            ["Delay"] = 0.2,
+                        },
+                        {
+                            ["Type"] = "G7",
+                            ["Role"] = "Flanker",
+                            ["Offset"] = { 14, 12 },
+                            ["SpeedAdjust"] = -2,
+                            ["Delay"] = 0.2,
+                        },
+                    },
+                },
+            },
+            ["NestRespawnSeconds"] = 45,
+            ["Guardian"] = "G7",
+            ["AmbientRGB"] = { 30, 78, 106 },
+            ["GroundMaterial"] = "Ice",
+            ["RecoveryNestsPerPlayer"] = 1,
+            ["Palette"] = {
+                { 30, 78, 106 },
+                { 143, 222, 237 },
+                { 244, 208, 122 },
+            },
+            ["Lighting"] = {
+                ["ClockTime"] = 18,
+                ["Brightness"] = 2,
+                ["Ambient"] = { 89, 134, 165 },
+                ["FogColor"] = { 148, 196, 218 },
+                ["FogStart"] = 250,
+                ["FogEnd"] = 850,
+            },
+            ["Landmark"] = "Bell Lighthouse",
+        },
+        {
+            ["Id"] = "B8",
+            ["Name"] = "Velvet Toyworks",
+            ["Index"] = 8,
+            ["ZMin"] = 7200,
+            ["ZMax"] = 8200,
+            ["Position"] = { 0, -1, 7700.0 },
+            ["Size"] = { 480, 2, 1000 },
+            ["RequiredSpeed"] = 26000,
+            ["RequiredRebirth"] = 7,
+            ["GatePosition"] = { 0, 10, 7200 },
+            ["GateSize"] = { 480, 20, 2 },
+            ["Nests"] = {
+                { -110, 0, 7360 },
+                { 110, 0, 7420 },
+                { -180, 0, 7560 },
+                { 180, 0, 7630 },
+                { -110, 0, 7770 },
+                { 110, 0, 7850 },
+                { -180, 0, 7990 },
+                { 180, 0, 8050 },
+            },
+            ["NestDefs"] = {
+                {
+                    ["Id"] = "B8-N1",
+                    ["Position"] = { -110, 0, 7360 },
+                    ["EggTable"] = "Standard",
+                    ["Guards"] = {
+                        {
+                            ["Type"] = "G8",
+                            ["Role"] = "Pursuer",
+                            ["Offset"] = { 0, 0 },
+                            ["SpeedAdjust"] = 0,
+                            ["Delay"] = 0,
+                        },
+                    },
+                },
+                {
+                    ["Id"] = "B8-N2",
+                    ["Position"] = { 110, 0, 7420 },
+                    ["EggTable"] = "Standard",
+                    ["Guards"] = {
+                        {
+                            ["Type"] = "G8",
+                            ["Role"] = "Pursuer",
+                            ["Offset"] = { 0, 0 },
+                            ["SpeedAdjust"] = 0,
+                            ["Delay"] = 0,
+                        },
+                    },
+                },
+                {
+                    ["Id"] = "B8-N3",
+                    ["Position"] = { -180, 0, 7560 },
+                    ["EggTable"] = "Multi",
+                    ["Guards"] = {
+                        {
+                            ["Type"] = "G8",
+                            ["Role"] = "Pursuer",
+                            ["Offset"] = { 0, 0 },
+                            ["SpeedAdjust"] = 0,
+                            ["Delay"] = 0,
+                        },
+                        {
+                            ["Type"] = "G8",
+                            ["Role"] = "Flanker",
+                            ["Offset"] = { -14, 12 },
+                            ["SpeedAdjust"] = -2,
+                            ["Delay"] = 0.2,
+                        },
+                    },
+                },
+                {
+                    ["Id"] = "B8-N4",
+                    ["Position"] = { 180, 0, 7630 },
+                    ["EggTable"] = "Multi",
+                    ["Guards"] = {
+                        {
+                            ["Type"] = "G8",
+                            ["Role"] = "Pursuer",
+                            ["Offset"] = { 0, 0 },
+                            ["SpeedAdjust"] = 0,
+                            ["Delay"] = 0,
+                        },
+                        {
+                            ["Type"] = "G8",
+                            ["Role"] = "Flanker",
+                            ["Offset"] = { -14, 12 },
+                            ["SpeedAdjust"] = -2,
+                            ["Delay"] = 0.2,
+                        },
+                    },
+                },
+                {
+                    ["Id"] = "B8-N5",
+                    ["Position"] = { -110, 0, 7770 },
+                    ["EggTable"] = "Standard",
+                    ["Guards"] = {
+                        {
+                            ["Type"] = "G8",
+                            ["Role"] = "Pursuer",
+                            ["Offset"] = { 0, 0 },
+                            ["SpeedAdjust"] = 0,
+                            ["Delay"] = 0,
+                        },
+                    },
+                },
+                {
+                    ["Id"] = "B8-N6",
+                    ["Position"] = { 110, 0, 7850 },
+                    ["EggTable"] = "Multi",
+                    ["Guards"] = {
+                        {
+                            ["Type"] = "G8",
+                            ["Role"] = "Pursuer",
+                            ["Offset"] = { 0, 0 },
+                            ["SpeedAdjust"] = 0,
+                            ["Delay"] = 0,
+                        },
+                        {
+                            ["Type"] = "G8",
+                            ["Role"] = "Flanker",
+                            ["Offset"] = { -14, 12 },
+                            ["SpeedAdjust"] = -2,
+                            ["Delay"] = 0.2,
+                        },
+                    },
+                },
+                {
+                    ["Id"] = "B8-N7",
+                    ["Position"] = { -180, 0, 7990 },
+                    ["EggTable"] = "Multi",
+                    ["Guards"] = {
+                        {
+                            ["Type"] = "G8",
+                            ["Role"] = "Pursuer",
+                            ["Offset"] = { 0, 0 },
+                            ["SpeedAdjust"] = 0,
+                            ["Delay"] = 0,
+                        },
+                        {
+                            ["Type"] = "G8",
+                            ["Role"] = "Flanker",
+                            ["Offset"] = { -14, 12 },
+                            ["SpeedAdjust"] = -2,
+                            ["Delay"] = 0.2,
+                        },
+                        {
+                            ["Type"] = "G8",
+                            ["Role"] = "Flanker",
+                            ["Offset"] = { 14, 12 },
+                            ["SpeedAdjust"] = -2,
+                            ["Delay"] = 0.2,
+                        },
+                    },
+                },
+                {
+                    ["Id"] = "B8-N8",
+                    ["Position"] = { 180, 0, 8050 },
+                    ["EggTable"] = "Multi",
+                    ["Guards"] = {
+                        {
+                            ["Type"] = "G8",
+                            ["Role"] = "Pursuer",
+                            ["Offset"] = { 0, 0 },
+                            ["SpeedAdjust"] = 0,
+                            ["Delay"] = 0,
+                        },
+                        {
+                            ["Type"] = "G8",
+                            ["Role"] = "Flanker",
+                            ["Offset"] = { -14, 12 },
+                            ["SpeedAdjust"] = -2,
+                            ["Delay"] = 0.2,
+                        },
+                        {
+                            ["Type"] = "G8",
+                            ["Role"] = "Flanker",
+                            ["Offset"] = { 14, 12 },
+                            ["SpeedAdjust"] = -2,
+                            ["Delay"] = 0.2,
+                        },
+                    },
+                },
+            },
+            ["NestRespawnSeconds"] = 45,
+            ["Guardian"] = "G8",
+            ["AmbientRGB"] = { 116, 35, 66 },
+            ["GroundMaterial"] = "Fabric",
+            ["RecoveryNestsPerPlayer"] = 1,
+            ["Palette"] = {
+                { 116, 35, 66 },
+                { 232, 183, 166 },
+                { 88, 169, 144 },
+            },
+            ["Lighting"] = {
+                ["ClockTime"] = 16,
+                ["Brightness"] = 2,
+                ["Ambient"] = { 155, 112, 121 },
+                ["FogColor"] = { 210, 170, 179 },
+                ["FogStart"] = 300,
+                ["FogEnd"] = 900,
+            },
+            ["Landmark"] = "Windup Carousel",
+        },
+        {
+            ["Id"] = "B9",
+            ["Name"] = "Carolglass Conservatory",
+            ["Index"] = 9,
+            ["ZMin"] = 8200,
+            ["ZMax"] = 9200,
+            ["Position"] = { 0, -1, 8700.0 },
+            ["Size"] = { 480, 2, 1000 },
+            ["RequiredSpeed"] = 30000,
+            ["RequiredRebirth"] = 8,
+            ["GatePosition"] = { 0, 10, 8200 },
+            ["GateSize"] = { 480, 20, 2 },
+            ["Nests"] = {
+                { -110, 0, 8360 },
+                { 110, 0, 8420 },
+                { -180, 0, 8560 },
+                { 180, 0, 8630 },
+                { -110, 0, 8770 },
+                { 110, 0, 8850 },
+                { -180, 0, 8990 },
+                { 180, 0, 9050 },
+            },
+            ["NestDefs"] = {
+                {
+                    ["Id"] = "B9-N1",
+                    ["Position"] = { -110, 0, 8360 },
+                    ["EggTable"] = "Standard",
+                    ["Guards"] = {
+                        {
+                            ["Type"] = "G9",
+                            ["Role"] = "Pursuer",
+                            ["Offset"] = { 0, 0 },
+                            ["SpeedAdjust"] = 0,
+                            ["Delay"] = 0,
+                        },
+                    },
+                },
+                {
+                    ["Id"] = "B9-N2",
+                    ["Position"] = { 110, 0, 8420 },
+                    ["EggTable"] = "Standard",
+                    ["Guards"] = {
+                        {
+                            ["Type"] = "G9",
+                            ["Role"] = "Pursuer",
+                            ["Offset"] = { 0, 0 },
+                            ["SpeedAdjust"] = 0,
+                            ["Delay"] = 0,
+                        },
+                    },
+                },
+                {
+                    ["Id"] = "B9-N3",
+                    ["Position"] = { -180, 0, 8560 },
+                    ["EggTable"] = "Multi",
+                    ["Guards"] = {
+                        {
+                            ["Type"] = "G9",
+                            ["Role"] = "Pursuer",
+                            ["Offset"] = { 0, 0 },
+                            ["SpeedAdjust"] = 0,
+                            ["Delay"] = 0,
+                        },
+                        {
+                            ["Type"] = "G9",
+                            ["Role"] = "Flanker",
+                            ["Offset"] = { -14, 12 },
+                            ["SpeedAdjust"] = -2,
+                            ["Delay"] = 0.2,
+                        },
+                    },
+                },
+                {
+                    ["Id"] = "B9-N4",
+                    ["Position"] = { 180, 0, 8630 },
+                    ["EggTable"] = "Multi",
+                    ["Guards"] = {
+                        {
+                            ["Type"] = "G9",
+                            ["Role"] = "Pursuer",
+                            ["Offset"] = { 0, 0 },
+                            ["SpeedAdjust"] = 0,
+                            ["Delay"] = 0,
+                        },
+                        {
+                            ["Type"] = "G9",
+                            ["Role"] = "Flanker",
+                            ["Offset"] = { -14, 12 },
+                            ["SpeedAdjust"] = -2,
+                            ["Delay"] = 0.2,
+                        },
+                    },
+                },
+                {
+                    ["Id"] = "B9-N5",
+                    ["Position"] = { -110, 0, 8770 },
+                    ["EggTable"] = "Standard",
+                    ["Guards"] = {
+                        {
+                            ["Type"] = "G9",
+                            ["Role"] = "Pursuer",
+                            ["Offset"] = { 0, 0 },
+                            ["SpeedAdjust"] = 0,
+                            ["Delay"] = 0,
+                        },
+                    },
+                },
+                {
+                    ["Id"] = "B9-N6",
+                    ["Position"] = { 110, 0, 8850 },
+                    ["EggTable"] = "Multi",
+                    ["Guards"] = {
+                        {
+                            ["Type"] = "G9",
+                            ["Role"] = "Pursuer",
+                            ["Offset"] = { 0, 0 },
+                            ["SpeedAdjust"] = 0,
+                            ["Delay"] = 0,
+                        },
+                        {
+                            ["Type"] = "G9",
+                            ["Role"] = "Flanker",
+                            ["Offset"] = { -14, 12 },
+                            ["SpeedAdjust"] = -2,
+                            ["Delay"] = 0.2,
+                        },
+                    },
+                },
+                {
+                    ["Id"] = "B9-N7",
+                    ["Position"] = { -180, 0, 8990 },
+                    ["EggTable"] = "Multi",
+                    ["Guards"] = {
+                        {
+                            ["Type"] = "G9",
+                            ["Role"] = "Pursuer",
+                            ["Offset"] = { 0, 0 },
+                            ["SpeedAdjust"] = 0,
+                            ["Delay"] = 0,
+                        },
+                        {
+                            ["Type"] = "G9",
+                            ["Role"] = "Flanker",
+                            ["Offset"] = { -14, 12 },
+                            ["SpeedAdjust"] = -2,
+                            ["Delay"] = 0.2,
+                        },
+                        {
+                            ["Type"] = "G9",
+                            ["Role"] = "Flanker",
+                            ["Offset"] = { 14, 12 },
+                            ["SpeedAdjust"] = -2,
+                            ["Delay"] = 0.2,
+                        },
+                    },
+                },
+                {
+                    ["Id"] = "B9-N8",
+                    ["Position"] = { 180, 0, 9050 },
+                    ["EggTable"] = "Multi",
+                    ["Guards"] = {
+                        {
+                            ["Type"] = "G9",
+                            ["Role"] = "Pursuer",
+                            ["Offset"] = { 0, 0 },
+                            ["SpeedAdjust"] = 0,
+                            ["Delay"] = 0,
+                        },
+                        {
+                            ["Type"] = "G9",
+                            ["Role"] = "Flanker",
+                            ["Offset"] = { -14, 12 },
+                            ["SpeedAdjust"] = -2,
+                            ["Delay"] = 0.2,
+                        },
+                        {
+                            ["Type"] = "G9",
+                            ["Role"] = "Flanker",
+                            ["Offset"] = { 14, 12 },
+                            ["SpeedAdjust"] = -2,
+                            ["Delay"] = 0.2,
+                        },
+                    },
+                },
+            },
+            ["NestRespawnSeconds"] = 45,
+            ["Guardian"] = "G9",
+            ["AmbientRGB"] = { 42, 116, 99 },
+            ["GroundMaterial"] = "Glass",
+            ["RecoveryNestsPerPlayer"] = 1,
+            ["Palette"] = {
+                { 42, 116, 99 },
+                { 170, 230, 205 },
+                { 244, 229, 171 },
+            },
+            ["Lighting"] = {
+                ["ClockTime"] = 10,
+                ["Brightness"] = 2,
+                ["Ambient"] = { 141, 181, 167 },
+                ["FogColor"] = { 187, 222, 207 },
+                ["FogStart"] = 320,
+                ["FogEnd"] = 950,
+            },
+            ["Landmark"] = "Glasspipe Organ",
+        },
+        {
+            ["Id"] = "B10",
+            ["Name"] = "Prismcoal Caverns",
+            ["Index"] = 10,
+            ["ZMin"] = 9200,
+            ["ZMax"] = 10200,
+            ["Position"] = { 0, -1, 9700.0 },
+            ["Size"] = { 480, 2, 1000 },
+            ["RequiredSpeed"] = 34000,
+            ["RequiredRebirth"] = 9,
+            ["GatePosition"] = { 0, 10, 9200 },
+            ["GateSize"] = { 480, 20, 2 },
+            ["Nests"] = {
+                { -110, 0, 9360 },
+                { 110, 0, 9420 },
+                { -180, 0, 9560 },
+                { 180, 0, 9630 },
+                { -110, 0, 9770 },
+                { 110, 0, 9850 },
+                { -180, 0, 9990 },
+                { 180, 0, 10050 },
+            },
+            ["NestDefs"] = {
+                {
+                    ["Id"] = "B10-N1",
+                    ["Position"] = { -110, 0, 9360 },
+                    ["EggTable"] = "Standard",
+                    ["Guards"] = {
+                        {
+                            ["Type"] = "G10",
+                            ["Role"] = "Pursuer",
+                            ["Offset"] = { 0, 0 },
+                            ["SpeedAdjust"] = 0,
+                            ["Delay"] = 0,
+                        },
+                    },
+                },
+                {
+                    ["Id"] = "B10-N2",
+                    ["Position"] = { 110, 0, 9420 },
+                    ["EggTable"] = "Standard",
+                    ["Guards"] = {
+                        {
+                            ["Type"] = "G10",
+                            ["Role"] = "Pursuer",
+                            ["Offset"] = { 0, 0 },
+                            ["SpeedAdjust"] = 0,
+                            ["Delay"] = 0,
+                        },
+                    },
+                },
+                {
+                    ["Id"] = "B10-N3",
+                    ["Position"] = { -180, 0, 9560 },
+                    ["EggTable"] = "Multi",
+                    ["Guards"] = {
+                        {
+                            ["Type"] = "G10",
+                            ["Role"] = "Pursuer",
+                            ["Offset"] = { 0, 0 },
+                            ["SpeedAdjust"] = 0,
+                            ["Delay"] = 0,
+                        },
+                        {
+                            ["Type"] = "G10",
+                            ["Role"] = "Flanker",
+                            ["Offset"] = { -14, 12 },
+                            ["SpeedAdjust"] = -2,
+                            ["Delay"] = 0.2,
+                        },
+                    },
+                },
+                {
+                    ["Id"] = "B10-N4",
+                    ["Position"] = { 180, 0, 9630 },
+                    ["EggTable"] = "Multi",
+                    ["Guards"] = {
+                        {
+                            ["Type"] = "G10",
+                            ["Role"] = "Pursuer",
+                            ["Offset"] = { 0, 0 },
+                            ["SpeedAdjust"] = 0,
+                            ["Delay"] = 0,
+                        },
+                        {
+                            ["Type"] = "G10",
+                            ["Role"] = "Flanker",
+                            ["Offset"] = { -14, 12 },
+                            ["SpeedAdjust"] = -2,
+                            ["Delay"] = 0.2,
+                        },
+                    },
+                },
+                {
+                    ["Id"] = "B10-N5",
+                    ["Position"] = { -110, 0, 9770 },
+                    ["EggTable"] = "Standard",
+                    ["Guards"] = {
+                        {
+                            ["Type"] = "G10",
+                            ["Role"] = "Pursuer",
+                            ["Offset"] = { 0, 0 },
+                            ["SpeedAdjust"] = 0,
+                            ["Delay"] = 0,
+                        },
+                    },
+                },
+                {
+                    ["Id"] = "B10-N6",
+                    ["Position"] = { 110, 0, 9850 },
+                    ["EggTable"] = "Multi",
+                    ["Guards"] = {
+                        {
+                            ["Type"] = "G10",
+                            ["Role"] = "Pursuer",
+                            ["Offset"] = { 0, 0 },
+                            ["SpeedAdjust"] = 0,
+                            ["Delay"] = 0,
+                        },
+                        {
+                            ["Type"] = "G10",
+                            ["Role"] = "Flanker",
+                            ["Offset"] = { -14, 12 },
+                            ["SpeedAdjust"] = -2,
+                            ["Delay"] = 0.2,
+                        },
+                    },
+                },
+                {
+                    ["Id"] = "B10-N7",
+                    ["Position"] = { -180, 0, 9990 },
+                    ["EggTable"] = "Multi",
+                    ["Guards"] = {
+                        {
+                            ["Type"] = "G10",
+                            ["Role"] = "Pursuer",
+                            ["Offset"] = { 0, 0 },
+                            ["SpeedAdjust"] = 0,
+                            ["Delay"] = 0,
+                        },
+                        {
+                            ["Type"] = "G10",
+                            ["Role"] = "Flanker",
+                            ["Offset"] = { -14, 12 },
+                            ["SpeedAdjust"] = -2,
+                            ["Delay"] = 0.2,
+                        },
+                        {
+                            ["Type"] = "G10",
+                            ["Role"] = "Flanker",
+                            ["Offset"] = { 14, 12 },
+                            ["SpeedAdjust"] = -2,
+                            ["Delay"] = 0.2,
+                        },
+                    },
+                },
+                {
+                    ["Id"] = "B10-N8",
+                    ["Position"] = { 180, 0, 10050 },
+                    ["EggTable"] = "Multi",
+                    ["Guards"] = {
+                        {
+                            ["Type"] = "G10",
+                            ["Role"] = "Pursuer",
+                            ["Offset"] = { 0, 0 },
+                            ["SpeedAdjust"] = 0,
+                            ["Delay"] = 0,
+                        },
+                        {
+                            ["Type"] = "G10",
+                            ["Role"] = "Flanker",
+                            ["Offset"] = { -14, 12 },
+                            ["SpeedAdjust"] = -2,
+                            ["Delay"] = 0.2,
+                        },
+                        {
+                            ["Type"] = "G10",
+                            ["Role"] = "Flanker",
+                            ["Offset"] = { 14, 12 },
+                            ["SpeedAdjust"] = -2,
+                            ["Delay"] = 0.2,
+                        },
+                    },
+                },
+            },
+            ["NestRespawnSeconds"] = 45,
+            ["Guardian"] = "G10",
+            ["AmbientRGB"] = { 39, 38, 63 },
+            ["GroundMaterial"] = "Rock",
+            ["RecoveryNestsPerPlayer"] = 1,
+            ["Palette"] = {
+                { 39, 38, 63 },
+                { 125, 104, 210 },
+                { 111, 226, 245 },
+            },
+            ["Lighting"] = {
+                ["ClockTime"] = 0,
+                ["Brightness"] = 2,
+                ["Ambient"] = { 73, 71, 108 },
+                ["FogColor"] = { 91, 87, 136 },
+                ["FogStart"] = 180,
+                ["FogEnd"] = 650,
+            },
+            ["Landmark"] = "Prism Drill",
+        },
+        {
+            ["Id"] = "B11",
+            ["Name"] = "Cloudsleigh Causeway",
+            ["Index"] = 11,
+            ["ZMin"] = 10200,
+            ["ZMax"] = 11200,
+            ["Position"] = { 0, -1, 10700.0 },
+            ["Size"] = { 480, 2, 1000 },
+            ["RequiredSpeed"] = 38000,
+            ["RequiredRebirth"] = 10,
+            ["GatePosition"] = { 0, 10, 10200 },
+            ["GateSize"] = { 480, 20, 2 },
+            ["Nests"] = {
+                { -110, 0, 10360 },
+                { 110, 0, 10420 },
+                { -180, 0, 10560 },
+                { 180, 0, 10630 },
+                { -110, 0, 10770 },
+                { 110, 0, 10850 },
+                { -180, 0, 10990 },
+                { 180, 0, 11050 },
+            },
+            ["NestDefs"] = {
+                {
+                    ["Id"] = "B11-N1",
+                    ["Position"] = { -110, 0, 10360 },
+                    ["EggTable"] = "Standard",
+                    ["Guards"] = {
+                        {
+                            ["Type"] = "G11",
+                            ["Role"] = "Pursuer",
+                            ["Offset"] = { 0, 0 },
+                            ["SpeedAdjust"] = 0,
+                            ["Delay"] = 0,
+                        },
+                    },
+                },
+                {
+                    ["Id"] = "B11-N2",
+                    ["Position"] = { 110, 0, 10420 },
+                    ["EggTable"] = "Standard",
+                    ["Guards"] = {
+                        {
+                            ["Type"] = "G11",
+                            ["Role"] = "Pursuer",
+                            ["Offset"] = { 0, 0 },
+                            ["SpeedAdjust"] = 0,
+                            ["Delay"] = 0,
+                        },
+                    },
+                },
+                {
+                    ["Id"] = "B11-N3",
+                    ["Position"] = { -180, 0, 10560 },
+                    ["EggTable"] = "Multi",
+                    ["Guards"] = {
+                        {
+                            ["Type"] = "G11",
+                            ["Role"] = "Pursuer",
+                            ["Offset"] = { 0, 0 },
+                            ["SpeedAdjust"] = 0,
+                            ["Delay"] = 0,
+                        },
+                        {
+                            ["Type"] = "G11",
+                            ["Role"] = "Flanker",
+                            ["Offset"] = { -14, 12 },
+                            ["SpeedAdjust"] = -2,
+                            ["Delay"] = 0.2,
+                        },
+                    },
+                },
+                {
+                    ["Id"] = "B11-N4",
+                    ["Position"] = { 180, 0, 10630 },
+                    ["EggTable"] = "Multi",
+                    ["Guards"] = {
+                        {
+                            ["Type"] = "G11",
+                            ["Role"] = "Pursuer",
+                            ["Offset"] = { 0, 0 },
+                            ["SpeedAdjust"] = 0,
+                            ["Delay"] = 0,
+                        },
+                        {
+                            ["Type"] = "G11",
+                            ["Role"] = "Flanker",
+                            ["Offset"] = { -14, 12 },
+                            ["SpeedAdjust"] = -2,
+                            ["Delay"] = 0.2,
+                        },
+                    },
+                },
+                {
+                    ["Id"] = "B11-N5",
+                    ["Position"] = { -110, 0, 10770 },
+                    ["EggTable"] = "Standard",
+                    ["Guards"] = {
+                        {
+                            ["Type"] = "G11",
+                            ["Role"] = "Pursuer",
+                            ["Offset"] = { 0, 0 },
+                            ["SpeedAdjust"] = 0,
+                            ["Delay"] = 0,
+                        },
+                    },
+                },
+                {
+                    ["Id"] = "B11-N6",
+                    ["Position"] = { 110, 0, 10850 },
+                    ["EggTable"] = "Multi",
+                    ["Guards"] = {
+                        {
+                            ["Type"] = "G11",
+                            ["Role"] = "Pursuer",
+                            ["Offset"] = { 0, 0 },
+                            ["SpeedAdjust"] = 0,
+                            ["Delay"] = 0,
+                        },
+                        {
+                            ["Type"] = "G11",
+                            ["Role"] = "Flanker",
+                            ["Offset"] = { -14, 12 },
+                            ["SpeedAdjust"] = -2,
+                            ["Delay"] = 0.2,
+                        },
+                    },
+                },
+                {
+                    ["Id"] = "B11-N7",
+                    ["Position"] = { -180, 0, 10990 },
+                    ["EggTable"] = "Multi",
+                    ["Guards"] = {
+                        {
+                            ["Type"] = "G11",
+                            ["Role"] = "Pursuer",
+                            ["Offset"] = { 0, 0 },
+                            ["SpeedAdjust"] = 0,
+                            ["Delay"] = 0,
+                        },
+                        {
+                            ["Type"] = "G11",
+                            ["Role"] = "Flanker",
+                            ["Offset"] = { -14, 12 },
+                            ["SpeedAdjust"] = -2,
+                            ["Delay"] = 0.2,
+                        },
+                        {
+                            ["Type"] = "G11",
+                            ["Role"] = "Flanker",
+                            ["Offset"] = { 14, 12 },
+                            ["SpeedAdjust"] = -2,
+                            ["Delay"] = 0.2,
+                        },
+                    },
+                },
+                {
+                    ["Id"] = "B11-N8",
+                    ["Position"] = { 180, 0, 11050 },
+                    ["EggTable"] = "Multi",
+                    ["Guards"] = {
+                        {
+                            ["Type"] = "G11",
+                            ["Role"] = "Pursuer",
+                            ["Offset"] = { 0, 0 },
+                            ["SpeedAdjust"] = 0,
+                            ["Delay"] = 0,
+                        },
+                        {
+                            ["Type"] = "G11",
+                            ["Role"] = "Flanker",
+                            ["Offset"] = { -14, 12 },
+                            ["SpeedAdjust"] = -2,
+                            ["Delay"] = 0.2,
+                        },
+                        {
+                            ["Type"] = "G11",
+                            ["Role"] = "Flanker",
+                            ["Offset"] = { 14, 12 },
+                            ["SpeedAdjust"] = -2,
+                            ["Delay"] = 0.2,
+                        },
+                    },
+                },
+            },
+            ["NestRespawnSeconds"] = 45,
+            ["Guardian"] = "G11",
+            ["AmbientRGB"] = { 128, 174, 218 },
+            ["GroundMaterial"] = "Snow",
+            ["RecoveryNestsPerPlayer"] = 1,
+            ["Palette"] = {
+                { 128, 174, 218 },
+                { 235, 239, 255 },
+                { 238, 185, 225 },
+            },
+            ["Lighting"] = {
+                ["ClockTime"] = 8,
+                ["Brightness"] = 2,
+                ["Ambient"] = { 177, 193, 221 },
+                ["FogColor"] = { 208, 220, 245 },
+                ["FogStart"] = 300,
+                ["FogEnd"] = 1000,
+            },
+            ["Landmark"] = "Cloudsleigh Dock",
+        },
+        {
+            ["Id"] = "B12",
+            ["Name"] = "Northmail Citadel",
+            ["Index"] = 12,
+            ["ZMin"] = 11200,
+            ["ZMax"] = 12200,
+            ["Position"] = { 0, -1, 11700.0 },
+            ["Size"] = { 480, 2, 1000 },
+            ["RequiredSpeed"] = 42000,
+            ["RequiredRebirth"] = 11,
+            ["GatePosition"] = { 0, 10, 11200 },
+            ["GateSize"] = { 480, 20, 2 },
+            ["Nests"] = {
+                { -110, 0, 11360 },
+                { 110, 0, 11420 },
+                { -180, 0, 11560 },
+                { 180, 0, 11630 },
+                { -110, 0, 11770 },
+                { 110, 0, 11850 },
+                { -180, 0, 11990 },
+                { 180, 0, 12050 },
+            },
+            ["NestDefs"] = {
+                {
+                    ["Id"] = "B12-N1",
+                    ["Position"] = { -110, 0, 11360 },
+                    ["EggTable"] = "Standard",
+                    ["Guards"] = {
+                        {
+                            ["Type"] = "G12",
+                            ["Role"] = "Pursuer",
+                            ["Offset"] = { 0, 0 },
+                            ["SpeedAdjust"] = 0,
+                            ["Delay"] = 0,
+                        },
+                    },
+                },
+                {
+                    ["Id"] = "B12-N2",
+                    ["Position"] = { 110, 0, 11420 },
+                    ["EggTable"] = "Standard",
+                    ["Guards"] = {
+                        {
+                            ["Type"] = "G12",
+                            ["Role"] = "Pursuer",
+                            ["Offset"] = { 0, 0 },
+                            ["SpeedAdjust"] = 0,
+                            ["Delay"] = 0,
+                        },
+                    },
+                },
+                {
+                    ["Id"] = "B12-N3",
+                    ["Position"] = { -180, 0, 11560 },
+                    ["EggTable"] = "Multi",
+                    ["Guards"] = {
+                        {
+                            ["Type"] = "G12",
+                            ["Role"] = "Pursuer",
+                            ["Offset"] = { 0, 0 },
+                            ["SpeedAdjust"] = 0,
+                            ["Delay"] = 0,
+                        },
+                        {
+                            ["Type"] = "G12",
+                            ["Role"] = "Flanker",
+                            ["Offset"] = { -14, 12 },
+                            ["SpeedAdjust"] = -2,
+                            ["Delay"] = 0.2,
+                        },
+                    },
+                },
+                {
+                    ["Id"] = "B12-N4",
+                    ["Position"] = { 180, 0, 11630 },
+                    ["EggTable"] = "Multi",
+                    ["Guards"] = {
+                        {
+                            ["Type"] = "G12",
+                            ["Role"] = "Pursuer",
+                            ["Offset"] = { 0, 0 },
+                            ["SpeedAdjust"] = 0,
+                            ["Delay"] = 0,
+                        },
+                        {
+                            ["Type"] = "G12",
+                            ["Role"] = "Flanker",
+                            ["Offset"] = { -14, 12 },
+                            ["SpeedAdjust"] = -2,
+                            ["Delay"] = 0.2,
+                        },
+                    },
+                },
+                {
+                    ["Id"] = "B12-N5",
+                    ["Position"] = { -110, 0, 11770 },
+                    ["EggTable"] = "Standard",
+                    ["Guards"] = {
+                        {
+                            ["Type"] = "G12",
+                            ["Role"] = "Pursuer",
+                            ["Offset"] = { 0, 0 },
+                            ["SpeedAdjust"] = 0,
+                            ["Delay"] = 0,
+                        },
+                    },
+                },
+                {
+                    ["Id"] = "B12-N6",
+                    ["Position"] = { 110, 0, 11850 },
+                    ["EggTable"] = "Multi",
+                    ["Guards"] = {
+                        {
+                            ["Type"] = "G12",
+                            ["Role"] = "Pursuer",
+                            ["Offset"] = { 0, 0 },
+                            ["SpeedAdjust"] = 0,
+                            ["Delay"] = 0,
+                        },
+                        {
+                            ["Type"] = "G12",
+                            ["Role"] = "Flanker",
+                            ["Offset"] = { -14, 12 },
+                            ["SpeedAdjust"] = -2,
+                            ["Delay"] = 0.2,
+                        },
+                    },
+                },
+                {
+                    ["Id"] = "B12-N7",
+                    ["Position"] = { -180, 0, 11990 },
+                    ["EggTable"] = "Multi",
+                    ["Guards"] = {
+                        {
+                            ["Type"] = "G12",
+                            ["Role"] = "Pursuer",
+                            ["Offset"] = { 0, 0 },
+                            ["SpeedAdjust"] = 0,
+                            ["Delay"] = 0,
+                        },
+                        {
+                            ["Type"] = "G12",
+                            ["Role"] = "Flanker",
+                            ["Offset"] = { -14, 12 },
+                            ["SpeedAdjust"] = -2,
+                            ["Delay"] = 0.2,
+                        },
+                        {
+                            ["Type"] = "G12",
+                            ["Role"] = "Flanker",
+                            ["Offset"] = { 14, 12 },
+                            ["SpeedAdjust"] = -2,
+                            ["Delay"] = 0.2,
+                        },
+                    },
+                },
+                {
+                    ["Id"] = "B12-N8",
+                    ["Position"] = { 180, 0, 12050 },
+                    ["EggTable"] = "Multi",
+                    ["Guards"] = {
+                        {
+                            ["Type"] = "G12",
+                            ["Role"] = "Pursuer",
+                            ["Offset"] = { 0, 0 },
+                            ["SpeedAdjust"] = 0,
+                            ["Delay"] = 0,
+                        },
+                        {
+                            ["Type"] = "G12",
+                            ["Role"] = "Flanker",
+                            ["Offset"] = { -14, 12 },
+                            ["SpeedAdjust"] = -2,
+                            ["Delay"] = 0.2,
+                        },
+                        {
+                            ["Type"] = "G12",
+                            ["Role"] = "Flanker",
+                            ["Offset"] = { 14, 12 },
+                            ["SpeedAdjust"] = -2,
+                            ["Delay"] = 0.2,
+                        },
+                    },
+                },
+            },
+            ["NestRespawnSeconds"] = 45,
+            ["Guardian"] = "G12",
+            ["AmbientRGB"] = { 151, 43, 53 },
+            ["GroundMaterial"] = "Brick",
+            ["RecoveryNestsPerPlayer"] = 1,
+            ["Palette"] = {
+                { 151, 43, 53 },
+                { 239, 221, 185 },
+                { 69, 103, 140 },
+            },
+            ["Lighting"] = {
+                ["ClockTime"] = 15,
+                ["Brightness"] = 2,
+                ["Ambient"] = { 168, 139, 128 },
+                ["FogColor"] = { 204, 183, 167 },
+                ["FogStart"] = 260,
+                ["FogEnd"] = 850,
+            },
+            ["Landmark"] = "Wish Sorting Tower",
+        },
+        {
+            ["Id"] = "B13",
+            ["Name"] = "Solstice Observatory",
+            ["Index"] = 13,
+            ["ZMin"] = 12200,
+            ["ZMax"] = 13200,
+            ["Position"] = { 0, -1, 12700.0 },
+            ["Size"] = { 480, 2, 1000 },
+            ["RequiredSpeed"] = 46000,
+            ["RequiredRebirth"] = 12,
+            ["GatePosition"] = { 0, 10, 12200 },
+            ["GateSize"] = { 480, 20, 2 },
+            ["Nests"] = {
+                { -110, 0, 12360 },
+                { 110, 0, 12420 },
+                { -180, 0, 12560 },
+                { 180, 0, 12630 },
+                { -110, 0, 12770 },
+                { 110, 0, 12850 },
+                { -180, 0, 12990 },
+                { 180, 0, 13050 },
+            },
+            ["NestDefs"] = {
+                {
+                    ["Id"] = "B13-N1",
+                    ["Position"] = { -110, 0, 12360 },
+                    ["EggTable"] = "Standard",
+                    ["Guards"] = {
+                        {
+                            ["Type"] = "G13",
+                            ["Role"] = "Pursuer",
+                            ["Offset"] = { 0, 0 },
+                            ["SpeedAdjust"] = 0,
+                            ["Delay"] = 0,
+                        },
+                    },
+                },
+                {
+                    ["Id"] = "B13-N2",
+                    ["Position"] = { 110, 0, 12420 },
+                    ["EggTable"] = "Standard",
+                    ["Guards"] = {
+                        {
+                            ["Type"] = "G13",
+                            ["Role"] = "Pursuer",
+                            ["Offset"] = { 0, 0 },
+                            ["SpeedAdjust"] = 0,
+                            ["Delay"] = 0,
+                        },
+                    },
+                },
+                {
+                    ["Id"] = "B13-N3",
+                    ["Position"] = { -180, 0, 12560 },
+                    ["EggTable"] = "Multi",
+                    ["Guards"] = {
+                        {
+                            ["Type"] = "G13",
+                            ["Role"] = "Pursuer",
+                            ["Offset"] = { 0, 0 },
+                            ["SpeedAdjust"] = 0,
+                            ["Delay"] = 0,
+                        },
+                        {
+                            ["Type"] = "G13",
+                            ["Role"] = "Flanker",
+                            ["Offset"] = { -14, 12 },
+                            ["SpeedAdjust"] = -2,
+                            ["Delay"] = 0.2,
+                        },
+                    },
+                },
+                {
+                    ["Id"] = "B13-N4",
+                    ["Position"] = { 180, 0, 12630 },
+                    ["EggTable"] = "Multi",
+                    ["Guards"] = {
+                        {
+                            ["Type"] = "G13",
+                            ["Role"] = "Pursuer",
+                            ["Offset"] = { 0, 0 },
+                            ["SpeedAdjust"] = 0,
+                            ["Delay"] = 0,
+                        },
+                        {
+                            ["Type"] = "G13",
+                            ["Role"] = "Flanker",
+                            ["Offset"] = { -14, 12 },
+                            ["SpeedAdjust"] = -2,
+                            ["Delay"] = 0.2,
+                        },
+                    },
+                },
+                {
+                    ["Id"] = "B13-N5",
+                    ["Position"] = { -110, 0, 12770 },
+                    ["EggTable"] = "Standard",
+                    ["Guards"] = {
+                        {
+                            ["Type"] = "G13",
+                            ["Role"] = "Pursuer",
+                            ["Offset"] = { 0, 0 },
+                            ["SpeedAdjust"] = 0,
+                            ["Delay"] = 0,
+                        },
+                    },
+                },
+                {
+                    ["Id"] = "B13-N6",
+                    ["Position"] = { 110, 0, 12850 },
+                    ["EggTable"] = "Multi",
+                    ["Guards"] = {
+                        {
+                            ["Type"] = "G13",
+                            ["Role"] = "Pursuer",
+                            ["Offset"] = { 0, 0 },
+                            ["SpeedAdjust"] = 0,
+                            ["Delay"] = 0,
+                        },
+                        {
+                            ["Type"] = "G13",
+                            ["Role"] = "Flanker",
+                            ["Offset"] = { -14, 12 },
+                            ["SpeedAdjust"] = -2,
+                            ["Delay"] = 0.2,
+                        },
+                    },
+                },
+                {
+                    ["Id"] = "B13-N7",
+                    ["Position"] = { -180, 0, 12990 },
+                    ["EggTable"] = "Multi",
+                    ["Guards"] = {
+                        {
+                            ["Type"] = "G13",
+                            ["Role"] = "Pursuer",
+                            ["Offset"] = { 0, 0 },
+                            ["SpeedAdjust"] = 0,
+                            ["Delay"] = 0,
+                        },
+                        {
+                            ["Type"] = "G13",
+                            ["Role"] = "Flanker",
+                            ["Offset"] = { -14, 12 },
+                            ["SpeedAdjust"] = -2,
+                            ["Delay"] = 0.2,
+                        },
+                        {
+                            ["Type"] = "G13",
+                            ["Role"] = "Flanker",
+                            ["Offset"] = { 14, 12 },
+                            ["SpeedAdjust"] = -2,
+                            ["Delay"] = 0.2,
+                        },
+                    },
+                },
+                {
+                    ["Id"] = "B13-N8",
+                    ["Position"] = { 180, 0, 13050 },
+                    ["EggTable"] = "Multi",
+                    ["Guards"] = {
+                        {
+                            ["Type"] = "G13",
+                            ["Role"] = "Pursuer",
+                            ["Offset"] = { 0, 0 },
+                            ["SpeedAdjust"] = 0,
+                            ["Delay"] = 0,
+                        },
+                        {
+                            ["Type"] = "G13",
+                            ["Role"] = "Flanker",
+                            ["Offset"] = { -14, 12 },
+                            ["SpeedAdjust"] = -2,
+                            ["Delay"] = 0.2,
+                        },
+                        {
+                            ["Type"] = "G13",
+                            ["Role"] = "Flanker",
+                            ["Offset"] = { 14, 12 },
+                            ["SpeedAdjust"] = -2,
+                            ["Delay"] = 0.2,
+                        },
+                    },
+                },
+            },
+            ["NestRespawnSeconds"] = 45,
+            ["Guardian"] = "G13",
+            ["AmbientRGB"] = { 28, 35, 83 },
+            ["GroundMaterial"] = "Slate",
+            ["RecoveryNestsPerPlayer"] = 1,
+            ["Palette"] = {
+                { 28, 35, 83 },
+                { 158, 149, 230 },
+                { 255, 215, 136 },
+            },
+            ["Lighting"] = {
+                ["ClockTime"] = 23,
+                ["Brightness"] = 2,
+                ["Ambient"] = { 89, 91, 147 },
+                ["FogColor"] = { 105, 107, 161 },
+                ["FogStart"] = 280,
+                ["FogEnd"] = 950,
+            },
+            ["Landmark"] = "Solstice Orrery",
+        },
+        {
+            ["Id"] = "B14",
+            ["Name"] = "Winterrose Sanctuary",
+            ["Index"] = 14,
+            ["ZMin"] = 13200,
+            ["ZMax"] = 14200,
+            ["Position"] = { 0, -1, 13700.0 },
+            ["Size"] = { 480, 2, 1000 },
+            ["RequiredSpeed"] = 50000,
+            ["RequiredRebirth"] = 13,
+            ["GatePosition"] = { 0, 10, 13200 },
+            ["GateSize"] = { 480, 20, 2 },
+            ["Nests"] = {
+                { -110, 0, 13360 },
+                { 110, 0, 13420 },
+                { -180, 0, 13560 },
+                { 180, 0, 13630 },
+                { -110, 0, 13770 },
+                { 110, 0, 13850 },
+                { -180, 0, 13990 },
+                { 180, 0, 14050 },
+            },
+            ["NestDefs"] = {
+                {
+                    ["Id"] = "B14-N1",
+                    ["Position"] = { -110, 0, 13360 },
+                    ["EggTable"] = "Standard",
+                    ["Guards"] = {
+                        {
+                            ["Type"] = "G14",
+                            ["Role"] = "Pursuer",
+                            ["Offset"] = { 0, 0 },
+                            ["SpeedAdjust"] = 0,
+                            ["Delay"] = 0,
+                        },
+                    },
+                },
+                {
+                    ["Id"] = "B14-N2",
+                    ["Position"] = { 110, 0, 13420 },
+                    ["EggTable"] = "Standard",
+                    ["Guards"] = {
+                        {
+                            ["Type"] = "G14",
+                            ["Role"] = "Pursuer",
+                            ["Offset"] = { 0, 0 },
+                            ["SpeedAdjust"] = 0,
+                            ["Delay"] = 0,
+                        },
+                    },
+                },
+                {
+                    ["Id"] = "B14-N3",
+                    ["Position"] = { -180, 0, 13560 },
+                    ["EggTable"] = "Multi",
+                    ["Guards"] = {
+                        {
+                            ["Type"] = "G14",
+                            ["Role"] = "Pursuer",
+                            ["Offset"] = { 0, 0 },
+                            ["SpeedAdjust"] = 0,
+                            ["Delay"] = 0,
+                        },
+                        {
+                            ["Type"] = "G14",
+                            ["Role"] = "Flanker",
+                            ["Offset"] = { -14, 12 },
+                            ["SpeedAdjust"] = -2,
+                            ["Delay"] = 0.2,
+                        },
+                    },
+                },
+                {
+                    ["Id"] = "B14-N4",
+                    ["Position"] = { 180, 0, 13630 },
+                    ["EggTable"] = "Multi",
+                    ["Guards"] = {
+                        {
+                            ["Type"] = "G14",
+                            ["Role"] = "Pursuer",
+                            ["Offset"] = { 0, 0 },
+                            ["SpeedAdjust"] = 0,
+                            ["Delay"] = 0,
+                        },
+                        {
+                            ["Type"] = "G14",
+                            ["Role"] = "Flanker",
+                            ["Offset"] = { -14, 12 },
+                            ["SpeedAdjust"] = -2,
+                            ["Delay"] = 0.2,
+                        },
+                    },
+                },
+                {
+                    ["Id"] = "B14-N5",
+                    ["Position"] = { -110, 0, 13770 },
+                    ["EggTable"] = "Standard",
+                    ["Guards"] = {
+                        {
+                            ["Type"] = "G14",
+                            ["Role"] = "Pursuer",
+                            ["Offset"] = { 0, 0 },
+                            ["SpeedAdjust"] = 0,
+                            ["Delay"] = 0,
+                        },
+                    },
+                },
+                {
+                    ["Id"] = "B14-N6",
+                    ["Position"] = { 110, 0, 13850 },
+                    ["EggTable"] = "Multi",
+                    ["Guards"] = {
+                        {
+                            ["Type"] = "G14",
+                            ["Role"] = "Pursuer",
+                            ["Offset"] = { 0, 0 },
+                            ["SpeedAdjust"] = 0,
+                            ["Delay"] = 0,
+                        },
+                        {
+                            ["Type"] = "G14",
+                            ["Role"] = "Flanker",
+                            ["Offset"] = { -14, 12 },
+                            ["SpeedAdjust"] = -2,
+                            ["Delay"] = 0.2,
+                        },
+                    },
+                },
+                {
+                    ["Id"] = "B14-N7",
+                    ["Position"] = { -180, 0, 13990 },
+                    ["EggTable"] = "Multi",
+                    ["Guards"] = {
+                        {
+                            ["Type"] = "G14",
+                            ["Role"] = "Pursuer",
+                            ["Offset"] = { 0, 0 },
+                            ["SpeedAdjust"] = 0,
+                            ["Delay"] = 0,
+                        },
+                        {
+                            ["Type"] = "G14",
+                            ["Role"] = "Flanker",
+                            ["Offset"] = { -14, 12 },
+                            ["SpeedAdjust"] = -2,
+                            ["Delay"] = 0.2,
+                        },
+                        {
+                            ["Type"] = "G14",
+                            ["Role"] = "Flanker",
+                            ["Offset"] = { 14, 12 },
+                            ["SpeedAdjust"] = -2,
+                            ["Delay"] = 0.2,
+                        },
+                    },
+                },
+                {
+                    ["Id"] = "B14-N8",
+                    ["Position"] = { 180, 0, 14050 },
+                    ["EggTable"] = "Multi",
+                    ["Guards"] = {
+                        {
+                            ["Type"] = "G14",
+                            ["Role"] = "Pursuer",
+                            ["Offset"] = { 0, 0 },
+                            ["SpeedAdjust"] = 0,
+                            ["Delay"] = 0,
+                        },
+                        {
+                            ["Type"] = "G14",
+                            ["Role"] = "Flanker",
+                            ["Offset"] = { -14, 12 },
+                            ["SpeedAdjust"] = -2,
+                            ["Delay"] = 0.2,
+                        },
+                        {
+                            ["Type"] = "G14",
+                            ["Role"] = "Flanker",
+                            ["Offset"] = { 14, 12 },
+                            ["SpeedAdjust"] = -2,
+                            ["Delay"] = 0.2,
+                        },
+                    },
+                },
+            },
+            ["NestRespawnSeconds"] = 45,
+            ["Guardian"] = "G14",
+            ["AmbientRGB"] = { 95, 44, 99 },
+            ["GroundMaterial"] = "Grass",
+            ["RecoveryNestsPerPlayer"] = 1,
+            ["Palette"] = {
+                { 95, 44, 99 },
+                { 231, 153, 183 },
+                { 198, 231, 217 },
+            },
+            ["Lighting"] = {
+                ["ClockTime"] = 7,
+                ["Brightness"] = 2,
+                ["Ambient"] = { 171, 130, 167 },
+                ["FogColor"] = { 212, 178, 204 },
+                ["FogStart"] = 240,
+                ["FogEnd"] = 800,
+            },
+            ["Landmark"] = "Roseglass Pavilion",
+        },
+        {
+            ["Id"] = "B15",
+            ["Name"] = "Everlight Frontier",
+            ["Index"] = 15,
+            ["ZMin"] = 14200,
+            ["ZMax"] = 15200,
+            ["Position"] = { 0, -1, 14700.0 },
+            ["Size"] = { 480, 2, 1000 },
+            ["RequiredSpeed"] = 54000,
+            ["RequiredRebirth"] = 14,
+            ["GatePosition"] = { 0, 10, 14200 },
+            ["GateSize"] = { 480, 20, 2 },
+            ["Nests"] = {
+                { -110, 0, 14360 },
+                { 110, 0, 14420 },
+                { -180, 0, 14560 },
+                { 180, 0, 14630 },
+                { -110, 0, 14770 },
+                { 110, 0, 14850 },
+                { -180, 0, 14990 },
+                { 180, 0, 15050 },
+            },
+            ["NestDefs"] = {
+                {
+                    ["Id"] = "B15-N1",
+                    ["Position"] = { -110, 0, 14360 },
+                    ["EggTable"] = "Standard",
+                    ["Guards"] = {
+                        {
+                            ["Type"] = "G15",
+                            ["Role"] = "Pursuer",
+                            ["Offset"] = { 0, 0 },
+                            ["SpeedAdjust"] = 0,
+                            ["Delay"] = 0,
+                        },
+                    },
+                },
+                {
+                    ["Id"] = "B15-N2",
+                    ["Position"] = { 110, 0, 14420 },
+                    ["EggTable"] = "Standard",
+                    ["Guards"] = {
+                        {
+                            ["Type"] = "G15",
+                            ["Role"] = "Pursuer",
+                            ["Offset"] = { 0, 0 },
+                            ["SpeedAdjust"] = 0,
+                            ["Delay"] = 0,
+                        },
+                    },
+                },
+                {
+                    ["Id"] = "B15-N3",
+                    ["Position"] = { -180, 0, 14560 },
+                    ["EggTable"] = "Multi",
+                    ["Guards"] = {
+                        {
+                            ["Type"] = "G15",
+                            ["Role"] = "Pursuer",
+                            ["Offset"] = { 0, 0 },
+                            ["SpeedAdjust"] = 0,
+                            ["Delay"] = 0,
+                        },
+                        {
+                            ["Type"] = "G15",
+                            ["Role"] = "Flanker",
+                            ["Offset"] = { -14, 12 },
+                            ["SpeedAdjust"] = -2,
+                            ["Delay"] = 0.2,
+                        },
+                    },
+                },
+                {
+                    ["Id"] = "B15-N4",
+                    ["Position"] = { 180, 0, 14630 },
+                    ["EggTable"] = "Multi",
+                    ["Guards"] = {
+                        {
+                            ["Type"] = "G15",
+                            ["Role"] = "Pursuer",
+                            ["Offset"] = { 0, 0 },
+                            ["SpeedAdjust"] = 0,
+                            ["Delay"] = 0,
+                        },
+                        {
+                            ["Type"] = "G15",
+                            ["Role"] = "Flanker",
+                            ["Offset"] = { -14, 12 },
+                            ["SpeedAdjust"] = -2,
+                            ["Delay"] = 0.2,
+                        },
+                    },
+                },
+                {
+                    ["Id"] = "B15-N5",
+                    ["Position"] = { -110, 0, 14770 },
+                    ["EggTable"] = "Standard",
+                    ["Guards"] = {
+                        {
+                            ["Type"] = "G15",
+                            ["Role"] = "Pursuer",
+                            ["Offset"] = { 0, 0 },
+                            ["SpeedAdjust"] = 0,
+                            ["Delay"] = 0,
+                        },
+                    },
+                },
+                {
+                    ["Id"] = "B15-N6",
+                    ["Position"] = { 110, 0, 14850 },
+                    ["EggTable"] = "Multi",
+                    ["Guards"] = {
+                        {
+                            ["Type"] = "G15",
+                            ["Role"] = "Pursuer",
+                            ["Offset"] = { 0, 0 },
+                            ["SpeedAdjust"] = 0,
+                            ["Delay"] = 0,
+                        },
+                        {
+                            ["Type"] = "G15",
+                            ["Role"] = "Flanker",
+                            ["Offset"] = { -14, 12 },
+                            ["SpeedAdjust"] = -2,
+                            ["Delay"] = 0.2,
+                        },
+                    },
+                },
+                {
+                    ["Id"] = "B15-N7",
+                    ["Position"] = { -180, 0, 14990 },
+                    ["EggTable"] = "Multi",
+                    ["Guards"] = {
+                        {
+                            ["Type"] = "G15",
+                            ["Role"] = "Pursuer",
+                            ["Offset"] = { 0, 0 },
+                            ["SpeedAdjust"] = 0,
+                            ["Delay"] = 0,
+                        },
+                        {
+                            ["Type"] = "G15",
+                            ["Role"] = "Flanker",
+                            ["Offset"] = { -14, 12 },
+                            ["SpeedAdjust"] = -2,
+                            ["Delay"] = 0.2,
+                        },
+                        {
+                            ["Type"] = "G15",
+                            ["Role"] = "Flanker",
+                            ["Offset"] = { 14, 12 },
+                            ["SpeedAdjust"] = -2,
+                            ["Delay"] = 0.2,
+                        },
+                    },
+                },
+                {
+                    ["Id"] = "B15-N8",
+                    ["Position"] = { 180, 0, 15050 },
+                    ["EggTable"] = "Multi",
+                    ["Guards"] = {
+                        {
+                            ["Type"] = "G15",
+                            ["Role"] = "Pursuer",
+                            ["Offset"] = { 0, 0 },
+                            ["SpeedAdjust"] = 0,
+                            ["Delay"] = 0,
+                        },
+                        {
+                            ["Type"] = "G15",
+                            ["Role"] = "Flanker",
+                            ["Offset"] = { -14, 12 },
+                            ["SpeedAdjust"] = -2,
+                            ["Delay"] = 0.2,
+                        },
+                        {
+                            ["Type"] = "G15",
+                            ["Role"] = "Flanker",
+                            ["Offset"] = { 14, 12 },
+                            ["SpeedAdjust"] = -2,
+                            ["Delay"] = 0.2,
+                        },
+                    },
+                },
+            },
+            ["NestRespawnSeconds"] = 45,
+            ["Guardian"] = "G15",
+            ["AmbientRGB"] = { 22, 57, 78 },
+            ["GroundMaterial"] = "Marble",
+            ["RecoveryNestsPerPlayer"] = 1,
+            ["Palette"] = {
+                { 22, 57, 78 },
+                { 110, 228, 213 },
+                { 255, 225, 148 },
+            },
+            ["Lighting"] = {
+                ["ClockTime"] = 5,
+                ["Brightness"] = 2,
+                ["Ambient"] = { 117, 172, 181 },
+                ["FogColor"] = { 158, 209, 214 },
+                ["FogStart"] = 350,
+                ["FogEnd"] = 1100,
+            },
+            ["Landmark"] = "Everlight Beacon",
         },
     },
     ["Pets"] = require(script.Pets),
@@ -437,74 +2967,40 @@ local Config = {
         ["QuitAfterTransferCommit"] = "RecipientRecoveryFromJournal",
     },
     ["Base"] = {
-        ["StartingSlots"] = 3,
-        ["MaxSlots"] = 12,
-        ["StartingHatchers"] = 1,
-        ["MaxHatchers"] = 3,
+        ["StartingSlots"] = 6,
+        ["MaxSlots"] = 40,
+        ["PurchasableSlots"] = 14,
+        ["SlotBonusPerRebirth"] = 1,
+        ["StartingHatchers"] = 2,
+        ["MaxHatchers"] = 6,
         ["ProtectedSlots"] = { 1 },
         ["LockDurationSeconds"] = 45,
         ["LockCooldownAfterEndSeconds"] = 60,
         ["LockActivationHoldSeconds"] = 0.5,
         ["LockActivationRequiresInside"] = true,
         ["LockHasRobuxUpgrade"] = false,
+        -- V4: a "Purchase" a megvett helyek sorszáma (nem a fizikai slot indexe), a rebirth-bónusz nem ugrik át árlépcsőt
         ["SlotUpgrades"] = {
-            {
-                ["Slot"] = 4,
-                ["Price"] = 200,
-                ["RequiredBiome"] = 1,
-            },
-            {
-                ["Slot"] = 5,
-                ["Price"] = 1500,
-                ["RequiredBiome"] = 1,
-            },
-            {
-                ["Slot"] = 6,
-                ["Price"] = 8000,
-                ["RequiredBiome"] = 2,
-            },
-            {
-                ["Slot"] = 7,
-                ["Price"] = 40000,
-                ["RequiredBiome"] = 2,
-            },
-            {
-                ["Slot"] = 8,
-                ["Price"] = 200000,
-                ["RequiredBiome"] = 3,
-            },
-            {
-                ["Slot"] = 9,
-                ["Price"] = 1000000,
-                ["RequiredBiome"] = 3,
-            },
-            {
-                ["Slot"] = 10,
-                ["Price"] = 5000000,
-                ["RequiredBiome"] = 4,
-            },
-            {
-                ["Slot"] = 11,
-                ["Price"] = 25000000,
-                ["RequiredBiome"] = 4,
-            },
-            {
-                ["Slot"] = 12,
-                ["Price"] = 125000000,
-                ["RequiredBiome"] = 5,
-            },
+            { ["Purchase"] = 1, ["Price"] = 200, ["RequiredBiome"] = 1 },
+            { ["Purchase"] = 2, ["Price"] = 1500, ["RequiredBiome"] = 1 },
+            { ["Purchase"] = 3, ["Price"] = 8000, ["RequiredBiome"] = 2 },
+            { ["Purchase"] = 4, ["Price"] = 40000, ["RequiredBiome"] = 2 },
+            { ["Purchase"] = 5, ["Price"] = 200000, ["RequiredBiome"] = 3 },
+            { ["Purchase"] = 6, ["Price"] = 1000000, ["RequiredBiome"] = 3 },
+            { ["Purchase"] = 7, ["Price"] = 5000000, ["RequiredBiome"] = 4 },
+            { ["Purchase"] = 8, ["Price"] = 25000000, ["RequiredBiome"] = 4 },
+            { ["Purchase"] = 9, ["Price"] = 75000000, ["RequiredBiome"] = 5 },
+            { ["Purchase"] = 10, ["Price"] = 150000000, ["RequiredBiome"] = 6 },
+            { ["Purchase"] = 11, ["Price"] = 300000000, ["RequiredBiome"] = 8 },
+            { ["Purchase"] = 12, ["Price"] = 600000000, ["RequiredBiome"] = 10 },
+            { ["Purchase"] = 13, ["Price"] = 1200000000, ["RequiredBiome"] = 12 },
+            { ["Purchase"] = 14, ["Price"] = 2400000000, ["RequiredBiome"] = 15 },
         },
         ["HatcherUpgrades"] = {
-            {
-                ["Hatchers"] = 2,
-                ["Price"] = 30000,
-                ["RequiredBiome"] = 2,
-            },
-            {
-                ["Hatchers"] = 3,
-                ["Price"] = 3000000,
-                ["RequiredBiome"] = 4,
-            },
+            { ["Hatchers"] = 3, ["Price"] = 30000, ["RequiredBiome"] = 2 },
+            { ["Hatchers"] = 4, ["Price"] = 3000000, ["RequiredBiome"] = 4 },
+            { ["Hatchers"] = 5, ["Price"] = 30000000, ["RequiredBiome"] = 6 },
+            { ["Hatchers"] = 6, ["Price"] = 300000000, ["RequiredBiome"] = 10 },
         },
         ["HouseUpgrades"] = {
             {
@@ -528,23 +3024,51 @@ local Config = {
                 ["IncomeMultiplier"] = 1.25,
             },
         },
-        ["SlotPositions"] = {
-            { -33, 0, -9 },
-            { -11, 0, -9 },
-            { 11, 0, -9 },
-            { 33, 0, -9 },
-            { -33, 0, 9 },
-            { -11, 0, 9 },
-            { 11, 0, 9 },
-            { 33, 0, 9 },
-            { -33, 0, 27 },
-            { -11, 0, 27 },
-            { 11, 0, 27 },
-            { 33, 0, 27 },
+        ["SlotPositions"] = { -- V4: 8x5 rács, sorfolytonos index
+            { -40, 0, -20 },
+            { -29, 0, -20 },
+            { -18, 0, -20 },
+            { -7, 0, -20 },
+            { 7, 0, -20 },
+            { 18, 0, -20 },
+            { 29, 0, -20 },
+            { 40, 0, -20 },
+            { -40, 0, -9 },
+            { -29, 0, -9 },
+            { -18, 0, -9 },
+            { -7, 0, -9 },
+            { 7, 0, -9 },
+            { 18, 0, -9 },
+            { 29, 0, -9 },
+            { 40, 0, -9 },
+            { -40, 0, 2 },
+            { -29, 0, 2 },
+            { -18, 0, 2 },
+            { -7, 0, 2 },
+            { 7, 0, 2 },
+            { 18, 0, 2 },
+            { 29, 0, 2 },
+            { 40, 0, 2 },
+            { -40, 0, 13 },
+            { -29, 0, 13 },
+            { -18, 0, 13 },
+            { -7, 0, 13 },
+            { 7, 0, 13 },
+            { 18, 0, 13 },
+            { 29, 0, 13 },
+            { 40, 0, 13 },
+            { -40, 0, 24 },
+            { -29, 0, 24 },
+            { -18, 0, 24 },
+            { -7, 0, 24 },
+            { 7, 0, 24 },
+            { 18, 0, 24 },
+            { 29, 0, 24 },
+            { 40, 0, 24 },
         },
         ["DeliveryOffset"] = { 0, 0, -28 },
-        ["LockButtonOffset"] = { -20, 0, -28 },
-        ["CollectPadOffset"] = { 20, 0, -28 },
+        ["LockButtonOffset"] = { -20, 0, -33 },
+        ["CollectPadOffset"] = { 20, 0, -33 },
         ["TreadmillOffset"] = { 0, 0, -65 },
         ["SlotSize"] = { 8, 1, 8 },
         ["QueueLimit"] = 32,
@@ -728,7 +3252,7 @@ local Config = {
         ["CashCap"] = 1000000000000,
         ["NestEggPrice"] = 0,
         ["DeliveryCash"] = 0,
-        ["DeliveryXPByBiome"] = { 20, 30, 45, 65, 90 },
+        ["DeliveryXPByBiome"] = { 20, 30, 45, 65, 90, 120, 150, 185, 225, 270, 320, 375, 435, 500, 570 },
         ["HatchXPByRarity"] = {
             ["Common"] = 15,
             ["Uncommon"] = 20,
@@ -750,19 +3274,19 @@ local Config = {
         ["CollectRequiresOwner"] = true,
         ["RewardCashAffectedByDoubleCash"] = false,
         ["Sinks"] = { "Treadmills", "Slots", "Hatchers", "House", "Launchers", "Rebirth" },
-        ["IncomeFormula"] = "PetBase * Mutation * Size * House * (1 + 0.15 * Rebirths) * Event * Friend",
+        ["IncomeFormula"] = "PetBase * Mutation * Size * House * (1 + 0.10 * Rebirths) * Event * Friend",
         ["RewardQueueOverflow"] = "CashFallback",
         ["RewardOverflowCash"] = 500,
         ["RewardGrantIdempotent"] = true,
-        ["TutorialLastUpgrade"] = "Slot4",
+        ["TutorialLastUpgrade"] = "FirstPurchasedSlot",
         ["RunTrainingXPEverySeconds"] = 15,
         ["RunTrainingXP"] = 3,
         -- Economy V3 ------------------------------------------------------------
-        ["ReferenceIncomeByBiome"] = { 3, 36, 480, 5200, 55000 },
+        ["ReferenceIncomeByBiome"] = { 3, 36, 480, 5200, 55000, 72000, 108000, 162000, 243000, 364500, 546750, 820128, 1230186, 1845282, 2767920 },
         ["PetSell"] = {
             ["SecondsByRarity"] = { Common = 8, Uncommon = 10, Rare = 12, Epic = 15, Legendary = 18, Mythic = 22, Secret = 25 },
             ["HatchFraction"] = 0.25,
-            ["CapByOriginBiome"] = { 20, 150, 1200, 9000, 75000 },
+            ["CapByOriginBiome"] = { 20, 150, 1200, 9000, 75000, 108000, 162000, 243000, 364500, 546750, 820125, 1230192, 1845279, 2767923, 4151880 },
             ["QuoteSeconds"] = 15,
             ["ConfirmDelaySeconds"] = 2,
             ["StandRange"] = 16,
@@ -781,23 +3305,38 @@ local Config = {
     },
     ["Levels"] = require(script.Levels),
     ["Rebirth"] = {
-        ["Max"] = 5,
-        ["RequiredLevel"] = 25,
-        ["RequiredLevels"] = { 25, 30, 35, 40, 45 },
-        ["Costs"] = { 50000000, 150000000, 450000000, 1350000000, 4000000000 },
-        ["RequiredSpeed"] = 14000,
-        ["RequiredRunOnlineSeconds"] = { 43200, 57600, 72000, 86400, 108000 },
-        ["RequiredRunHatches"] = { 20, 30, 40, 50, 60 },
-        ["IncomeAddPerRebirth"] = 0.15,
-        ["TrainingAddPerRebirth"] = 0.1,
+        -- V4 (design/progression_v4.json Rebirths + RebirthRules): 20 rebirth, lépésenként saját követelmény
+        ["Max"] = 20,
+        ["Steps"] = {
+            { ["Number"] = 1, ["RequiredSpeed"] = 2000, ["RequiredLevel"] = 8, ["RequiredCash"] = 20000, ["RequiredRunHatches"] = 8, ["RequiredBiome"] = 3, ["RequiredDistinctNests"] = 3, ["IncomeMultiplier"] = 1.1, ["TrainingMultiplier"] = 1.25, ["SlotBonusTotal"] = 1, ["Unlocks"] = { "Nutcracker" } },
+            { ["Number"] = 2, ["RequiredSpeed"] = 4000, ["RequiredLevel"] = 12, ["RequiredCash"] = 250000, ["RequiredRunHatches"] = 10, ["RequiredBiome"] = 3, ["RequiredDistinctNests"] = 3, ["IncomeMultiplier"] = 1.2, ["TrainingMultiplier"] = 1.5, ["SlotBonusTotal"] = 2, ["Unlocks"] = { "Golem" } },
+            { ["Number"] = 3, ["RequiredSpeed"] = 6000, ["RequiredLevel"] = 14, ["RequiredCash"] = 2000000, ["RequiredRunHatches"] = 10, ["RequiredBiome"] = 4, ["RequiredDistinctNests"] = 3, ["IncomeMultiplier"] = 1.3, ["TrainingMultiplier"] = 1.75, ["SlotBonusTotal"] = 3, ["Unlocks"] = { "Yeti" } },
+            { ["Number"] = 4, ["RequiredSpeed"] = 10000, ["RequiredLevel"] = 16, ["RequiredCash"] = 8000000, ["RequiredRunHatches"] = 10, ["RequiredBiome"] = 4, ["RequiredDistinctNests"] = 3, ["IncomeMultiplier"] = 1.4, ["TrainingMultiplier"] = 2.0, ["SlotBonusTotal"] = 4, ["Unlocks"] = { "Krampus", "GreatTree" } },
+            { ["Number"] = 5, ["RequiredSpeed"] = 14000, ["RequiredLevel"] = 18, ["RequiredCash"] = 30000000, ["RequiredRunHatches"] = 10, ["RequiredBiome"] = 5, ["RequiredDistinctNests"] = 3, ["IncomeMultiplier"] = 1.5, ["TrainingMultiplier"] = 2.25, ["SlotBonusTotal"] = 5, ["Unlocks"] = { "B6", "Brute" } },
+            { ["Number"] = 6, ["RequiredSpeed"] = 18000, ["RequiredLevel"] = 20, ["RequiredCash"] = 86400000, ["RequiredRunHatches"] = 10, ["RequiredBiome"] = 6, ["RequiredDistinctNests"] = 3, ["IncomeMultiplier"] = 1.6, ["TrainingMultiplier"] = 2.5, ["SlotBonusTotal"] = 6, ["Unlocks"] = { "B7" } },
+            { ["Number"] = 7, ["RequiredSpeed"] = 22000, ["RequiredLevel"] = 22, ["RequiredCash"] = 129600000, ["RequiredRunHatches"] = 10, ["RequiredBiome"] = 7, ["RequiredDistinctNests"] = 3, ["IncomeMultiplier"] = 1.7, ["TrainingMultiplier"] = 2.75, ["SlotBonusTotal"] = 7, ["Unlocks"] = { "B8" } },
+            { ["Number"] = 8, ["RequiredSpeed"] = 26000, ["RequiredLevel"] = 24, ["RequiredCash"] = 194400000, ["RequiredRunHatches"] = 10, ["RequiredBiome"] = 8, ["RequiredDistinctNests"] = 3, ["IncomeMultiplier"] = 1.8, ["TrainingMultiplier"] = 3.0, ["SlotBonusTotal"] = 8, ["Unlocks"] = { "B9" } },
+            { ["Number"] = 9, ["RequiredSpeed"] = 30000, ["RequiredLevel"] = 26, ["RequiredCash"] = 291600000, ["RequiredRunHatches"] = 10, ["RequiredBiome"] = 9, ["RequiredDistinctNests"] = 3, ["IncomeMultiplier"] = 1.9, ["TrainingMultiplier"] = 3.25, ["SlotBonusTotal"] = 9, ["Unlocks"] = { "B10" } },
+            { ["Number"] = 10, ["RequiredSpeed"] = 34000, ["RequiredLevel"] = 28, ["RequiredCash"] = 437400000, ["RequiredRunHatches"] = 10, ["RequiredBiome"] = 10, ["RequiredDistinctNests"] = 3, ["IncomeMultiplier"] = 2.0, ["TrainingMultiplier"] = 3.5, ["SlotBonusTotal"] = 10, ["Unlocks"] = { "B11" } },
+            { ["Number"] = 11, ["RequiredSpeed"] = 38000, ["RequiredLevel"] = 30, ["RequiredCash"] = 656100000, ["RequiredRunHatches"] = 10, ["RequiredBiome"] = 11, ["RequiredDistinctNests"] = 3, ["IncomeMultiplier"] = 2.1, ["TrainingMultiplier"] = 3.75, ["SlotBonusTotal"] = 11, ["Unlocks"] = { "B12" } },
+            { ["Number"] = 12, ["RequiredSpeed"] = 42000, ["RequiredLevel"] = 32, ["RequiredCash"] = 984153600, ["RequiredRunHatches"] = 10, ["RequiredBiome"] = 12, ["RequiredDistinctNests"] = 3, ["IncomeMultiplier"] = 2.2, ["TrainingMultiplier"] = 4.0, ["SlotBonusTotal"] = 12, ["Unlocks"] = { "B13" } },
+            { ["Number"] = 13, ["RequiredSpeed"] = 46000, ["RequiredLevel"] = 34, ["RequiredCash"] = 1476223200, ["RequiredRunHatches"] = 10, ["RequiredBiome"] = 13, ["RequiredDistinctNests"] = 3, ["IncomeMultiplier"] = 2.3, ["TrainingMultiplier"] = 4.25, ["SlotBonusTotal"] = 13, ["Unlocks"] = { "B14" } },
+            { ["Number"] = 14, ["RequiredSpeed"] = 50000, ["RequiredLevel"] = 36, ["RequiredCash"] = 2214338400, ["RequiredRunHatches"] = 10, ["RequiredBiome"] = 14, ["RequiredDistinctNests"] = 3, ["IncomeMultiplier"] = 2.4, ["TrainingMultiplier"] = 4.5, ["SlotBonusTotal"] = 14, ["Unlocks"] = { "B15" } },
+            { ["Number"] = 15, ["RequiredSpeed"] = 54000, ["RequiredLevel"] = 38, ["RequiredCash"] = 3321504000, ["RequiredRunHatches"] = 10, ["RequiredBiome"] = 15, ["RequiredDistinctNests"] = 3, ["IncomeMultiplier"] = 2.5, ["TrainingMultiplier"] = 4.75, ["SlotBonusTotal"] = 15, ["Unlocks"] = {  } },
+            { ["Number"] = 16, ["RequiredSpeed"] = 55200, ["RequiredLevel"] = 40, ["RequiredCash"] = 4151880000, ["RequiredRunHatches"] = 10, ["RequiredBiome"] = 15, ["RequiredDistinctNests"] = 4, ["IncomeMultiplier"] = 2.6, ["TrainingMultiplier"] = 5.0, ["SlotBonusTotal"] = 16, ["Unlocks"] = {  }, ["Title"] = "Dawn Runner" },
+            { ["Number"] = 17, ["RequiredSpeed"] = 56400, ["RequiredLevel"] = 42, ["RequiredCash"] = 4982256000, ["RequiredRunHatches"] = 10, ["RequiredBiome"] = 15, ["RequiredDistinctNests"] = 5, ["IncomeMultiplier"] = 2.7, ["TrainingMultiplier"] = 5.25, ["SlotBonusTotal"] = 17, ["Unlocks"] = {  }, ["Title"] = "Wish Guardian" },
+            { ["Number"] = 18, ["RequiredSpeed"] = 57600, ["RequiredLevel"] = 44, ["RequiredCash"] = 5812632000, ["RequiredRunHatches"] = 10, ["RequiredBiome"] = 15, ["RequiredDistinctNests"] = 6, ["IncomeMultiplier"] = 2.8, ["TrainingMultiplier"] = 5.5, ["SlotBonusTotal"] = 18, ["Unlocks"] = {  }, ["Title"] = "Festival Captain" },
+            { ["Number"] = 19, ["RequiredSpeed"] = 58800, ["RequiredLevel"] = 46, ["RequiredCash"] = 6643008000, ["RequiredRunHatches"] = 10, ["RequiredBiome"] = 15, ["RequiredDistinctNests"] = 7, ["IncomeMultiplier"] = 2.9, ["TrainingMultiplier"] = 5.75, ["SlotBonusTotal"] = 19, ["Unlocks"] = {  }, ["Title"] = "Horizon Herald" },
+            { ["Number"] = 20, ["RequiredSpeed"] = 60000, ["RequiredLevel"] = 48, ["RequiredCash"] = 7473384000, ["RequiredRunHatches"] = 10, ["RequiredBiome"] = 15, ["RequiredDistinctNests"] = 8, ["IncomeMultiplier"] = 3.0, ["TrainingMultiplier"] = 6.0, ["SlotBonusTotal"] = 20, ["Unlocks"] = {  }, ["Title"] = "Everlight Keeper" },
+        },
+        ["IncomeAddPerRebirth"] = 0.10,
+        ["TrainingAddPerRebirth"] = 0.25,
         ["ResetCashTo"] = 50,
         ["ResetSpeedTo"] = 0,
-        ["ResetXPTo"] = 0,
-        ["Preserve"] = { "Pets", "PlacedEggs", "HatchProgress", "Slots", "Hatchers", "House", "Treadmills", "Launchers", "Titles", "Collection", "Receipts", "Tutorial", "Passes", "RewardQueue" },
+        ["PreserveXP"] = true, -- V4: a szint/XP megmarad
         ["RequireEmptyHands"] = true,
         ["RequireNoOutgoingRaid"] = true,
         ["RequireNoActiveBossCombat"] = true,
-        ["BonusSlotCapUnchanged"] = true,
     },
     ["Monetization"] = {
         ["LivePurchasesEnabled"] = false,
@@ -1186,11 +3725,16 @@ function Config.ProgressIncomeMult(_level, _speed)
     return 1
 end
 
--- A jelenlegi Speed alapján elérhető legmagasabb biome indexe (1..5)
-function Config.HighestBiome(speed)
+-- Nyitva van-e a biome: Speed ÉS rebirth-szám (V4: B6-tól rebirth is kell)
+function Config.BiomeOpen(biome, speed, rebirths)
+    return (speed or 0) >= (biome.RequiredSpeed or 0) and (rebirths or 0) >= (biome.RequiredRebirth or 0)
+end
+
+-- A jelenlegi Speed (+ rebirth) alapján elérhető legmagasabb biome indexe (1..15)
+function Config.HighestBiome(speed, rebirths)
     local b = 1
     for i, biome in ipairs(Config.Biomes) do
-        if (speed or 0) >= biome.RequiredSpeed then
+        if Config.BiomeOpen(biome, speed, rebirths) then
             b = math.max(b, i)
         end
     end
@@ -1198,41 +3742,75 @@ function Config.HighestBiome(speed)
 end
 
 -- A megvett futópad-fokozatból ténylegesen használható: min(owned, b+1, 6). Legacy profilnál nincs korlát.
-function Config.EffectiveTrainingTier(ownedTier, speed, legacy)
+function Config.EffectiveTrainingTier(ownedTier, speed, legacy, rebirths)
     local owned = math.max(1, math.min(#Config.Treadmills, math.floor(ownedTier or 1)))
     if legacy then
         return owned
     end
-    return math.min(owned, Config.HighestBiome(speed) + 1)
+    return math.min(owned, Config.HighestBiome(speed, rebirths) + 1)
 end
 
 -- Aktív alapmunka/s egy tevékenységhez ("Pad" | "Loop" | "Run" | nil)
-function Config.ActivityWork(tier, activity, crowd)
-    local T = Config.Treadmills[math.max(1, math.min(#Config.Treadmills, tier))].SpeedPerSecond
-    if activity == "Pad" then
-        return T
-    elseif activity == "Loop" then
-        return Config.Speed.LoopTrainingFactor * T * (crowd or 1)
-    elseif activity == "Run" then
-        return Config.Speed.RunTrainingFactor * T
+-- V4 edzési licencek (biomonként végleges; B1 ingyenes). A régi T1–T6 futópad csak modell/tulajdon, szorzót nem ad.
+Config.TrainingLicenses = {
+    { ["Biome"] = 1, ["WorkPerSecond"] = 0.8, ["Price"] = 0, ["RequiredLevel"] = 1 },
+    { ["Biome"] = 2, ["WorkPerSecond"] = 2, ["Price"] = 2160, ["RequiredLevel"] = 1 },
+    { ["Biome"] = 3, ["WorkPerSecond"] = 10, ["Price"] = 28800, ["RequiredLevel"] = 1 },
+    { ["Biome"] = 4, ["WorkPerSecond"] = 40, ["Price"] = 312000, ["RequiredLevel"] = 1 },
+    { ["Biome"] = 5, ["WorkPerSecond"] = 90, ["Price"] = 3300000, ["RequiredLevel"] = 1 },
+    { ["Biome"] = 6, ["WorkPerSecond"] = 120, ["Price"] = 4320000, ["RequiredLevel"] = 1 },
+    { ["Biome"] = 7, ["WorkPerSecond"] = 160, ["Price"] = 6480000, ["RequiredLevel"] = 1 },
+    { ["Biome"] = 8, ["WorkPerSecond"] = 200, ["Price"] = 9720000, ["RequiredLevel"] = 1 },
+    { ["Biome"] = 9, ["WorkPerSecond"] = 240, ["Price"] = 14580000, ["RequiredLevel"] = 1 },
+    { ["Biome"] = 10, ["WorkPerSecond"] = 280, ["Price"] = 21870000, ["RequiredLevel"] = 1 },
+    { ["Biome"] = 11, ["WorkPerSecond"] = 320, ["Price"] = 32805000, ["RequiredLevel"] = 1 },
+    { ["Biome"] = 12, ["WorkPerSecond"] = 360, ["Price"] = 49207680, ["RequiredLevel"] = 1 },
+    { ["Biome"] = 13, ["WorkPerSecond"] = 400, ["Price"] = 73811160, ["RequiredLevel"] = 1 },
+    { ["Biome"] = 14, ["WorkPerSecond"] = 440, ["Price"] = 110716920, ["RequiredLevel"] = 1 },
+    { ["Biome"] = 15, ["WorkPerSecond"] = 480, ["Price"] = 166075200, ["RequiredLevel"] = 1 },
+}
+Config.TrainingActivity = { Pad = 1, Loop = 1.1, Run = 0.7, Idle = 0.08 }
+Config.TrainingCapMultiplier = 4.125
+
+-- A most használható licenc: a legmagasabb megvett, ami nem nagyobb a (Speed ÉS rebirth szerint) elért biomnál
+function Config.ActiveLicense(owned, speed, rebirths)
+    local B = Config.HighestBiome(speed, rebirths)
+    local best = 1
+    for i = 1, math.min(B, #Config.TrainingLicenses) do
+        if i == 1 or (owned and owned["B" .. i]) then
+            best = i
+        end
     end
-    return 0
+    return best, Config.TrainingLicenses[best].WorkPerSecond
 end
 
--- Teljes munka/s plafonnal: W = min(cap[b], .08 + active * P * E)
-function Config.TrainingWork(activeWork, speed, passMultiplier, boostActive, partyActive)
+-- Aktív alapmunka/s: licenc-ráta × aktivitás (Pad 1, Loop 1.1×tömeg, futás .7, tétlen .08)
+function Config.ActivityWork(rate, activity, crowd)
+    local A = Config.TrainingActivity
+    if activity == "Pad" then
+        return rate * A.Pad
+    elseif activity == "Loop" then
+        return rate * A.Loop * (crowd or 1)
+    elseif activity == "Run" then
+        return rate * A.Run
+    end
+    return rate * A.Idle
+end
+
+-- Teljes munka/s: W = min(ráta × 4.125, aktív × max(pass, boost, 1) × party)
+function Config.TrainingWork(activeWork, speed, passMultiplier, boostActive, partyActive, rebirths, rate)
     local SP = Config.Speed
     local P = math.min(SP.PaidMultiplierCap, math.max(1, passMultiplier or 1, boostActive and 2 or 1))
     local E = partyActive and 1.25 or 1
-    local cap = SP.MaxWorkPerSecondByBiome[Config.HighestBiome(speed)]
-    return math.min(cap, SP.OnlineWorkPerSecond + (activeWork or 0) * P * E)
+    local cap = (rate or Config.TrainingLicenses[1].WorkPerSecond) * Config.TrainingCapMultiplier
+    return math.min(cap, (activeWork or 0) * P * E)
 end
 
 -- Munka hozzáadása a Speedhez csökkenő hozammal: F(S) = S + S²/(2·scale), dS/dt = W·R / (1 + S/scale)
 function Config.AddSpeedWork(speed, work, rebirths)
     local SP = Config.Speed
     local k = SP.SoftCapScale
-    local R = 1 + SP.RebirthWorkAdd * math.max(0, math.min(5, math.floor(rebirths or 0)))
+    local R = Config.RebirthTrainingMult(rebirths)
     local S = math.max(0, speed)
     local F = S + S * S / (2 * k) + math.max(0, work) * R
     -- S = k·(sqrt(1 + 2F/k) − 1)
@@ -1241,14 +3819,14 @@ end
 
 -- Pillanatnyi tényleges Speed/s (kijelzéshez)
 function Config.EffectiveSpeedGain(speed, work, rebirths)
-    local R = 1 + Config.Speed.RebirthWorkAdd * math.max(0, math.min(5, math.floor(rebirths or 0)))
+    local R = Config.RebirthTrainingMult(rebirths)
     return work * R / (1 + math.max(0, speed) / Config.Speed.SoftCapScale)
 end
 
-function Config.CanEnterBiome(speed, biomeId)
+function Config.CanEnterBiome(speed, biomeId, rebirths)
     for _, biome in ipairs(Config.Biomes) do
         if biome.Id == biomeId then
-            return speed >= biome.RequiredSpeed
+            return Config.BiomeOpen(biome, speed, rebirths)
         end
     end
     return false
@@ -1280,7 +3858,7 @@ function Config.XPToNextLevel(xp)
     return Config.Levels[level + 1].TotalXP - math.max(0, xp)
 end
 
-function Config.PetIncome(petId, mutationId, sizeId, houseTier, rebirths, doubleCash)
+function Config.PetIncome(petId, mutationId, sizeId, houseTier, rebirths, doubleCash, grandfather)
     local base, mutation, size = 0, 1, 1
     for _, pet in ipairs(Config.Pets) do
         if pet.Id == petId then base = pet.IncomePerSecond end
@@ -1292,7 +3870,7 @@ function Config.PetIncome(petId, mutationId, sizeId, houseTier, rebirths, double
         if item.Id == sizeId then size = item.IncomeMultiplier end
     end
     local house = Config.Base.HouseUpgrades[math.max(1, math.min(3, math.floor(houseTier)))].IncomeMultiplier
-    return base * mutation * size * house * (1 + .15 * math.max(0, math.min(5, math.floor(rebirths)))) * (doubleCash and 2 or 1)
+    return base * mutation * size * house * Config.RebirthIncomeMult(rebirths, grandfather) * (doubleCash and 2 or 1)
 end
 
 -- Elhelyezett petek alapjövedelme globális szorzók nélkül (jutalom-képletekhez)
@@ -1318,7 +3896,18 @@ function Config.ContributionGoal(maxHP, fraction, minimum)
 end
 
 function Config.RebirthCost(completed)
-    return Config.Rebirth.Costs[math.floor(completed) + 1]
+    local st = Config.Rebirth.Steps[math.floor(completed or 0) + 1]
+    return st and st.RequiredCash or nil
+end
+
+-- V4 szorzók: jövedelem 1+.10r, edzés 1+.25r (r ≤ 20); régi profil: a migráláskori 1+.15·régi r megmarad, ha nagyobb
+function Config.RebirthIncomeMult(rebirths, grandfather)
+    local r = math.max(0, math.min(Config.Rebirth.Max, math.floor(rebirths or 0)))
+    return math.max(1 + Config.Rebirth.IncomeAddPerRebirth * r, grandfather or 1)
+end
+function Config.RebirthTrainingMult(rebirths)
+    local r = math.max(0, math.min(Config.Rebirth.Max, math.floor(rebirths or 0)))
+    return 1 + Config.Rebirth.TrainingAddPerRebirth * r
 end
 
 -- Pet eredet-biome és leggyorsabb hatch-idő (cache-elve, egg poolokból)
@@ -1326,7 +3915,7 @@ local petOrigin, petHmin = nil, nil
 local function buildPetOrigin()
     petOrigin, petHmin = {}, {}
     for _, egg in ipairs(Config.Eggs) do
-        local bi = tonumber(tostring(egg.Biome):match("^B(%d)$")) or 5 -- boss pool = B5
+        local bi = tonumber(tostring(egg.Biome):match("^B(%d+)$")) or 5 -- boss pool = B5
         for _, row in ipairs(egg.PetPool or {}) do
             local id = row.Pet
             petOrigin[id] = math.min(petOrigin[id] or 99, bi)
@@ -1338,6 +3927,39 @@ end
 function Config.PetOriginBiome(petId)
     if not petOrigin then buildPetOrigin() end
     return petOrigin[petId]
+end
+
+-- V4 szunnyadó pet: ha az eredet-biome magasabb a most elérhetőnél (Speed ÉS rebirth), nem termel és nem adható el.
+-- LegacyActive: a migráláskor már termelő pet a következő önkéntes rebirth-ig aktív marad.
+-- V4 pajta: 6 kezdő + megvett (max 14) + rebirthenként 1 + régi extra, összesen legfeljebb 40
+function Config.BarnCapacity(profile): number
+	local B = Config.Base
+	local bought = math.clamp(math.floor(tonumber(profile.PurchasedSlots) or 0), 0, B.PurchasableSlots)
+	local reb = math.max(0, math.floor(tonumber(profile.Rebirths) or 0)) * B.SlotBonusPerRebirth
+	local legacy = math.max(0, math.floor(tonumber(profile.LegacyExtraSlots) or 0))
+	return math.min(B.MaxSlots, B.StartingSlots + bought + reb + legacy)
+end
+
+function Config.PetActive(pet, profile)
+    if pet.LegacyActive then
+        return true
+    end
+    local origin = Config.PetOriginBiome(pet.PetId) or 1
+    return origin <= Config.HighestBiome(profile.Speed, profile.Rebirths)
+end
+
+-- V4 rebirth-kapus bossok (design/PROGRESSION_V4.md 8.): a rebirth a tartós jogosultság
+Config.BossGates = {
+    Nutcracker = { Rebirth = 1, Weapon = "W03", Level = 5 },
+    Golem = { Rebirth = 2, Weapon = "W05", Level = 10 },
+    Yeti = { Rebirth = 3, Weapon = "W07", Level = 15 },
+    Krampus = { Rebirth = 4, Weapon = "W07", Level = 15 },
+    Brute = { Rebirth = 5, Weapon = "W09", Level = 25 },
+}
+Config.BossFail = { ActiveSeconds = 45, DamageFraction = 0.01, MinDamage = 30, IncomeSeconds = 10, XP = 25 }
+function Config.BossOpen(id, rebirths): boolean
+    local g = Config.BossGates[id]
+    return g == nil or (rebirths or 0) >= g.Rebirth
 end
 
 -- Ref. pet-jövedelem a biome-hoz (jutalom-plafonokhoz)
@@ -1393,6 +4015,57 @@ function Config.EggsForBiome(biomeId)
         end
     end
     return rows
+end
+
+-- V4: a Map részei a biome-listából bővülnek (B6–B15 talaj + futósáv-szegély; futósáv, határfalak a pálya végéig)
+do
+    local M = Config.Map
+    local have = {}
+    for _, part in ipairs(M.Parts) do
+        have[part.Name] = part
+    end
+    local last = Config.Biomes[#Config.Biomes]
+    local zEnd = last.ZMax
+    for i, b in ipairs(Config.Biomes) do
+        local name = b.Id .. "Ground"
+        if not have[name] then
+            local len = b.ZMax - b.ZMin
+            local mid = (b.ZMin + b.ZMax) / 2
+            local rgb = (b.Palette and b.Palette[1]) or b.AmbientRGB or { 220, 230, 240 }
+            table.insert(M.Parts, { ["Name"] = name, ["Shape"] = "Block", ["Size"] = { b.Size[1] or 480, 2, len }, ["RGB"] = rgb, ["Material"] = b.GroundMaterial or "Snow", ["Offset"] = { 0, -1, mid }, ["Rotation"] = { 0, 0, 0 }, ["Transparency"] = 0, ["CanCollide"] = true })
+            for _, x in ipairs({ -46, 46 }) do
+                table.insert(M.Parts, { ["Name"] = b.Id .. "TrackEdge" .. x, ["Shape"] = "Block", ["Size"] = { 0.5, 0.25, len }, ["RGB"] = { 255, 202, 91 }, ["Material"] = "Neon", ["Offset"] = { x, 0.25, mid }, ["Rotation"] = { 0, 0, 0 }, ["Transparency"] = 0, ["CanCollide"] = false })
+            end
+        end
+    end
+    -- kapu-tábla (útjelző) minden új biome elejére
+    local signed = {}
+    for _, d in ipairs(M.Decorations) do
+        if d.Model == "Gate" then
+            signed[d.Position[3]] = true
+        end
+    end
+    for _, b in ipairs(Config.Biomes) do
+        if not signed[b.ZMin] then
+            table.insert(M.Decorations, { ["Model"] = "Gate", ["Position"] = { 0, 0, b.ZMin }, ["Yaw"] = 0, ["Label"] = b.Name })
+        end
+    end
+    local track = have.RunTrack
+    if track then
+        local z1 = track.Offset[3] - track.Size[3] / 2
+        track.Size = { track.Size[1], track.Size[2], zEnd - z1 }
+        track.Offset = { track.Offset[1], track.Offset[2], (z1 + zEnd) / 2 }
+    end
+    local zMax = M.BoundsMax[3]
+    for _, w in ipairs(M.WorldBarrierParts) do
+        if w.Name == "West" or w.Name == "East" then
+            local z1 = w.Offset[3] - w.Size[3] / 2
+            w.Size = { w.Size[1], w.Size[2], zMax - z1 }
+            w.Offset = { w.Offset[1], w.Offset[2], (z1 + zMax) / 2 }
+        elseif w.Name == "North" then
+            w.Offset = { w.Offset[1], w.Offset[2], zMax + 2 }
+        end
+    end
 end
 
 return Config

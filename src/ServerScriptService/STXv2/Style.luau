@@ -30,6 +30,17 @@ local GROUND = {
 	KrampusArena = { rgb(150, 70, 84), rgb(122, 52, 66) },
 	Platform = { rgb(226, 234, 244), rgb(204, 216, 234), Enum.Material.Snow, "STX_WhiteSnow" },
 }
+-- V4 biomok (B6–B15): a palettájuk első színe + a megadott talaj-anyag
+for _, b in ipairs(Config.Biomes) do
+	local key = b.Id .. "Ground"
+	if not GROUND[key] then
+		local c = (b.Palette and b.Palette[1]) or b.AmbientRGB or { 220, 230, 240 }
+		local ok, mat = pcall(function()
+			return Enum.Material[b.GroundMaterial or "Snow"]
+		end)
+		GROUND[key] = { rgb(c[1], c[2], c[3]), nil, ok and mat or Enum.Material.Snow }
+	end
+end
 -- közös hó-kinézet a hub melletti padlókhoz (Jingle Loop, Escape Arena, Krampus-út), hogy ne legyen anyagváltás
 Style.SNOW_COLOR = rgb(222, 230, 242)
 Style.SNOW_VARIANT = "STX_WhiteSnow"
@@ -327,13 +338,14 @@ local function pockets(parent)
 end
 
 -- hó-terep az egész világ alatt (csak egyszer töltjük ki; Edit-ben elmentve a place-be)
-local SNOW_VERSION = 2
+local SNOW_VERSION = 3 -- 3: V4, a pálya Z15200-ig tart
 local function snowBase()
 	local T = workspace.Terrain
 	if T:GetAttribute("STXSnow") == SNOW_VERSION then
 		return
 	end
-	local x1, x2, z1, z2 = -1024, 1120, -1088, 5664
+	local zEnd = Config.Biomes[#Config.Biomes].ZMax
+	local x1, x2, z1, z2 = -1024, 1120, -1088, zEnd + 464
 	local step = 512
 	for x = x1, x2 - 1, step do
 		for z = z1, z2 - 1, step do
@@ -350,13 +362,13 @@ local function snowBase()
 		local rad = rng:NextNumber(50, 110)
 		T:FillBall(Vector3.new(x, -rad * 0.35, z), rad, Enum.Material.Snow)
 	end
-	for z = -1000, 5600, 140 do
+	for z = -1000, zEnd + 400, 140 do
 		hill(rng:NextNumber(-980, -860), z)
 		hill(rng:NextNumber(980, 1080), z)
 	end
 	for x = -900, 1000, 160 do
 		hill(x, rng:NextNumber(-1040, -940))
-		hill(x, rng:NextNumber(5540, 5620))
+		hill(x, rng:NextNumber(zEnd + 340, zEnd + 420))
 	end
 	T:SetAttribute("STXSnow", SNOW_VERSION)
 end
@@ -366,7 +378,10 @@ Style.SnowBase = snowBase
 local function decor(parent)
 	local rng = Random.new(1225)
 	for bi, b in ipairs(Config.Biomes) do
-		local z1, z2 = b.ZMin + 60, math.min(b.ZMax - 60, VILLAGE_Z1 - 20) -- a pálya vége (Great Tree Heist) szabadon marad
+		local z1, z2 = b.ZMin + 60, b.ZMax - 60
+		if b.Id == "B5" then
+			z2 = math.min(z2, VILLAGE_Z1 - 20) -- a B5 vége (Great Tree Heist liget) szabadon marad
+		end
 		if z1 < 430 then
 			z1 = 430 -- a pálya eleje: vásári falu (Village.luau, Z 215..400)
 		end
@@ -598,17 +613,21 @@ function Style.Apply(root: Instance, terrain: Instance)
 	Style.Colliders(root)
 	require(script.Parent.RunLoop).Build(root)
 	require(script.Parent.Heist).Build(root) -- Great Tree Heist: liget a pálya végén + Escape Arena keleten
+	require(script.Parent.BiomeScenery).Build(root) -- V4: B6–B15 landmarkok + díszek (a HubDecor/Scenery előtt, hogy kikerüljék)
 	require(script.Parent.HubDecor).Build(root)
 	require(script.Parent.Scenery).Build(root) -- élő környezet: hegyi erdő, életképek, lámpások, nyulak
 	-- hegyek a falak helyén: a hó-alap után, amikor már minden fal és padló megvan
+	-- a falu padlói is beleszámítanak a hegy-aláírásba: a hegyek megvárják a falut (különben a sorrend véletlenszerű)
+	local villageDone = false
 	task.spawn(function()
-		while not snowDone do
+		while not (snowDone and villageDone) do
 			task.wait()
 		end
 		Mountains.Ensure(root)
 	end)
 	task.spawn(function()
 		require(script.Parent.Village).Build(root)
+		villageDone = true
 		require(script.Parent.Life).Start(root)
 	end)
 end

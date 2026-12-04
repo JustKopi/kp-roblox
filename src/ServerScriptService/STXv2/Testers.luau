@@ -10,9 +10,11 @@
 local Players = game:GetService("Players")
 
 -- Ide írd a tesztelők UserId-jét, pl. { 12345678, 87654321 }
-local TESTER_IDS = {}
+local TESTER_IDS = {
+	463114831, -- FoxYYY88
+}
 -- vagy a felhasználónevüket (kis- és nagybetű mindegy), pl. { "KopiFriend1", "SantaTester" }
-local TESTER_NAMES = {}
+local TESTER_NAMES = { "FoxYYY88" }
 -- Csoport-tulajdonú játéknál: ettől a ranktól felfelé mindenki tesztelő (pl. egy "Tester" rang száma). 0 = nincs.
 local GROUP_MIN_RANK = 0
 

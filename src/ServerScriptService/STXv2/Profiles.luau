@@ -61,6 +61,19 @@ function Profiles.Default()
 		Snowball = "SnowFluff", -- aktív recept
 		Specials = {}, -- megvett dobható eszközök
 		Special = "", -- felszerelt dobható ("" = nincs)
+		Mailbox = {}, -- tele karámnál ide kerülnek a jutalom-díszek (később automatikusan átvehetők)
+		MiniCooldowns = {}, -- mini-boss jutalom cooldown (UTC), szerverváltással sem kerülhető meg
+		-- Progression V4 (design/PROGRESSION_V4.md)
+		ProgressionVersion = 4,
+		RunNests = {}, -- e körben (rebirth óta) hazavitt tojások fészek-azonosítói (rebirth-követelmény)
+		IncomeGrandfather = 1, -- régi profil: a migráláskori rebirth-jövedelemszorzó (ha nagyobb az újnál)
+		Licenses = { B1 = true }, -- V4 edzési licencek (biomonként végleges)
+		LicenseCredit = 0, -- régi futópad-költés: a licencek árából levonható (Cash-visszatérítés nincs)
+		-- V4 pajta: Slots = kapacitás (Config.BarnCapacity), ebből számolva
+		BarnVersion = 1,
+		PurchasedSlots = 0, -- megvett extra helyek száma (0..14)
+		LegacyExtraSlots = 0, -- régi fizetős/egyedi extra helyek
+		Overflow = {}, -- GUID -> { Kind = "Pet"|"Egg", Rec = ... }: hely nélkül maradt tárgyak, sosem törlődnek
 	}
 end
 
@@ -74,6 +87,39 @@ local function reconcile(data)
 		local hasProgress = (tonumber(data.Speed) or 0) > 0 or (tonumber(data.Rebirths) or 0) > 0 or (type(data.Pets) == "table" and next(data.Pets) ~= nil)
 		data.EconomyVersion = 3
 		data.LegacyRun = hasProgress
+	end
+	-- V3 -> V4 migráció: rebirth-szám, Speed, pénz, XP marad; a régi 1+.15·r jövedelemszorzó nem csökken,
+	-- és minden meglévő pet a következő önkéntes rebirth-ig aktív (nem lesz szunnyadó)
+	if data.ProgressionVersion == nil then
+		local oldR = math.clamp(math.floor(tonumber(data.Rebirths) or 0), 0, 5)
+		data.IncomeGrandfather = oldR > 0 and (1 + 0.15 * oldR) or 1
+		if type(data.Pets) == "table" then
+			for _, pet in pairs(data.Pets) do
+				if type(pet) == "table" then
+					pet.LegacyActive = true
+				end
+			end
+		end
+		data.RunNests = {}
+		data.ProgressionVersion = 4
+	end
+	-- V4 pajta: régi 3+s hely -> s megvett hely; a kapacitás 6+s+rebirth lesz, a keltető legalább 2
+	if data.BarnVersion == nil then
+		local oldSlots = math.clamp(math.floor(tonumber(data.Slots) or 3), 3, 12)
+		data.PurchasedSlots = oldSlots - 3
+		data.LegacyExtraSlots = 0
+		data.Hatchers = math.max(2, math.floor(tonumber(data.Hatchers) or 1))
+		data.BarnVersion = 1
+	end
+	-- V4 licencek: a megvett régi futópadok ára licenc-jóváírás lesz (külön jelző, a korábban migrált profiloknak is)
+	if type(data.Licenses) ~= "table" then
+		local credit = 0
+		local tier = math.clamp(math.floor(tonumber(data.TreadmillTier) or 1), 1, #Config.Treadmills)
+		for i = 2, tier do
+			credit += Config.Treadmills[i].Price or 0
+		end
+		data.LicenseCredit = credit
+		data.Licenses = { B1 = true }
 	end
 	-- régi launcher -> új fegyverek: a régi tierig minden fő fegyver jár (L3: W01+W03+W05), a legjobb felszerelve
 	if data.WeaponDataVersion == nil then
@@ -109,15 +155,43 @@ local function reconcile(data)
 	if data.Special ~= "" and not (WB[data.Special] and data.Specials[data.Special]) then
 		data.Special = ""
 	end
-	-- slot sanity: drop entries pointing outside the pen
-	for guid, e in pairs(data.Eggs) do
-		if type(e) ~= "table" or type(e.Slot) ~= "number" or e.Slot < 1 or e.Slot > data.Slots then
-			data.Eggs[guid] = nil
+	-- V4 pajta: kapacitás újraszámolása, keltetők 2..6
+	data.Slots = Config.BarnCapacity(data)
+	data.Hatchers = math.clamp(math.floor(tonumber(data.Hatchers) or 2), Config.Base.StartingHatchers, Config.Base.MaxHatchers)
+	-- slot sanity: SOHA nem törlünk. Hibás / ütköző / kapacitáson kívüli helyű tárgy a legkisebb szabad helyre
+	-- kerül; ha nincs hely, a tartós Overflow-ba, ahonnan a következő betöltéskor (szabad helyre) visszakerül.
+	local used, misplaced = {}, {}
+	local function check(kind, list)
+		for guid, rec in pairs(list) do
+			if type(rec) ~= "table" then
+				list[guid] = nil -- nem rekord (sérült adat): nincs mit megőrizni
+			elseif type(rec.Slot) ~= "number" or rec.Slot < 1 or rec.Slot > data.Slots or rec.Slot % 1 ~= 0 or used[rec.Slot] then
+				table.insert(misplaced, { Kind = kind, GUID = guid, Rec = rec })
+				list[guid] = nil
+			else
+				used[rec.Slot] = true
+			end
 		end
 	end
-	for guid, pet in pairs(data.Pets) do
-		if type(pet) ~= "table" or type(pet.Slot) ~= "number" or pet.Slot < 1 or pet.Slot > data.Slots then
-			data.Pets[guid] = nil
+	check("Pet", data.Pets)
+	check("Egg", data.Eggs)
+	for guid, o in pairs(data.Overflow) do
+		if type(o) == "table" and type(o.Rec) == "table" then
+			table.insert(misplaced, { Kind = o.Kind, GUID = guid, Rec = o.Rec })
+		end
+		data.Overflow[guid] = nil
+	end
+	local nextFree = 1
+	for _, m in ipairs(misplaced) do
+		while nextFree <= data.Slots and used[nextFree] do
+			nextFree += 1
+		end
+		if nextFree <= data.Slots then
+			m.Rec.Slot = nextFree
+			used[nextFree] = true;
+			(m.Kind == "Egg" and data.Eggs or data.Pets)[m.GUID] = m.Rec
+		else
+			data.Overflow[m.GUID] = { Kind = m.Kind, Rec = m.Rec }
 		end
 	end
 	return data
@@ -127,7 +201,58 @@ local function key(player: Player)
 	return P.KeyPrefix .. player.UserId
 end
 
--- Returns profile, errorKey
+-- Lopott díszek "sírköve": a tulajdonos profiljából a következő betöltéskor törlendő GUID-ok.
+-- A tolvaj új GUID-dal kapja meg a díszt, így részleges mentésnél sem lehet duplikáció.
+local function xferKey(userId: number)
+	return "xfer:" .. userId
+end
+local XFER_MAX = 200
+
+-- Tartós bejegyzés: ennek a GUID-nak a díszét a tulajdonos elvesztette. true = sikerült.
+function Profiles.RecordTransfer(ownerUserId: number, guid: string): boolean
+	if not okStore or not store then
+		return RunService:IsStudio()
+	end
+	for attempt = 1, 3 do
+		local ok, err = pcall(function()
+			store:UpdateAsync(xferKey(ownerUserId), function(old)
+				local list = type(old) == "table" and old or {}
+				if not table.find(list, guid) then
+					table.insert(list, guid)
+				end
+				while #list > XFER_MAX do
+					table.remove(list, 1)
+				end
+				return list
+			end)
+		end)
+		if ok then
+			return true
+		end
+		warn("[STXv2] transfer record failed", attempt, err)
+		task.wait(attempt)
+	end
+	return false
+end
+
+-- betöltéskor: a sírkövezett díszek törlése (idempotens; a GUID soha nem kerül vissza ugyanígy)
+local function applyTransfers(player: Player, data)
+	local ok, list = pcall(function()
+		return store:GetAsync(xferKey(player.UserId))
+	end)
+	if ok and type(list) == "table" then
+		for _, guid in ipairs(list) do
+			data.Eggs[guid] = nil
+		end
+	end
+end
+
+-- Egy játékos mentései sorban futnak; a folyamatban lévő kiengedés alatt nem lehet újra betölteni.
+local releasing = {} -- [userId] = true
+
+-- Returns profile, errorKey, noSave
+-- Zár: { Job, Session, T }. Másik szerver friss (lease-en belüli) zárját NEM vesszük el várakozással:
+-- csak elévült zárat (a másik szerver leállt / nem tudott menteni) vagy saját, már kiengedett munkamenetét.
 function Profiles.Load(player: Player)
 	if not okStore or not store then
 		if RunService:IsStudio() then
@@ -136,27 +261,34 @@ function Profiles.Load(player: Player)
 		return nil, "LoadError"
 	end
 	local started = os.clock()
+	while releasing[player.UserId] and os.clock() - started < P.BindToCloseBudgetSeconds do
+		task.wait(0.5)
+	end
+	local session = game:GetService("HttpService"):GenerateGUID(false)
 	while true do
 		local busy = false
 		local result
 		local ok, err = pcall(function()
 			result = store:UpdateAsync(key(player), function(old)
+				busy = false
 				if type(old) == "table" and type(old.SessionLock) == "table" then
 					local lock = old.SessionLock
-					local fresh = (os.time() - (lock.T or 0)) < P.SessionLeaseSeconds
-					local timedOut = os.clock() - started > P.LoadTimeoutSeconds
-					if lock.Job ~= game.JobId and fresh and not timedOut then
+					local stale = (os.time() - (tonumber(lock.T) or 0)) >= P.SessionLeaseSeconds
+					local sameServerOld = lock.Job == game.JobId and not releasing[player.UserId]
+					if not stale and not sameServerOld then
 						busy = true
 						return nil
 					end
 				end
 				local data = reconcile(old)
-				data.SessionLock = { Job = game.JobId, T = os.time() }
+				data.SessionLock = { Job = game.JobId, Session = session, T = os.time() }
 				return data
 			end)
 		end)
 		if ok and result then
-			return reconcile(result), nil, false
+			local data = reconcile(result)
+			applyTransfers(player, data)
+			return data, nil, false, session
 		end
 		if not ok then
 			warn("[STXv2] load failed", err)
@@ -174,34 +306,90 @@ function Profiles.Load(player: Player)
 	end
 end
 
--- Saves; release=true clears the lease (on leave / shutdown).
+-- A zár elvesztése (másik szerver vette át): a játékos nem módosíthat tovább, kirúgjuk mentés nélkül.
+local function lockLost(player: Player, s)
+	if s.lockLost then
+		return
+	end
+	s.lockLost = true
+	s.noSave = true
+	warn("[STXv2] session lock lost for", player.UserId)
+	if player.Parent then
+		player:Kick("Your save was opened on another server. Please rejoin.")
+	end
+end
+Profiles.LockLost = lockLost
+
+-- Saves; release=true clears the lease (on leave / shutdown). Csak ténylegesen megírt adat számít sikernek.
 function Profiles.Save(player: Player, s, release: boolean?): boolean
 	if s.noSave or not store then
-		return true
+		return not s.lockLost
+	end
+	-- egyszerre egy mentés játékosonként; a várakozó a legfrissebb állapotot írja
+	while s.saving do
+		task.wait(0.1)
+	end
+	if s.noSave then
+		return not s.lockLost
+	end
+	s.saving = true
+	if release then
+		releasing[player.UserId] = true
 	end
 	local profile = s.profile
 	profile.SavedAt = os.time()
+	local success, lost = false, false
 	for attempt = 1, P.MaxSaveRetries do
+		local wrote = false
 		local ok, err = pcall(function()
 			store:UpdateAsync(key(player), function(old)
-				if type(old) == "table" and type(old.SessionLock) == "table" and old.SessionLock.Job ~= game.JobId then
-					local fresh = (os.time() - (old.SessionLock.T or 0)) < P.SessionLeaseSeconds
-					if fresh then
-						return nil -- another server owns it now
+				wrote, lost = false, false
+				local lock = type(old) == "table" and old.SessionLock or nil
+				-- csak a saját munkamenetünk írhat; ha más vette át (vagy már kiengedte), nem írunk felül
+				if type(lock) ~= "table" or lock.Job ~= game.JobId or (s.session and lock.Session ~= s.session) then
+					if type(old) == "table" then
+						lost = true
+						return nil
 					end
 				end
-				profile.SessionLock = (not release) and { Job = game.JobId, T = os.time() } or nil
+				profile.SessionLock = (not release) and { Job = game.JobId, Session = s.session, T = os.time() } or nil
+				wrote = true
 				return profile
 			end)
 		end)
-		if ok then
-			s.lastSave = os.clock()
-			return true
+		if ok and wrote then
+			success = true
+			break
+		end
+		if ok and lost then
+			break
 		end
 		warn("[STXv2] save failed", attempt, err)
 		task.wait(P.RetrySeconds[attempt] or 4)
 	end
-	return false
+	if success then
+		s.lastSave = os.clock()
+		s.dirty = false
+	end
+	s.saving = false
+	if release then
+		releasing[player.UserId] = nil
+	end
+	if lost then
+		lockLost(player, s)
+	end
+	return success
+end
+
+-- Ha sokáig nem sikerül menteni, a lease lejárhat és egy másik szerver jogosan átveheti a profilt:
+-- ilyenkor ezen a szerveren már nem szabad gazdaságilag módosítani.
+function Profiles.CheckLease(player: Player, s)
+	if s.noSave or s.lockLost then
+		return
+	end
+	if os.clock() - (s.lastSave or 0) > P.SessionLeaseSeconds - 20 then
+		lockLost(player, s)
+	end
 end
 
 return Profiles

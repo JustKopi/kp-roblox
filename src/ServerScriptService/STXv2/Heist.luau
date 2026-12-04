@@ -1,7 +1,7 @@
 --!nonstrict
 -- Steal The XMas v2 – "Great Tree Heist" (a pálya vége).
 --
---   1) A pálya végén (Z ≈ 4900..5195) áll az Aranyfa. Ellopható (tartsd lenyomva az E-t).
+--   1) A B5 végén, a nyugati ligetben (X ≈ -150, Z ≈ 5080) áll az Aranyfa. Ellopható (tartsd lenyomva az E-t).
 --   2) Cipelés: a fa a hátadon van, ~10%-kal lassabb vagy, és a pálya MINDEN lénye rád vadászik:
 --      a fészekőrök a biomjukból, és vadászok teremnek eléd / melléd. Ha elkapnak, a fa visszakerül.
 --      A fát NEM haza kell vinni, hanem az Escape Arénába (a plaza keleti fala mögött).
@@ -16,13 +16,13 @@ local Npc = require(script.Parent.Npc)
 local Eggs = require(script.Parent.Eggs)
 local Guardians = require(script.Parent.Guardians)
 local Mountains = require(script.Parent.Mountains)
-local Config, Data, RB = Core.Config, Core.Data, Core.RB
+local Config, Data, RB, Format = Core.Config, Core.Data, Core.RB, Core.Format
 local pub = Core.Public
 
 local Heist = {}
 
 -- geometria ------------------------------------------------------------------------------------------------------
-local TREE_POS = Vector3.new(0, 0.3, 5120)
+local TREE_POS = Vector3.new(-150, 0.3, 5080) -- V4: a B5 nyugati ligetében, a futósáv (X ±48) továbbvezet
 local ARENA = { X1 = 280, X2 = 600, Z1 = -640, Z2 = -340 }
 Heist.Opening = { -510, -450 } -- nyílás a hub keleti falán (Style.luau)
 local CENTER = Vector3.new((ARENA.X1 + ARENA.X2) / 2, 0, (ARENA.Z1 + ARENA.Z2) / 2)
@@ -48,6 +48,12 @@ local G_MAX = 14
 local CATCH_R = 4.6
 local REGROW = 60
 local FAIL_REGROW = 25
+-- V4 co-op (design/PROGRESSION_V4.md 9.): R4 + 14000 Speed, 1–4 fős csapat, 30 s lobby
+local REQ_REBIRTH, REQ_SPEED = 4, 14000
+local LOBBY_SECONDS = 30
+local MAX_PARTY = 4
+local LOBBY_RADIUS = 60
+local HANDOFF_COOLDOWN = 3
 
 local RED, GOLD, WHITE, ICE, DARK = Color3.fromRGB(200, 40, 50), Color3.fromRGB(255, 200, 70), Color3.fromRGB(250, 252, 255), Color3.fromRGB(170, 220, 255), Color3.fromRGB(40, 44, 60)
 
@@ -230,8 +236,12 @@ end
 
 -- állapot ----------------------------------------------------------------------------------------------------------
 local S = {
-	State = "Ready", -- Ready | Carry | Gauntlet | Regrow
-	Player = nil,
+	State = "Ready", -- Ready | Lobby | Carry | Gauntlet | Regrow
+	Player = nil, -- a fát vivő játékos
+	Roster = {}, -- [Player] = true: a csapat (a vivő is)
+	Leader = nil,
+	HandoffAt = 0,
+	HandPrompt = nil,
 	Ends = 0,
 	Hunters = {},
 	NextHunter = 0,
@@ -251,11 +261,65 @@ Heist.InArena = inArena
 
 local function publish()
 	pub:SetAttribute("HeistState", S.State)
-	pub:SetAttribute("HeistBy", S.Player and S.Player.DisplayName or nil)
+	pub:SetAttribute("HeistBy", (S.Player and S.Player.DisplayName) or (S.Leader and S.Leader.DisplayName) or nil)
 	pub:SetAttribute("HeistEnds", S.Ends)
-	if S.Player then
-		S.Player:SetAttribute("Heist", (S.State == "Carry" or S.State == "Gauntlet") and S.State or nil)
+	local n = 0
+	for pl in pairs(S.Roster) do
+		n += 1
+		if pl.Parent then
+			local v = nil
+			if S.State == "Lobby" then
+				v = "Lobby"
+			elseif S.State == "Carry" or S.State == "Gauntlet" then
+				v = (pl == S.Player) and S.State or "Escort"
+			end
+			pl:SetAttribute("Heist", v)
+		end
 	end
+	pub:SetAttribute("HeistCount", n)
+end
+
+-- V4: ki indíthat / csatlakozhat (nil = mehet; "" = csendes tiltás)
+local function heistBlock(player: Player, s): string?
+	if not s then
+		return ""
+	end
+	if (s.profile.Rebirths or 0) < REQ_REBIRTH or (s.profile.Speed or 0) < REQ_SPEED then
+		return ("The Great Tree heist needs Rebirth %d and %s Speed."):format(REQ_REBIRTH, Format.Money(REQ_SPEED))
+	end
+	if s.carrying then
+		return "Put down your ornament first!"
+	end
+	if s.job then
+		return "Finish your gift delivery first."
+	end
+	if s.inArena then
+		return ""
+	end
+	return nil
+end
+
+local function rosterList()
+	local out = {}
+	for pl in pairs(S.Roster) do
+		table.insert(out, pl)
+	end
+	return out
+end
+
+-- a legközelebbi csapattag (a vadászok őt üldözik; Gauntletben csak az arénán belüliek)
+local function nearestMember(from: Vector3)
+	local best, bd, broot
+	for pl in pairs(S.Roster) do
+		local r = Core.Root(pl)
+		if r and (S.State ~= "Gauntlet" or Heist.InArena(r.Position)) then
+			local d = Vector3.new(r.Position.X - from.X, 0, r.Position.Z - from.Z).Magnitude
+			if not bd or d < bd then
+				best, bd, broot = pl, d, r
+			end
+		end
+	end
+	return best, bd, broot
 end
 
 -- vadászok ---------------------------------------------------------------------------------------------------------
@@ -335,9 +399,18 @@ local function finish()
 		S.Blocker.CanCollide = false
 		S.Blocker.Transparency = 1
 	end
-	local p = S.Player
-	if p then
-		p:SetAttribute("Heist", nil)
+	if S.HandPrompt then
+		S.HandPrompt:Destroy()
+		S.HandPrompt = nil
+	end
+	local all = rosterList()
+	if S.Player and not S.Roster[S.Player] then
+		table.insert(all, S.Player)
+	end
+	for _, p in ipairs(all) do
+		if p.Parent then
+			p:SetAttribute("Heist", nil)
+		end
 		local s = Core.S[p]
 		if s then
 			s.heist = nil
@@ -346,6 +419,32 @@ local function finish()
 		end
 	end
 	S.Player = nil
+	S.Roster = {}
+	S.Leader = nil
+	if S.Prompt then
+		S.Prompt.ActionText = "Steal the Great Tree"
+		S.Prompt.ObjectText = "Rebirth " .. REQ_REBIRTH .. " • party of 1-4"
+	end
+end
+
+-- egy kísérőt elkaptak: kiesik a csapatból és hazakerül, a heist megy tovább
+local function knockOut(pl: Player, from: Vector3?)
+	S.Roster[pl] = nil
+	local ps = Core.S[pl]
+	if ps then
+		ps.heist = nil
+		ps.heistWalk = nil
+	end
+	if pl.Parent then
+		pl:SetAttribute("Heist", nil)
+		local r = Core.Root(pl)
+		if r then
+			Core.Effect("Caught", { Pos = r.Position })
+		end
+		World.SendHome(pl, 1.4)
+		Core.Toast(pl, "A hunter caught you – you're out of the heist!", "Bad")
+	end
+	publish()
 end
 
 local function regrowAfter(seconds: number)
@@ -393,31 +492,36 @@ local function fail(reason: string, from: Vector3?)
 	regrowAfter(FAIL_REGROW)
 end
 
-local function succeed()
-	local p = S.Player
+local function rewardOne(p: Player)
 	local s = p and Core.S[p]
-	local name = p and p.DisplayName or "?"
-	if p and s then
+	if p and p.Parent and s then
 		local prof = s.profile
 		local cash = math.floor(60000 * (1 + 0.5 * (prof.Rebirths or 0)) + Data.Level(prof.XP) * 800)
 		Core.AddCash(p, cash)
 		Core.AddXP(p, 450)
 		prof.Titles["Tree Thief"] = true
 		prof.Stats.TreeHeists = (prof.Stats.TreeHeists or 0) + 1
-		-- a legritkább gömbdísz az utolsó biomból
-		local rows = Config.EggsForBiome(Config.Biomes[#Config.Biomes].Id)
-		local best
-		for _, r in ipairs(rows or {}) do
-			if not best or r.Weight < best.Weight then
-				best = r
-			end
-		end
-		if best then
-			Eggs.GrantEgg(p, best.Id)
-		end
-		Core.Popup(p, { Kind = "BossReward", Cash = cash, XP = 450, Egg = best and best.Id or nil, Damage = 0, Name = "The Great Tree" })
+		-- V4: fix jutalom (E24 gömbdísz, garantált P28 pet) – nem függ a biomok számától
+		local REWARD_EGG, REWARD_PET = "E24", "P28"
+		local granted = Data.Egg[REWARD_EGG] ~= nil and Eggs.GrantEgg(p, REWARD_EGG, { PetId = Data.Pet[REWARD_PET] and REWARD_PET or nil })
+		Core.Popup(p, { Kind = "BossReward", Cash = cash, XP = 450, Egg = granted and REWARD_EGG or nil, Damage = 0, Name = "The Great Tree" })
 		local root = Core.Root(p)
 		Core.Effect("BossDefeat", { Pos = root and root.Position or CENTER })
+	end
+end
+
+local function succeed()
+	local p = S.Player
+	local name = p and p.DisplayName or "?"
+	local party = rosterList()
+	if p and not S.Roster[p] then
+		table.insert(party, p)
+	end
+	for _, m in ipairs(party) do
+		rewardOne(m)
+	end
+	if #party > 1 then
+		name = name .. "'s party"
 	end
 	finish()
 	Core.ToastAll(("🎄 %s ESCAPED with the Great Tree! Legendary!"):format(name), "Event")
@@ -425,30 +529,7 @@ local function succeed()
 end
 
 -- lopás ------------------------------------------------------------------------------------------------------------
-local function steal(player: Player)
-	local s = Core.S[player]
-	if not s or S.State ~= "Ready" then
-		return
-	end
-	if s.carrying then
-		return Core.Toast(player, "Put down your ornament first!", "Warn")
-	end
-	if s.inArena then
-		return
-	end
-	S.State = "Carry"
-	S.Player = player
-	S.Ends = Core.Unix() + CARRY_MAX
-	S.NextHunter = os.clock() + 2
-	s.heist = "Carry"
-	setVisible(S.GroveTree, false)
-	S.Prompt.Enabled = false
-	attachBackTree(player)
-	publish()
-	s.dirty = true
-	Core.ToastAll(("🎄 %s STOLE THE GREAT TREE! Every creature is hunting them!"):format(player.DisplayName), "Boss")
-	Core.Toast(player, "RUN! Bring the tree to the ESCAPE ARENA – east of the plaza!", "Bad")
-	Core.NotifyRemote:FireClient(player, "Chase", { Name = "Every creature" })
+local function startHunt(player: Player)
 	Guardians.Hunt(player, function()
 		local hum = Core.Humanoid(player)
 		return hum and hum.WalkSpeed * 0.85 or 30
@@ -457,6 +538,193 @@ local function steal(player: Player)
 			fail("was caught by a guardian", from)
 		end
 	end)
+end
+
+local handoff
+local function addHandPrompt(carrier: Player)
+	if S.HandPrompt then
+		S.HandPrompt:Destroy()
+		S.HandPrompt = nil
+	end
+	local root = Core.Root(carrier)
+	if not root then
+		return
+	end
+	local pp = Instance.new("ProximityPrompt")
+	pp.Name = "HeistHandoff"
+	pp.ActionText = "Take the Tree"
+	pp.ObjectText = "Heist party only"
+	pp.HoldDuration = 0.8
+	pp.MaxActivationDistance = 10
+	pp.RequiresLineOfSight = false
+	pp.Parent = root
+	pp.Triggered:Connect(function(by)
+		handoff(by)
+	end)
+	S.HandPrompt = pp
+end
+
+local function beginCarry(player: Player)
+	local s = Core.S[player]
+	S.State = "Carry"
+	S.Player = player
+	S.Roster[player] = true
+	S.Ends = Core.Unix() + CARRY_MAX
+	S.NextHunter = os.clock() + 2
+	S.HandoffAt = os.clock() + HANDOFF_COOLDOWN
+	for pl in pairs(S.Roster) do
+		local ps = Core.S[pl]
+		if ps then
+			ps.heist = (pl == player) and "Carry" or "Escort"
+			ps.dirty = true
+		end
+	end
+	setVisible(S.GroveTree, false)
+	S.Prompt.Enabled = false
+	attachBackTree(player)
+	addHandPrompt(player)
+	publish()
+	local n = #rosterList()
+	if n > 1 then
+		Core.ToastAll(("🎄 %s's party (%d) STOLE THE GREAT TREE! Every creature is hunting them!"):format(player.DisplayName, n), "Boss")
+		for pl in pairs(S.Roster) do
+			if pl ~= player then
+				Core.Toast(pl, "Escort " .. player.DisplayName .. "! Lure hunters away – hold E on them to take the tree.", "Info")
+			end
+		end
+	else
+		Core.ToastAll(("🎄 %s STOLE THE GREAT TREE! Every creature is hunting them!"):format(player.DisplayName), "Boss")
+	end
+	Core.Toast(player, "RUN! Bring the tree to the ESCAPE ARENA – east of the plaza!", "Bad")
+	Core.NotifyRemote:FireClient(player, "Chase", { Name = "Every creature" })
+	startHunt(player)
+	if s then
+		s.dirty = true
+	end
+end
+
+-- átadás: egy csapattag átveszi a fát (a vadászat vele folytatódik)
+function handoff(by: Player)
+	if S.State ~= "Carry" or by == S.Player then
+		return
+	end
+	if not S.Roster[by] then
+		return Core.Toast(by, "Only the heist party can take the tree.", "Warn")
+	end
+	if os.clock() < S.HandoffAt then
+		return
+	end
+	local old = S.Player
+	local r1, r2 = Core.Root(old), Core.Root(by)
+	if not (r1 and r2) or (r1.Position - r2.Position).Magnitude > 14 then
+		return
+	end
+	removeBackTree()
+	local os_ = Core.S[old]
+	if os_ then
+		os_.heist = "Escort"
+	end
+	local ns = Core.S[by]
+	if ns then
+		ns.heist = "Carry"
+	end
+	S.Player = by
+	S.HandoffAt = os.clock() + HANDOFF_COOLDOWN
+	attachBackTree(by)
+	addHandPrompt(by)
+	Guardians.StopHunt()
+	startHunt(by)
+	publish()
+	Core.NotifyRemote:FireClient(by, "Chase", { Name = "Every creature" })
+	for pl in pairs(S.Roster) do
+		Core.Toast(pl, ("🎄 %s took the Great Tree from %s!"):format(by.DisplayName, old.DisplayName), "Info")
+	end
+end
+
+local function resetLobby()
+	S.State = "Ready"
+	S.Ends = 0
+	for pl in pairs(S.Roster) do
+		if pl.Parent then
+			pl:SetAttribute("Heist", nil)
+		end
+	end
+	S.Roster = {}
+	S.Leader = nil
+	S.Prompt.ActionText = "Steal the Great Tree"
+	S.Prompt.ObjectText = "Rebirth " .. REQ_REBIRTH .. " • party of 1-4"
+	publish()
+end
+
+-- lobby vége: aki már nincs a fa mellett vagy nem jogosult, kiesik; a vezető (vagy bárki) viszi a fát
+local function startFromLobby()
+	for _, pl in ipairs(rosterList()) do
+		local ps = Core.S[pl]
+		local r = Core.Root(pl)
+		local far = not r or Vector3.new(r.Position.X - TREE_POS.X, 0, r.Position.Z - TREE_POS.Z).Magnitude > LOBBY_RADIUS
+		if not pl.Parent or heistBlock(pl, ps) or far then
+			S.Roster[pl] = nil
+			if pl.Parent then
+				pl:SetAttribute("Heist", nil)
+				Core.Toast(pl, "You weren't at the Great Tree when the heist started.", "Warn")
+			end
+		end
+	end
+	local leader = S.Roster[S.Leader] and S.Leader or next(S.Roster)
+	if not leader then
+		return resetLobby()
+	end
+	beginCarry(leader)
+end
+
+local function onPrompt(player: Player)
+	local s = Core.S[player]
+	if S.State == "Ready" then
+		local why = heistBlock(player, s)
+		if why then
+			if why ~= "" then
+				Core.Toast(player, why, "Warn")
+			end
+			return
+		end
+		S.State = "Lobby"
+		S.Roster = { [player] = true }
+		S.Leader = player
+		S.Ends = Core.Unix() + LOBBY_SECONDS
+		S.Prompt.ActionText = "Join the Heist"
+		S.Prompt.ObjectText = ("Party 1/%d"):format(MAX_PARTY)
+		publish()
+		for pl, ps in pairs(Core.S) do
+			if pl ~= player and not heistBlock(pl, ps) then
+				Core.Toast(pl, ("🎄 %s is forming a Great Tree heist! Join at the tree within %d s."):format(player.DisplayName, LOBBY_SECONDS), "Event")
+			end
+		end
+		Core.Toast(player, "Heist party open! Hold E again to start now, or wait for helpers.", "Info")
+	elseif S.State == "Lobby" then
+		if S.Roster[player] then
+			if player == S.Leader then
+				startFromLobby()
+			end
+			return
+		end
+		local why = heistBlock(player, s)
+		if why then
+			if why ~= "" then
+				Core.Toast(player, why, "Warn")
+			end
+			return
+		end
+		local n = #rosterList()
+		if n >= MAX_PARTY then
+			return Core.Toast(player, "The heist party is full.", "Warn")
+		end
+		S.Roster[player] = true
+		S.Prompt.ObjectText = ("Party %d/%d"):format(n + 1, MAX_PARTY)
+		publish()
+		for pl in pairs(S.Roster) do
+			Core.Toast(pl, ("%s joined the heist (%d/%d)."):format(player.DisplayName, n + 1, MAX_PARTY), "Info")
+		end
+	end
 end
 
 local function startGauntlet()
@@ -471,6 +739,17 @@ local function startGauntlet()
 	S.NextHunter = os.clock() + 2.5
 	s.heist = "Gauntlet"
 	s.heistWalk = GAUNTLET_WALK
+	if S.HandPrompt then
+		S.HandPrompt:Destroy()
+		S.HandPrompt = nil
+	end
+	for pl in pairs(S.Roster) do
+		local ps = Core.S[pl]
+		local r = Core.Root(pl)
+		if ps and pl ~= p and r and inArena(r.Position) then
+			ps.heistWalk = GAUNTLET_WALK -- az arénában mindenki azonos tempóval fut
+		end
+	end
 	clearHunters()
 	Guardians.StopHunt()
 	removeBackTree()
@@ -484,7 +763,7 @@ local function startGauntlet()
 	S.Blocker.Transparency = 0.45
 	for plr in pairs(Core.S) do
 		local r = Core.Root(plr)
-		if plr ~= p and r and inArena(r.Position) then
+		if plr ~= p and not S.Roster[plr] and r and inArena(r.Position) then
 			r.CFrame = CFrame.new(ARENA.X1 - 30, 4, (Heist.Opening[1] + Heist.Opening[2]) / 2)
 		end
 	end
@@ -496,6 +775,12 @@ end
 
 -- fő ciklus ----------------------------------------------------------------------------------------------------------
 local function tick()
+	if S.State == "Lobby" then
+		if Core.Unix() >= S.Ends then
+			startFromLobby()
+		end
+		return
+	end
 	local p = S.Player
 	if S.State ~= "Carry" and S.State ~= "Gauntlet" then
 		return
@@ -540,10 +825,16 @@ local function tick()
 				table.remove(S.Hunters, i)
 			else
 				h.Speed = hum.WalkSpeed * HUNTER_SPEED_K
-				h.Npc:MoveTo(pos, h.Speed, 0)
-				if d <= CATCH_R and math.abs(pos.Y - hp.Y) < 9 then
+				-- a legközelebbi csapattagot üldözi (a kísérők elcsalhatják a vivőtől)
+				local tgt, td, troot = nearestMember(hp)
+				tgt, td, troot = tgt or p, td or d, troot or root
+				h.Npc:MoveTo(troot.Position, h.Speed, 0)
+				if td <= CATCH_R and math.abs(troot.Position.Y - hp.Y) < 9 then
 					h.Npc:SignalAttack("Pounce", 0.1)
-					return fail("was caught by a hunter", hp)
+					if tgt == p then
+						return fail("was caught by a hunter", hp)
+					end
+					knockOut(tgt, hp)
 				end
 			end
 		end
@@ -576,16 +867,23 @@ local function tick()
 		for _, h in ipairs(S.Hunters) do
 			local hp = h.Npc:Position()
 			h.Speed = speed
+			local tgt, _, troot = nearestMember(hp)
+			tgt, troot = tgt or p, troot or root
+			local tpos = troot.Position
 			-- kis előrevetítés: a mozgás irányába vágnak
-			local v = root.AssemblyLinearVelocity
-			local lead = Vector3.new(v.X, 0, v.Z) * math.clamp((hp - pos).Magnitude / 60, 0, 0.6)
-			local goal = pos + lead
+			local v = troot.AssemblyLinearVelocity
+			local lead = Vector3.new(v.X, 0, v.Z) * math.clamp((hp - tpos).Magnitude / 60, 0, 0.6)
+			local goal = tpos + lead
 			goal = Vector3.new(math.clamp(goal.X, ARENA.X1 + 4, ARENA.X2 - 4), 0, math.clamp(goal.Z, ARENA.Z1 + 4, ARENA.Z2 - 4))
 			h.Npc:MoveTo(goal, speed, 0)
-			local d = Vector3.new(pos.X - hp.X, 0, pos.Z - hp.Z).Magnitude
-			if d <= CATCH_R and math.abs(pos.Y - hp.Y) < 9 then
+			local d = Vector3.new(tpos.X - hp.X, 0, tpos.Z - hp.Z).Magnitude
+			if d <= CATCH_R and math.abs(tpos.Y - hp.Y) < 9 then
 				h.Npc:SignalAttack("Pounce", 0.1)
-				return fail("was caught in the Escape Arena", hp)
+				if tgt == p then
+					return fail("was caught in the Escape Arena", hp)
+				end
+				knockOut(tgt, hp)
+				break
 			end
 		end
 	end
@@ -629,12 +927,12 @@ local function buildGrove(root: Instance)
 	anchor.Name = "StealAnchor"
 	local pp = Instance.new("ProximityPrompt")
 	pp.ActionText = "Steal the Great Tree"
-	pp.ObjectText = "Every creature will hunt you!"
 	pp.HoldDuration = 2.5
 	pp.MaxActivationDistance = 16
 	pp.RequiresLineOfSight = false
 	pp.Parent = anchor
-	pp.Triggered:Connect(steal)
+	pp.ObjectText = "Rebirth " .. REQ_REBIRTH .. " • party of 1-4"
+	pp.Triggered:Connect(onPrompt)
 	S.GroveTree, S.Prompt = tree, pp
 	-- aranyfény + szikrák a fán
 	local glow = part(f, Vector3.new(1, 1, 1), CFrame.new(TREE_POS + Vector3.new(0, 20, 0)), GOLD, false)
@@ -826,13 +1124,23 @@ function Heist.Start()
 	Players.PlayerRemoving:Connect(function(p)
 		if p == S.Player then
 			fail("left the game")
+		elseif S.Roster[p] then
+			S.Roster[p] = nil
+			if S.Leader == p then
+				S.Leader = next(S.Roster)
+			end
+			if S.State == "Lobby" and not next(S.Roster) then
+				resetLobby()
+			else
+				publish()
+			end
 		end
 	end)
 end
 
 -- admin: azonnali visszaállítás
 function Heist.Reset()
-	if S.State == "Carry" or S.State == "Gauntlet" then
+	if S.State == "Carry" or S.State == "Gauntlet" or S.State == "Lobby" then
 		finish()
 	end
 	S.State = "Ready"

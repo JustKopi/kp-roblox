@@ -285,7 +285,7 @@ function RunLoop.Track(player: Player, s, pos: Vector3, moving: boolean): boolea
 		if t - (s.loopStart or 0) >= RunLoop.MinLapSeconds then
 			-- V3: körpénz = 2 mp referencia-jövedelem, token-kerettel (max ~20% ref. jövedelem folyamatos futásnál)
 			local p = s.profile
-			local iref = Config.ReferenceIncome(Config.HighestBiome(p.Speed))
+			local iref = Config.ReferenceIncome(Config.HighestBiome(p.Speed, p.Rebirths))
 			local nowU = os.time()
 			local cap = 12 * iref
 			p.LoopCashTokens = math.min(cap, (p.LoopCashTokens or 0) + math.max(0, nowU - (s.loopTokenAt or (nowU - 60))) * 0.2 * iref)

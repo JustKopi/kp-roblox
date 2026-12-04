@@ -27,8 +27,8 @@ function Shop.Next(p)
 	local out = {}
 	local nextTread = Config.Treadmills[p.TreadmillTier + 1]
 	out.Treadmill = nextTread and { Price = nextTread.Price, Level = nextTread.RequiredLevel, Biome = nextTread.RequiredBiome, Name = nextTread.Name, Tier = p.TreadmillTier + 1 } or nil
-	local slot = findRow(BASE.SlotUpgrades, "Slot", p.Slots + 1)
-	out.Slot = slot and { Price = slot.Price, Biome = slot.RequiredBiome, Slot = slot.Slot } or nil
+	local slot = Config.BarnCapacity(p) < BASE.MaxSlots and findRow(BASE.SlotUpgrades, "Purchase", (p.PurchasedSlots or 0) + 1) or nil
+	out.Slot = slot and { Price = slot.Price, Biome = slot.RequiredBiome, Purchase = slot.Purchase, Slot = p.Slots + 1 } or nil
 	local hatch = findRow(BASE.HatcherUpgrades, "Hatchers", p.Hatchers + 1)
 	out.Hatcher = hatch and { Price = hatch.Price, Biome = hatch.RequiredBiome, Hatchers = hatch.Hatchers } or nil
 	local house = findRow(BASE.HouseUpgrades, "Tier", p.HouseTier + 1)
@@ -47,7 +47,7 @@ local function buy(player: Player, payload, s)
 	if nxt.Level and level < nxt.Level then
 		return Core.Toast(player, "Requires Level " .. nxt.Level, "Warn")
 	end
-	if nxt.Biome and Config.HighestBiome(p.Speed) < nxt.Biome then
+	if nxt.Biome and Config.HighestBiome(p.Speed, p.Rebirths) < nxt.Biome then
 		local b = Config.Biomes[nxt.Biome]
 		return Core.Toast(player, ("Unlock %s first (%s Speed)."):format(b.Name, Format.Money(b.RequiredSpeed)), "Warn")
 	end
@@ -59,8 +59,9 @@ local function buy(player: Player, payload, s)
 		p.TreadmillTier = nxt.Tier
 		Core.Toast(player, "New treadmill: " .. nxt.Name .. "!", "Good")
 	elseif cat == "Slot" then
-		p.Slots = nxt.Slot
-		Core.Toast(player, "Pen slot " .. nxt.Slot .. " unlocked!", "Good")
+		p.PurchasedSlots = nxt.Purchase
+		p.Slots = Config.BarnCapacity(p)
+		Core.Toast(player, "New barn slot! You now have " .. p.Slots .. " slots.", "Good")
 	elseif cat == "Hatcher" then
 		p.Hatchers = nxt.Hatchers
 		Core.Toast(player, "Now hatching " .. nxt.Hatchers .. " ornaments at once!", "Good")
@@ -74,24 +75,83 @@ local function buy(player: Player, payload, s)
 	s.dirty = true
 end
 
--- Rebirth követelmények (V3): szint, pénz, 14000 Speed, e körös online idő és kikelések
+-- V4 edzési licenc vásárlása (biomonként egyszer; a régi futópad-költés jóváírásként levonódik)
+local function buyLicense(player: Player, payload, s)
+	local p = s.profile
+	local i = math.floor(tonumber(payload and payload.Biome) or 0)
+	local L = Config.TrainingLicenses[i]
+	if not L or i <= 1 then
+		return
+	end
+	p.Licenses = p.Licenses or {}
+	if p.Licenses["B" .. i] then
+		return Core.Toast(player, "You already own this license.", "Warn")
+	end
+	if Config.HighestBiome(p.Speed, p.Rebirths) < i then
+		local b = Config.Biomes[i]
+		return Core.Toast(player, ("Reach %s first."):format(b and b.Name or "that biome"), "Warn")
+	end
+	if Core.Level(player) < (L.RequiredLevel or 1) then
+		return Core.Toast(player, "Requires Level " .. L.RequiredLevel, "Warn")
+	end
+	local credit = math.min(p.LicenseCredit or 0, L.Price)
+	local cost = L.Price - credit
+	if p.Cash < cost then
+		return Core.Toast(player, "Not enough Cash! Need $" .. Format.Money(cost), "Warn")
+	end
+	if cost > 0 then
+		Core.Spend(player, cost)
+	end
+	p.LicenseCredit = (p.LicenseCredit or 0) - credit
+	p.Licenses["B" .. i] = true
+	local b = Config.Biomes[i]
+	Core.Toast(player, ("%s training license! %s work/s"):format(b and b.Name or ("Biome " .. i), Format.Money(L.WorkPerSecond)), "Good")
+	Core.Effect("Purchase", { UserId = player.UserId })
+	Core.Fire("Upgraded", player, "License")
+	s.dirty = true
+end
+
+-- e körben hány különböző fészekből hozott haza tojást az adott biomban (fészek-azonosító: "B6_3")
+local function countNests(t, biomeIndex: number)
+	local n = 0
+	local prefix = "B" .. biomeIndex .. "_"
+	for id in pairs(t or {}) do
+		if string.sub(id, 1, #prefix) == prefix then
+			n += 1
+		end
+	end
+	return n
+end
+
+-- Rebirth követelmények (V4): Speed, szint, pénz, e körös kikelések, elért biome, különböző fészkek
 function Shop.RebirthReq(p, level: number)
 	local R = Config.Rebirth
 	local n = p.Rebirths + 1
-	if n > R.Max then
+	local st = R.Steps[n]
+	if n > R.Max or not st then
 		return nil
 	end
-	local legacy = p.LegacyRun == true
 	local req = {
-		Level = R.RequiredLevels[n] or R.RequiredLevel,
-		Cost = R.Costs[n],
-		Speed = R.RequiredSpeed,
-		Online = legacy and 0 or R.RequiredRunOnlineSeconds[n],
-		Hatches = legacy and 0 or R.RequiredRunHatches[n],
+		Number = n,
+		Level = st.RequiredLevel,
+		Cost = st.RequiredCash,
+		Speed = st.RequiredSpeed,
+		Online = 0,
+		Hatches = st.RequiredRunHatches,
+		Biome = st.RequiredBiome,
+		BiomeName = Config.Biomes[st.RequiredBiome] and Config.Biomes[st.RequiredBiome].Name or "?",
+		Nests = st.RequiredDistinctNests,
+		-- mit ad (a UI "Gain" oszlopához)
+		IncomeMult = st.IncomeMultiplier,
+		TrainingMult = st.TrainingMultiplier,
+		SlotBonus = st.SlotBonusTotal,
+		Unlocks = st.Unlocks,
+		Title = st.Title,
 	}
 	local cash = p.Cash + math.floor(p.Uncollected or 0)
-	req.Have = { Level = level, Cash = cash, Speed = p.Speed, Online = p.RunOnlineSeconds or 0, Hatches = p.RunHatches or 0 }
-	req.Ok = level >= req.Level and cash >= req.Cost and p.Speed >= req.Speed and req.Have.Online >= req.Online and req.Have.Hatches >= req.Hatches
+	local biome = Config.HighestBiome(p.Speed, p.Rebirths)
+	req.Have = { Level = level, Cash = cash, Speed = p.Speed, Online = 0, Hatches = p.RunHatches or 0, Biome = biome, Nests = countNests(p.RunNests, st.RequiredBiome) }
+	req.Ok = level >= req.Level and cash >= req.Cost and p.Speed >= req.Speed and req.Have.Hatches >= req.Hatches and biome >= req.Biome and req.Have.Nests >= req.Nests
 	return req
 end
 
@@ -109,19 +169,25 @@ local function rebirth(player: Player, _, s)
 		return Core.Toast(player, "Rebirth requirements not met yet.", "Warn")
 	end
 	p.Rebirths += 1
+	p.Slots = Config.BarnCapacity(p) -- +1 ingyenes pajtahely
+	-- V4: a pénz (a begyűjtetlennel együtt) és a Speed nullázódik; XP / szint és minden tárgy megmarad
 	p.Cash = R.ResetCashTo
 	p.Uncollected = 0 -- különben a régi kassza azonnal visszagyűjthető
 	p.Speed = R.ResetSpeedTo
-	p.XP = R.ResetXPTo
-	p.ClaimedLevel = 1
 	p.RunOnlineSeconds = 0
 	p.RunHatches = 0
+	p.RunNests = {}
+	for _, pet in pairs(p.Pets) do
+		pet.LegacyActive = nil
+	end
 	p.LoopCashTokens = 0
-	p.LegacyRun = false -- innentől a teljes V3 kör él
+	p.LegacyRun = false
+	if req.Title then
+		p.Titles[req.Title] = true
+	end
 	local ls = player:FindFirstChild("leaderstats")
 	if ls then
 		ls.Cash.Value = p.Cash
-		ls.Level.Value = 1
 		ls.Speed.Value = 0
 	end
 	Core.ToastAll(player.DisplayName .. " reached Rebirth " .. p.Rebirths .. "!", "Good")
@@ -254,9 +320,18 @@ local function setupMarketplace()
 			return Enum.ProductPurchaseDecision.NotProcessedYet
 		end
 		local p = s.profile
+		local Profiles = require(script.Parent.Profiles)
+		if s.lockLost then
+			return Enum.ProductPurchaseDecision.NotProcessedYet
+		end
 		for _, id in ipairs(p.ProcessedReceipts) do
 			if id == info.PurchaseId then
-				return Enum.ProductPurchaseDecision.PurchaseGranted
+				-- már jóváírtuk ezen a szerveren, de lehet, hogy a mentés nem ment át:
+				-- csak tartós mentés után igazoljuk vissza (dupla jutalom nincs, mert a lista véd)
+				if Profiles.Save(player, s, false) then
+					return Enum.ProductPurchaseDecision.PurchaseGranted
+				end
+				return Enum.ProductPurchaseDecision.NotProcessedYet
 			end
 		end
 		local entry
@@ -273,7 +348,6 @@ local function setupMarketplace()
 		while #p.ProcessedReceipts > Config.Persistence.ReceiptIdsMax do
 			table.remove(p.ProcessedReceipts, 1)
 		end
-		local Profiles = require(script.Parent.Profiles)
 		if not Profiles.Save(player, s, false) then
 			return Enum.ProductPurchaseDecision.NotProcessedYet
 		end
@@ -306,6 +380,7 @@ end
 function Shop.Start()
 	Core.Handle("Buy", buy)
 	Core.Handle("Rebirth", rebirth)
+	Core.Handle("BuyLicense", buyLicense)
 	Core.Handle("Product", product)
 	Core.Handle("EquipTrail", equipTrail)
 	setupMarketplace()

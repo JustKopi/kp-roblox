@@ -10,16 +10,18 @@ local SP = Config.Speed
 local Speed = {}
 
 -- Monetization state lives on the session: s.passMult, boost from profile.BoostSeconds.
-function Speed.Tier(s): number
+-- V4: a most használható edzési licenc (index, munka/s)
+function Speed.License(s): (number, number)
 	local p = s.profile
-	return Config.EffectiveTrainingTier(p.TreadmillTier, p.Speed, p.LegacyRun)
+	return Config.ActiveLicense(p.Licenses, p.Speed, p.Rebirths)
 end
 
 -- Munka/s egy tevékenységhez, plafonnal (a pass/boost/party is ezen belül)
 function Speed.Work(s, activity: string?, crowd: number?): number
 	local p = s.profile
-	local active = Config.ActivityWork(Speed.Tier(s), activity, crowd)
-	return Config.TrainingWork(active, p.Speed, s.passMult or 1, (p.BoostSeconds or 0) > 0, Core.Flags.TrainParty)
+	local _, rate = Speed.License(s)
+	local active = Config.ActivityWork(rate, activity, crowd)
+	return Config.TrainingWork(active, p.Speed, s.passMult or 1, (p.BoostSeconds or 0) > 0, Core.Flags.TrainParty, p.Rebirths, rate)
 end
 
 -- Tényleges Speed/s padon (HUD/shop kijelzéshez)
@@ -103,18 +105,27 @@ local function tick(dt: number)
 			-- biztonsági háló: ha valahogy a talaj alá kerül, vissza a bázisához
 			if pos.Y < -12 and s.plotId then
 				root.AssemblyLinearVelocity = Vector3.zero
+				s.allowTeleportUntil = os.clock() + 1
 				root.CFrame = World.SpawnCF(World.Plots[s.plotId]) + Vector3.new(0, 3, 0)
 				pos = root.Position
 			end
 			-- gates
 			local b = Data.BiomeAtZ(pos.Z)
-			if b and p.Speed < b.RequiredSpeed and math.abs(pos.X) < 260 and not s.adminNoGates then
-				local back = Vector3.new(pos.X, pos.Y + 1, b.ZMin + SP.GateEjectZOffset)
+			-- a biom teljes szélességében (oldalsó boss-platformok is, |X| < 480); a Krampus-aréna (X > 540) kívül esik
+			if b and not Config.BiomeOpen(b, p.Speed, p.Rebirths) and math.abs(pos.X) < 480 and not s.adminNoGates then
+				-- a futósávra dobjuk vissza (az oldalsó platformról is), a kapu elé
+				local bx = math.abs(pos.X) > 230 and math.sign(pos.X) * 40 or pos.X
+				local back = Vector3.new(bx, math.max(pos.Y, 0) + 1, b.ZMin + SP.GateEjectZOffset)
+				s.allowTeleportUntil = os.clock() + 1
 				root.CFrame = CFrame.new(back) * CFrame.Angles(0, math.pi, 0)
 				root.AssemblyLinearVelocity = Vector3.zero
 				if os.clock() - (s.lastGateToast or 0) > 3 then
 					s.lastGateToast = os.clock()
-					Core.Toast(player, ("%s needs %s Speed – train on a treadmill!"):format(b.Name, Core.Format.Money(b.RequiredSpeed)), "Warn")
+					if (p.Rebirths or 0) < (b.RequiredRebirth or 0) then
+						Core.Toast(player, ("%s needs Rebirth %d and %s Speed!"):format(b.Name, b.RequiredRebirth, Core.Format.Money(b.RequiredSpeed)), "Warn")
+					else
+						Core.Toast(player, ("%s needs %s Speed – train on a treadmill!"):format(b.Name, Core.Format.Money(b.RequiredSpeed)), "Warn")
+					end
 				end
 			end
 			-- training: egy tickben pontosan egy aktivitás (pad > Loop > egyéb futás)
@@ -133,6 +144,16 @@ local function tick(dt: number)
 			end
 			-- valódi elmozdulás a talajon (hordás közben is számít futásnak)
 			local last = s.lastPos
+			-- jogosulatlan "ugrás" hordozott tárggyal: egy tick alatt túl nagy elmozdulás engedélyezett teleport nélkül
+			if last and dt > 0 and (s.carrying or s.heist) and os.clock() > (s.allowTeleportUntil or 0) then
+				local jump = Vector3.new(pos.X - last.X, 0, pos.Z - last.Z).Magnitude
+				if jump > math.max(hum.WalkSpeed, 16) * dt * 3 + 40 then
+					warn("[STXv2] suspicious move while carrying", player.UserId, math.floor(jump))
+					if s.carrying then
+						require(script.Parent.Eggs).Drop(player, "Teleport")
+					end
+				end
+			end
 			local moving = false
 			if last and dt > 0 and not training then
 				local flat = Vector3.new(pos.X - last.X, 0, pos.Z - last.Z).Magnitude / dt
@@ -162,8 +183,9 @@ local function tick(dt: number)
 				if (p.BoostSeconds or 0) > 0 then
 					local withBoost = work
 					local P0 = math.max(1, s.passMult or 1)
-					local without = Config.TrainingWork(Config.ActivityWork(Speed.Tier(s), activity, crowd), p.Speed, P0, false, Core.Flags.TrainParty)
-					local raw = Config.ActivityWork(Speed.Tier(s), activity, crowd) * (math.max(P0, 2) - P0)
+					local _, rate = Speed.License(s)
+					local without = Config.TrainingWork(Config.ActivityWork(rate, activity, crowd), p.Speed, P0, false, Core.Flags.TrainParty, p.Rebirths, rate)
+					local raw = Config.ActivityWork(rate, activity, crowd) * (math.max(P0, 2) - P0)
 					local frac = raw > 0 and math.clamp((withBoost - without) / raw, 0, 1) or 0
 					p.BoostSeconds = math.max(0, p.BoostSeconds - dt * frac)
 				end
@@ -181,6 +203,10 @@ local function tick(dt: number)
 				changed = true
 			end
 			local shown = math.floor(p.Speed)
+			-- a kliens kapu-ütközéséhez a rebirth-szám is kell
+			if player:GetAttribute("Rebirths") ~= (p.Rebirths or 0) then
+				player:SetAttribute("Rebirths", p.Rebirths or 0)
+			end
 			if player:GetAttribute("Speed") ~= shown then
 				player:SetAttribute("Speed", shown)
 				local ls = player:FindFirstChild("leaderstats")
