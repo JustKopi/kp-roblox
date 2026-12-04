@@ -27,6 +27,7 @@ local LANE = Color3.fromRGB(205, 58, 70)
 local RED, WHITE, GOLD, GREEN = Color3.fromRGB(220, 40, 50), Color3.fromRGB(250, 252, 255), Color3.fromRGB(255, 200, 60), Color3.fromRGB(30, 140, 70)
 
 local signLabel: TextLabel? = nil
+local decorate -- lent
 local runners = 0
 
 local function part(parent, size: Vector3, cf: CFrame, color: Color3, collide: boolean?, mat: Enum.Material?)
@@ -131,6 +132,43 @@ local function billboardSign(parent, cf: CFrame, size: Vector2, text: string, co
 	return p
 end
 
+-- Codex-díszcsomag (ServerStorage.STXModels.JingleLoop_Decor): kör alakú (r = 95) futókörre készült.
+-- A mi sávunk stadion: a két íves vég középpontja (CX, CZ ± HALF_L). A kerület díszeit (lámpák, füzérek,
+-- táblák) a saját félkörükhöz toljuk Z mentén, a belső mező díszei a helyükön maradnak.
+-- Az egyeneseken (|z| < 33, a lámpák közti szakasz) a füzér kimarad, ott a kerítésoszlopok állnak.
+decorate = function(f: Instance)
+	local t = game:GetService("ServerStorage"):FindFirstChild("STXModels")
+	t = t and t:FindFirstChild("JingleLoop_Decor")
+	if not t then
+		return
+	end
+	local m = t:Clone()
+	local origin = CFrame.new(CX, 0, CZ)
+	for _, grp in ipairs(m:GetChildren()) do
+		if grp:IsA("BasePart") then
+			grp:Destroy() -- Root
+			continue
+		end
+		local ring = grp.Name ~= "Infield"
+		for _, p in ipairs(grp:GetDescendants()) do
+			if p:IsA("BasePart") then
+				local lz = p.Position.Z
+				if ring and grp.Name == "Festoon" and math.abs(lz) < 33 then
+					p:Destroy()
+					continue
+				end
+				local shift = ring and (lz >= 0 and HALF_L or -HALF_L) or 0
+				p.CFrame = origin * CFrame.new(0, 0, shift) * p.CFrame
+				p.CanCollide = false
+				p.CanQuery = false
+				p.CanTouch = false
+			end
+		end
+	end
+	m.Name = "LoopDecor"
+	m.Parent = f
+end
+
 function RunLoop.Build(root: Instance)
 	local f = Instance.new("Folder")
 	f.Name = "JingleLoop"
@@ -175,22 +213,33 @@ function RunLoop.Build(root: Instance)
 	for i = 1, #outer, 2 do
 		local pnt = outer[i]
 		-- a bejárat környékén nincs oszlop
-		if not (pnt.X > CX + R and pnt.Z > o1 - 4 and pnt.Z < o2 + 4) then
+		-- az íves végeken a Codex-díszcsomag lámpái és füzérei állnak (lent), itt csak az egyeneseken
+		if not (pnt.X > CX + R and pnt.Z > o1 - 4 and pnt.Z < o2 + 4) and math.abs(pnt.Z - CZ) < HALF_L then
 			part(f, Vector3.new(1, 4, 1), CFrame.new(pnt + Vector3.new(0, 2, 0)), WHITE, true)
 			local bulb = part(f, Vector3.new(1.3, 1.3, 1.3), CFrame.new(pnt + Vector3.new(0, 4.6, 0)), (i % 4 == 1) and RED or GOLD, false, Enum.Material.Neon)
 			bulb.Shape = Enum.PartType.Ball
 		end
 	end
-	-- start/cél kapu a jobb egyenesen (a sáv fölött)
+	-- start/cél kapu a jobb egyenesen (a sáv fölött): díszített íves kapu (Arches), ha nincs, a régi oszlopos
 	local gx, gz = CX + R, CZ
-	for _, s in ipairs({ -1, 1 }) do
+	local Arches = require(script.Parent.Arches)
+	local gate = Arches.Make("Gate_JingleLoop", {
+		Name = "LoopGate",
+		Texts = { Title = "JINGLE LOOP", Subtitle = "START / FINISH" },
+		CFrame = CFrame.new(gx, 0, gz),
+		Parent = f,
+	})
+	decorate(f)
+	for _, s in ipairs(gate and {} or { -1, 1 }) do
 		local pillar = part(f, Vector3.new(2.2, 18, 2.2), CFrame.new(gx + s * (W / 2 + 2.5), 9, gz), RED, true)
 		pillar.Name = "ArchPillar"
 		part(f, Vector3.new(2.4, 1, 2.4), CFrame.new(gx + s * (W / 2 + 2.5), 18.5, gz), GOLD, false, Enum.Material.Neon)
 	end
 	-- a tábla X irányban fog át a sávon, eleje/hátulja a futók felé (±Z) néz
-	local banner = billboardSign(f, CFrame.new(gx, 16, gz), Vector2.new(W + 7, 4), "JINGLE LOOP  •  START / FINISH", GREEN)
-	banner.CanCollide = false
+	if not gate then
+		local banner = billboardSign(f, CFrame.new(gx, 16, gz), Vector2.new(W + 7, 4), "JINGLE LOOP  •  START / FINISH", GREEN)
+		banner.CanCollide = false
+	end
 	-- élő tábla a belső mezőn
 	local board = billboardSign(f, CFrame.new(CX + 40, 9, CZ) * CFrame.Angles(0, math.rad(90), 0), Vector2.new(34, 8), "RUN LAPS TOGETHER!", Color3.fromRGB(40, 60, 120))
 	for _, g in ipairs(board:GetChildren()) do

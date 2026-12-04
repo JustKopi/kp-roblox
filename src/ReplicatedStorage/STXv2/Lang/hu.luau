@@ -125,6 +125,7 @@ return {
     ["Gifts"] = "Ajándékok",
     ["Lodge"] = "Kunyhó",
     ["Treadmill"] = "Futópad",
+    ["Hop on"] = "Felszállás",
     ["Launcher"] = "Hóágyú",
     ["Hatcher"] = "Keltető",
     ["Ornament"] = "Dísz",

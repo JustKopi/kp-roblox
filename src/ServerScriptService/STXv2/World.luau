@@ -29,6 +29,23 @@ local function folder(name, parent)
 	return f
 end
 
+-- Codex-tervezte modellek (src/ServerStorage/STXModels: Gate_B01..B15, Treadmill_Fir/Peppermint/Aurora)
+local function stxModel(name: string, rename: string?): Model?
+	local f = game:GetService("ServerStorage"):FindFirstChild("STXModels")
+	local t = f and f:FindFirstChild(name)
+	if not t then
+		return nil
+	end
+	local m = t:Clone()
+	m.Name = rename or name
+	-- PrimaryPart nélkül a pivot a befoglaló doboz közepe: tegyük az aljára (talajra), hogy jó magasan álljon
+	if not m.PrimaryPart then
+		local cf, size = m:GetBoundingBox()
+		m.WorldPivot = CFrame.new(cf.Position - Vector3.new(0, size.Y / 2, 0))
+	end
+	return m
+end
+
 local function place(model: Model, pos, yaw: number?, parent)
 	model:PivotTo(CFrame.new(V3(pos)) * CFrame.Angles(0, math.rad(yaw or 0), 0))
 	model.Parent = parent
@@ -116,6 +133,17 @@ end
 
 -- "TRAIN YOUR SPEED" kapu: két cukorbot-csíkos oszlop, fenyőzöld felső gerenda a felirattal, aranygömbök
 function World.TrainingGate(parent: Instance, center: Vector3, width: number)
+	local Arches = require(script.Parent.Arches)
+	local arch = Arches.Make("Gate_Training", {
+		Name = "TrainingGate",
+		Width = width,
+		Texts = { Title = "TRAIN YOUR SPEED" },
+		CFrame = CFrame.new(center.X, center.Y, center.Z),
+		Parent = parent,
+	})
+	if arch then
+		return arch
+	end
 	local m = Instance.new("Model")
 	m.Name = "TrainingGate"
 	local function blk(size: Vector3, cf: CFrame, color: Color3, mat: Enum.Material?, shape: Enum.PartType?)
@@ -414,7 +442,10 @@ function World.Build()
 		local b = Data.BiomeAtZ(d.Position[3] + 1)
 		local need = d.Need or (b and b.RequiredSpeed or 0)
 		local reb = d.Need and 0 or (b and b.RequiredRebirth or 0) -- zóna-táblán csak a Speed
-		local text = d.Label .. (need > 0 and ("\n" .. Core.Format.Money(need) .. " Speed") or "") .. (reb > 0 and ("  •  Rebirth " .. reb) or "")
+		local text = d.Label .. (need > 0 and ("\nRecommended: ~" .. Core.Format.Money(need) .. " Speed") or "")
+		if not Config.OpenWorld and reb > 0 then
+			text ..= "  •  Rebirth " .. reb
+		end
 		for _, face in ipairs({ Enum.NormalId.Front, Enum.NormalId.Back }) do
 			local gui = Instance.new("SurfaceGui")
 			gui.Face, gui.SizingMode, gui.PixelsPerStud = face, Enum.SurfaceGuiSizingMode.PixelsPerStud, 32
@@ -435,9 +466,37 @@ function World.Build()
 		light.Parent = lamp
 		m.Parent = deco
 	end
+	-- biom neve -> Id (a díszített íves kapukhoz)
+	local biomeByName = {}
+	for _, b in ipairs(Config.Biomes) do
+		biomeByName[b.Name] = b
+	end
 	for _, d in ipairs(M.Decorations) do
 		if d.Model == "Gate" then
-			if d.Label ~= "" then
+			local b = biomeByName[d.Label]
+			local arch = b and stxModel(("Gate_B%02d"):format(tonumber(b.Id:match("%d+")) or 0), "BiomeArch_" .. b.Id)
+			if arch then
+				-- díszített íves kapu (égősor + girland), a tábla mindkét oldalán a biom neve és a követelmény
+				-- ütközés: a lábak, az ív és a tábla szilárd; az apró díszek (égők, girland-levelek) nem, hogy ne akadjon bele a játékos
+				for _, p in ipairs(arch:GetDescendants()) do
+					if p:IsA("BasePart") and p.Transparency < 1 then
+						local big = math.max(p.Size.X, p.Size.Y, p.Size.Z) >= 2 and not p:GetAttribute("LightGroup")
+						p.CanCollide = big
+						p.CanQuery = big
+					end
+				end
+				-- felirat: csak ajánlott sebesség (nyitott világ, nincs zár)
+				for _, l in ipairs(arch:GetDescendants()) do
+					-- a TextScaled 100 px-nél megáll: kisebb PixelsPerStud mellett tölti ki a felirat a táblát
+					if l:IsA("SurfaceGui") then
+						l.PixelsPerStud = 14
+					end
+					if l:IsA("TextLabel") and l.Text:find("Speed") then
+						l.Text = b.RequiredSpeed > 0 and ("Recommended: ~" .. Core.Format.Money(b.RequiredSpeed) .. " Speed") or "Free entry"
+					end
+				end
+				place(arch, { 0, d.Position[2], d.Position[3] }, 0, deco)
+			elseif d.Label ~= "" then
 				woodSign(d)
 			end
 			continue
@@ -456,7 +515,7 @@ function World.Build()
 	-- biome gates (server ejects; clients collide locally when locked)
 	local gates = folder("Gates", root)
 	for _, b in ipairs(Config.Biomes) do
-		if b.RequiredSpeed > 0 then
+		if b.RequiredSpeed > 0 and not Config.OpenWorld then
 			local g = Instance.new("Part")
 			g.Name = "Gate_" .. b.Id
 			g.Anchored = true
@@ -475,7 +534,9 @@ function World.Build()
 		end
 		-- biom-zónák (fészek-sorok) kapui + táblái: a kliens ugyanúgy ütközik velük, a szerver ugyanúgy visszadob
 		for _, z in ipairs(Config.BiomeZones(b)) do
-			if z.Index > 1 then
+			if z.Index > 1 and Config.OpenWorld then
+				woodSign({ Position = { 0, 0, z.ZMin }, Label = "Zone " .. z.Index, Need = z.RequiredSpeed })
+			elseif z.Index > 1 then
 				local g = Instance.new("Part")
 				g.Name = "Zone_" .. b.Id .. "_" .. z.Index
 				g.Anchored = true
@@ -499,7 +560,7 @@ function World.Build()
 	-- shared treadmills
 	local training = folder("Training", root)
 	for i, pad in ipairs(M.TrainingPads) do
-		local m = RB.Get("Treadmill", Config.Models["Treadmill" .. (pad.TierVisual or 1)], 7)
+		local m = stxModel("Treadmill_Fir", "Treadmill") or RB.Get("Treadmill", Config.Models["Treadmill" .. (pad.TierVisual or 1)], 7)
 		place(m, pad.Position, pad.Yaw, training)
 		table.insert(World.Pads, { Model = m, Paid = false, Index = i })
 	end
@@ -517,8 +578,10 @@ function World.Build()
 	local col = RB.RGB(e.Color or { 255, 200, 60 })
 	local off = World.PaidPadOffset(e.Tier)
 	for _, x in ipairs({ -off, off }) do
-		local m = RB.Get("PaidTreadmill", Config.Models.PaidTreadmill, 7.5)
-		if not m:GetAttribute("AI") then
+		local m = stxModel(e.Tier % 2 == 1 and "Treadmill_Peppermint" or "Treadmill_Aurora", "PaidTreadmill") or RB.Get("PaidTreadmill", Config.Models.PaidTreadmill, 7.5)
+		if m:FindFirstChild("Treads") then
+			-- új modell: saját színvilága marad, a szint színét a fény és a tábla adja
+		elseif not m:GetAttribute("AI") then
 			RB.SetColor(m, col, Enum.Material.Metal, { Frame = true, RailL = true, RailR = true })
 		elseif e.Tier > 1 then
 			for _, d in ipairs(m:GetDescendants()) do
@@ -545,6 +608,8 @@ function World.Build()
 		glow.Parent = root2
 		local pp = prompt(root2, e.Name, "x" .. e.TrainingMultiplier .. " training", 0, 12)
 		pp:SetAttribute("Product", e.Id)
+		pp.KeyboardKeyCode = Enum.KeyCode.F -- az E a felszállásé (TreadmillLock)
+		pp.GamepadKeyCode = Enum.KeyCode.ButtonY
 		local tag = RB.Billboard(root2, 6, 220, 60, 90)
 		RB.Label(tag, "x" .. e.TrainingMultiplier .. " TREADMILL", col, 30)
 		RB.Label(tag, e.Name .. " • " .. e.SuggestedRobux .. " R$", PALETTE.Snow, 24, 32, false)
@@ -654,7 +719,17 @@ function World.Build()
 	portal.Parent = root
 	local pp = prompt(portal, "Join Krampus Battle", "Arena", 0, 14)
 	pp:SetAttribute("Action", "ArenaEnter")
-	sign(root, CFrame.new(220, 12, -312) * CFrame.Angles(0, math.pi, 0), "KRAMPUS ARENA", Vector2.new(26, 4), PALETTE.Red)
+	-- díszített íves kapu a portál fölött (a régi lebegő tábla helyett)
+	local portalArch = require(script.Parent.Arches).Make("Gate_B07", {
+		Name = "ArenaPortalArch",
+		Width = 24,
+		Texts = { Title = "KRAMPUS ARENA" },
+		CFrame = CFrame.new(220, 0, -300),
+		Parent = root,
+	})
+	if not portalArch then
+		sign(root, CFrame.new(220, 12, -312) * CFrame.Angles(0, math.pi, 0), "KRAMPUS ARENA", Vector2.new(26, 4), PALETTE.Red)
+	end
 	World.ArenaPortal = portal
 
 	-- plots

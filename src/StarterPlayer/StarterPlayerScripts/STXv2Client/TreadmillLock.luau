@@ -1,6 +1,6 @@
 --!nonstrict
 -- Steal The XMas v2 – futópad-rögzítés (kliens).
--- Felszállás: a játékos egyszerűen rásétál. Ekkor a futószalag közepére kerül, és ott helyben fut
+-- Felszállás: E gomb (ProximityPrompt) a futópad mellett, vagy ráugrik a szalagra. Ekkor a futószalag közepére kerül, és ott helyben fut
 -- a konzol felé (magától, gombnyomás nélkül). Leszállni csak ugrással lehet.
 -- Gyorsasággal sem lehet kicsúszni: rögzítés után a pozíciót minden képkockán visszaállítjuk,
 -- a felszállást pedig az előző és a mostani pozíció közti szakaszon keressük (nagy sebességnél sem ugorja át).
@@ -17,6 +17,8 @@ local LOCK_WALK = 16 -- helyben futás tempója (az animáció ehhez igazodik)
 local RELOCK_DELAY = 0.45 -- ugrás után ennyi ideig nem rögzít újra
 
 local pads = {}
+local promptFolder = nil
+local onPrompt = nil -- function(pad), lent definiálva
 
 local function boundsIn(pivot: CFrame, parts)
 	local mn, mx
@@ -92,7 +94,17 @@ local function scan()
 					back = mn.Z + 0.6
 				end
 				local zLo, zHi = math.min(front, back), math.max(front, back)
+				-- a szalag tetejének magassága (helyi térben): DeckCollider / Belt teteje, különben becslés
+				local deckY
+				for _, d in ipairs(m:GetDescendants()) do
+					if d:IsA("BasePart") and (d.Name == "DeckCollider" or d.Name == "Belt") then
+						local _, hi = boundsIn(pivot, { d })
+						deckY = math.max(deckY or -math.huge, hi.Y)
+					end
+				end
 				table.insert(list, {
+					Model = m,
+					DeckY = deckY or (mn.Y + (mx.Y - mn.Y) * 0.25),
 					CF = pivot,
 					Mn = mn,
 					Mx = mx,
@@ -106,6 +118,59 @@ local function scan()
 		end
 	end
 	pads = list
+	-- E-gombos felszállás: minden padhoz egy helyi (csak kliens) láthatatlan horgony + prompt
+	if not promptFolder or not promptFolder.Parent then
+		promptFolder = Instance.new("Folder")
+		promptFolder.Name = "STXTreadmillPrompts"
+		promptFolder.Parent = workspace
+	end
+	local keep = {}
+	for _, pad in ipairs(list) do
+		local anchor = pad.Model:GetAttribute("_STXPromptKey") and promptFolder:FindFirstChild(pad.Model:GetAttribute("_STXPromptKey"))
+		if not anchor then
+			local key = "Pad" .. tostring(math.random(1, 1e9))
+			pad.Model:SetAttribute("_STXPromptKey", key)
+			anchor = Instance.new("Part")
+			anchor.Name = key
+			anchor.Anchored = true
+			anchor.CanCollide = false
+			anchor.CanQuery = false
+			anchor.CanTouch = false
+			anchor.Transparency = 1
+			anchor.Size = Vector3.new(1, 1, 1)
+			local pp = Instance.new("ProximityPrompt")
+			pp.ActionText = "Hop on"
+			pp.ObjectText = "Treadmill"
+			pp.KeyboardKeyCode = Enum.KeyCode.E
+			pp.GamepadKeyCode = Enum.KeyCode.ButtonX
+			pp.HoldDuration = 0
+			pp.MaxActivationDistance = 9
+			pp.RequiresLineOfSight = false
+			pp.UIOffset = Vector2.new(0, 0)
+			pp.Parent = anchor
+			anchor.Parent = promptFolder
+		end
+		anchor.CFrame = pad.CF * CFrame.new(pad.Spot + Vector3.new(0, pad.DeckY + 3, 0))
+		local pp = anchor:FindFirstChildOfClass("ProximityPrompt")
+		pad.Prompt = pp
+		if pp and not pp:GetAttribute("_Wired") then
+			pp:SetAttribute("_Wired", true)
+			pp.Triggered:Connect(function()
+				for _, cur in ipairs(pads) do
+					if cur.Prompt == pp and onPrompt then
+						onPrompt(cur)
+						return
+					end
+				end
+			end)
+		end
+		keep[anchor] = true
+	end
+	for _, a in ipairs(promptFolder:GetChildren()) do
+		if not keep[a] then
+			a:Destroy()
+		end
+	end
 end
 
 -- a pont a futószalag fölött van-e (a talajon mellette álló játékos gyökere alacsonyabban van)
@@ -124,7 +189,8 @@ local function findPad(from: Vector3, to: Vector3)
 	for _, pad in ipairs(pads) do
 		if (pad.CF.Position - to).Magnitude < dist + 30 then
 			for i = steps, 0, -1 do
-				if onBelt(pad, from:Lerp(to, i / steps)) then
+				local q = from:Lerp(to, i / steps)
+				if onBelt(pad, q) then
 					return pad
 				end
 			end
@@ -145,6 +211,9 @@ local function release(hum)
 		return
 	end
 	local was = locked.Hum
+	if locked.Pad.Prompt then
+		locked.Pad.Prompt.Enabled = true
+	end
 	locked = nil
 	releasedAt = os.clock()
 	if hum and hum == was and serverWalk then
@@ -156,8 +225,22 @@ local function lockTo(pad, hum, root)
 	serverWalk = hum.WalkSpeed
 	local spot = pad.CF:PointToWorldSpace(pad.Spot)
 	locked = { Pad = pad, Hum = hum }
+	if pad.Prompt then
+		pad.Prompt.Enabled = false
+	end
 	local dir = pad.CF:VectorToWorldSpace(pad.Dir)
-	root.CFrame = CFrame.lookAt(Vector3.new(spot.X, root.Position.Y, spot.Z), Vector3.new(spot.X + dir.X, root.Position.Y, spot.Z + dir.Z))
+	-- ha lentről jött (E a pad mellett), feldobjuk a szalag tetejére
+	local y = root.Position.Y
+	local deckTop = pad.CF:PointToWorldSpace(Vector3.new(0, pad.DeckY, 0)).Y
+	local hip = 3.1
+	local hum2 = root.Parent and root.Parent:FindFirstChildOfClass("Humanoid")
+	if hum2 then
+		hip = hum2.HipHeight + root.Size.Y / 2 + 0.1
+	end
+	if y < deckTop + hip - 0.3 then
+		y = deckTop + hip
+	end
+	root.CFrame = CFrame.lookAt(Vector3.new(spot.X, y, spot.Z), Vector3.new(spot.X + dir.X, y, spot.Z + dir.Z))
 	root.AssemblyLinearVelocity = Vector3.new(0, math.min(root.AssemblyLinearVelocity.Y, 0), 0) -- a beérkező lendület elvész
 end
 
@@ -167,6 +250,9 @@ local function afterPhysics()
 	local root = char and char:FindFirstChild("HumanoidRootPart")
 	local hum = char and char:FindFirstChildOfClass("Humanoid")
 	if not root or not hum or hum.Health <= 0 then
+		if locked and locked.Pad.Prompt then
+			locked.Pad.Prompt.Enabled = true
+		end
 		locked = nil
 		lastPos = nil
 		return
@@ -209,6 +295,17 @@ local function driveRun()
 		hum.WalkSpeed = LOCK_WALK
 	end
 	hum:Move(locked.Pad.CF:VectorToWorldSpace(locked.Pad.Dir), false)
+end
+
+onPrompt = function(pad)
+	local char = player.Character
+	local root = char and char:FindFirstChild("HumanoidRootPart")
+	local hum = char and char:FindFirstChildOfClass("Humanoid")
+	if locked or not root or not hum or hum.Health <= 0 then
+		return
+	end
+	lockTo(pad, hum, root)
+	lastPos = root.Position
 end
 
 function Lock.Init()

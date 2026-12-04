@@ -710,6 +710,25 @@ local function addBelt(a: BasePart)
 	local folder = Instance.new("Folder")
 	folder.Name = "BeltFX"
 	local L, W = a.Size.Z, a.Size.X
+	-- Codex-modell (Treadmill_*): saját Treads csíkjai vannak; ezeket helyi másolatként léptetjük, az eredetit elrejtjük
+	local treads = a.Parent and a.Parent:FindFirstChild("Treads")
+	if treads and #treads:GetChildren() > 0 then
+		local slats = {}
+		for _, t in ipairs(treads:GetChildren()) do
+			if t:IsA("BasePart") then
+				local s = t:Clone()
+				s.Anchored, s.CanCollide, s.CanQuery, s.CanTouch = true, false, false, false
+				s.Parent = folder
+				t.LocalTransparencyModifier = 1
+				t.Transparency = 1
+				table.insert(slats, s)
+			end
+		end
+		local y = a.CFrame:PointToObjectSpace(slats[1].Position).Y
+		folder.Parent = workspace.CurrentCamera
+		belts[a] = { Anchor = a, Folder = folder, Slats = slats, Off = 0, Speed = 3, Y = y }
+		return
+	end
 	local base = Instance.new("Part")
 	base.Anchored, base.CanCollide, base.CanQuery, base.CanTouch, base.CastShadow = true, false, false, false, false
 	base.Material = Enum.Material.SmoothPlastic
@@ -1129,7 +1148,7 @@ local function step(dt: number)
 			local n = #st.Slats
 			for i, s in ipairs(st.Slats) do
 				local z = ((i - 1) / n * L + st.Off) % L - L / 2
-				s.CFrame = a.CFrame * CFrame.new(0, 0.06, z)
+				s.CFrame = a.CFrame * CFrame.new(0, st.Y or 0.06, z)
 			end
 		end
 	end

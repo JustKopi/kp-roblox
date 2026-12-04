@@ -991,15 +991,25 @@ local function buildArena(root: Instance)
 	blocker.Transparency = 1
 	blocker.Name = "ArenaGate"
 	S.Blocker = blocker
-	-- kapu-ív és tábla (a hub felé)
-	for _, z in ipairs({ o1 - 3, o2 + 3 }) do
+	-- kapu-ív és tábla (a hub felé): díszített íves kapu (Arches), ha nincs, a régi oszlopos
+	local Arches = require(script.Parent.Arches)
+	local arch = Arches.Make("Gate_B12", {
+		Name = "ArenaArch",
+		Width = o2 - o1 + 2,
+		Texts = { Title = "ESCAPE ARENA" },
+		CFrame = CFrame.new(W.X1 - 3, 0, (o1 + o2) / 2) * CFrame.Angles(0, math.rad(90), 0),
+		Parent = f,
+	})
+	for _, z in ipairs(arch and {} or { o1 - 3, o2 + 3 }) do
 		local pillar = part(f, Vector3.new(5, 36, 5), CFrame.new(W.X1 - 3, 18, z), RED, true)
 		pillar.Name = "GatePillar"
 		light(part(f, Vector3.new(2, 2, 2), CFrame.new(W.X1 - 3, 37, z), GOLD, false, Enum.Material.Neon, Enum.PartType.Ball), GOLD, 26, 2)
 	end
-	local beam = part(f, Vector3.new(2, 7, o2 - o1 + 10), CFrame.new(W.X1 - 3, 33, (o1 + o2) / 2), DARK, false)
-	signText(beam, "ESCAPE ARENA", Enum.NormalId.Left, GOLD)
-	signText(beam, "SURVIVE!", Enum.NormalId.Right, RED)
+	if not arch then
+		local beam = part(f, Vector3.new(2, 7, o2 - o1 + 10), CFrame.new(W.X1 - 3, 33, (o1 + o2) / 2), DARK, false)
+		signText(beam, "ESCAPE ARENA", Enum.NormalId.Left, GOLD)
+		signText(beam, "SURVIVE!", Enum.NormalId.Right, RED)
+	end
 	-- akadályok: jégkristály-csokrok, rönkfalak (fix elrendezés)
 	local rng = Random.new(2512)
 	local pillars = {

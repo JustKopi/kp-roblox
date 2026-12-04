@@ -208,7 +208,28 @@ end
 
 -- fakapu egy Z-irányú fal nyílásába (x = a fal belső oldala, side mint wallZ-nél, z1..z2 = nyílás):
 -- két gerendaoszlop, felső gerenda hósapkával, alul fa küszöb, ami eltakarja a két padló illesztését
+local gateCount = 0
 local function gateZ(parent, x: number, side: number, z1: number, z2: number)
+	-- díszített íves kapu (Arches, felirat nélkül): legalább a falnál magasabb, a lábai a falba simulnak
+	local Arches = require(script.Parent.Arches)
+	gateCount += 1
+	local cx0, width0 = x - side * 3, z2 - z1
+	local sc = math.max(width0 / 98, (WALL_H + 4) / 44)
+	local arch = Arches.Make(Arches.Variant(gateCount * 4), {
+		Name = "WallArch",
+		Width = 98 * sc,
+		Lights = false,
+		Lite = true,
+		CFrame = CFrame.new(cx0, 0, (z1 + z2) / 2) * CFrame.Angles(0, math.rad(90), 0),
+	})
+	if arch then
+		local plank = part(arch, Vector3.new(18, 0.3, width0 + 2), CFrame.new(cx0, 0.15, (z1 + z2) / 2), WOOD_PLANK, true)
+		plank.Material = Enum.Material.WoodPlanks
+		plank.TopSurface = Enum.SurfaceType.Smooth
+		plank.Name = "Threshold"
+		arch.Parent = parent
+		return arch
+	end
 	local g = Instance.new("Model")
 	g.Name = "WoodGate"
 	local cx = x - side * 3

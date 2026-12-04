@@ -2,6 +2,16 @@
   "name": "Steal the XMAS",
   "tree": {
     "$className": "DataModel",
+    "Workspace": {
+      "$ignoreUnknownInstances": true,
+      "$properties": {
+        "StreamingEnabled": true,
+        "StreamingMinRadius": 512,
+        "StreamingTargetRadius": 1536,
+        "StreamingIntegrityMode": "Disabled",
+        "StreamOutBehavior": "Opportunistic"
+      }
+    },
     "ReplicatedStorage": {
       "$ignoreUnknownInstances": true,
       "STXv2": {
@@ -22,6 +32,12 @@
         "STXv2Client": {
           "$path": "src/StarterPlayer/StarterPlayerScripts/STXv2Client"
         }
+      }
+    },
+    "ServerStorage": {
+      "$ignoreUnknownInstances": true,
+      "STXModels": {
+        "$path": "src/ServerStorage/STXModels"
       }
     }
   }

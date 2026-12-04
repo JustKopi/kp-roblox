@@ -528,6 +528,7 @@ return {
     ["Gifts"] = "Darčeky",
     ["Lodge"] = "Chata",
     ["Treadmill"] = "Bežecký pás",
+    ["Hop on"] = "Nastúpiť",
     ["Launcher"] = "Snehomet",
     ["Hatcher"] = "Liaheň",
     ["Ornament"] = "Ozdoba",

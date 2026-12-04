@@ -14,7 +14,7 @@ local TESTER_IDS = {
 	463114831, -- FoxYYY88
 }
 -- vagy a felhasználónevüket (kis- és nagybetű mindegy), pl. { "KopiFriend1", "SantaTester" }
-local TESTER_NAMES = { "FoxYYY88" }
+local TESTER_NAMES = { "FoxYYY88", "zussmen213" }
 -- Csoport-tulajdonú játéknál: ettől a ranktól felfelé mindenki tesztelő (pl. egy "Tester" rang száma). 0 = nincs.
 local GROUP_MIN_RANK = 0
 

@@ -486,6 +486,40 @@ player.CharacterAdded:Connect(function()
 	runTrack = nil
 end)
 
+-- Nagy sebességnél ne essen el / ne boruljon fel a karakter, ha nekimegy valaminek.
+-- A humanoid állapotait a kliens (hálózati tulajdonos) dönti el, ezért itt is tiltani kell (a szerver Life.luau mellett).
+local function noTrip(char: Model)
+	local hum = char:WaitForChild("Humanoid", 10)
+	local root = char:WaitForChild("HumanoidRootPart", 10)
+	if not hum or not root then
+		return
+	end
+	-- a szándékos leütés (őr elkapás, Heist) PlatformStand-et használ, azt nem tiltjuk
+	hum:SetStateEnabled(Enum.HumanoidStateType.FallingDown, false)
+	hum:SetStateEnabled(Enum.HumanoidStateType.Ragdoll, false)
+	-- ha a test nagyon megbillen (ütközés nagy sebességnél), egyenesbe állítjuk; az irány megmarad
+	local conn
+	conn = game:GetService("RunService").Heartbeat:Connect(function()
+		if not char.Parent then
+			conn:Disconnect()
+			return
+		end
+		if hum.Health > 0 and not hum.PlatformStand and not hum.Sit and root.CFrame.UpVector.Y < 0.7 then
+			local look = root.CFrame.LookVector
+			local flat = Vector3.new(look.X, 0, look.Z)
+			if flat.Magnitude < 0.1 then
+				flat = Vector3.new(0, 0, -1)
+			end
+			root.CFrame = CFrame.lookAt(root.Position, root.Position + flat.Unit)
+			root.AssemblyAngularVelocity = Vector3.zero
+		end
+	end)
+end
+if player.Character then
+	task.spawn(noTrip, player.Character)
+end
+player.CharacterAdded:Connect(noTrip)
+
 -- Tutorial guide: hint text + beam to the target ---------------------------------------------------------------------
 local beam, a0, a1
 local function ensureBeam()

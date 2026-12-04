@@ -8,6 +8,7 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local Core = require(script.Parent.Core)
+local Arches = require(script.Parent.Arches)
 
 local TC = require(ReplicatedStorage:WaitForChild("STXv2"):WaitForChild("TrackConfig"))
 local Track = {}
@@ -66,6 +67,33 @@ local function buildPiece(piece, parent: Instance, params)
 			table.insert(zs, z)
 			z += spacing
 		end
+	end
+	-- a biom-bejárati szalagokat ("Checkpoint_*") az új díszített íves kapuk váltják (World: BiomeArch_*)
+	if tostring(piece.Id):match("^Checkpoint_") then
+		return
+	end
+	-- a pályaívek (CandyArch) és a lámpás alagutak helyére a díszített íves kapuk kerülnek, biomonként más-más változat
+	local id = tostring(piece.Id)
+	local isArch = id:match("^CandyArch_")
+	local isTunnel = id:match("Tunnel_")
+	if (isArch or isTunnel) and Arches.Has("Gate_B01") then
+		local bi = tonumber(id:match("_B(%d+)$")) or 1
+		for i, z in ipairs(zs) do
+			-- alagútban minden második helyre (sok part); a hossz így is lefedve
+			if isTunnel and i % 2 == 0 and i ~= #zs then
+				continue
+			end
+			local y0 = groundY(z, params) - (TC.Coordinates.TrackSurfaceY or 0.2) + 0.2
+			Arches.Make(Arches.Variant((bi - 1) * 3 + i), {
+				Name = id .. "_" .. i,
+				Width = 106,
+				Lights = false,
+				Lite = true,
+				CFrame = CFrame.new(0, y0, z),
+				Parent = parent,
+			})
+		end
+		return
 	end
 	for i, z in ipairs(zs) do
 		local y0 = groundY(z, params) - (TC.Coordinates.TrackSurfaceY or 0.2) + 0.2
@@ -258,6 +286,13 @@ function Track.Start()
 	task.spawn(function()
 		task.wait(1)
 		Track.Build()
+		-- a világ ekkorra kész: a díszek fizikai/lekérdezési terhének csökkentése (Perf)
+		task.delay(2, function()
+			local Perf = require(script.Parent.Perf)
+			local n = Perf.TuneWorld()
+			local m = Perf.SetupStreaming()
+			print("[STXv2] perf: tuned", n, "decor parts; streaming modes on", m, "models")
+		end)
 		local acc = 0
 		RunService.Heartbeat:Connect(function(dt)
 			acc += dt

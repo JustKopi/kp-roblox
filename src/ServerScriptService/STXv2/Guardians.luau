@@ -211,7 +211,18 @@ local function tick(dt)
 				g.Target = nil
 			elseif t >= g.PursueAt then
 				local tp = root.Position
-				g.Npc:MoveTo(tp, g.Speed, 0)
+				-- időnként 1 mp-es sprint (AI.BurstEvery / BurstSeconds / BurstMult), előtte rövid jelzés
+				local every = AI.BurstEvery or { 4, 8 }
+				if not g.NextBurst or g.NextBurst < g.ChaseStart then
+					g.NextBurst = t + every[1] + math.random() * (every[2] - every[1])
+				end
+				if t >= g.NextBurst then
+					g.BurstUntil = t + (AI.BurstSeconds or 1)
+					g.NextBurst = t + every[1] + math.random() * (every[2] - every[1])
+					g.Npc:SignalAttack("Alert", 0.3)
+				end
+				local sp = (g.BurstUntil and t < g.BurstUntil) and g.Speed * (AI.BurstMult or 1.6) or g.Speed
+				g.Npc:MoveTo(tp, sp, 0)
 				local flat = Vector3.new(tp.X - here.X, 0, tp.Z - here.Z).Magnitude
 				if flat <= def.CatchRadius + 2.5 and math.abs(tp.Y - (here.Y + 3)) <= AI.CatchVerticalTolerance + 4 then
 					catch(g, player)

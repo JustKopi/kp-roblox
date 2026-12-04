@@ -119,7 +119,7 @@ local function tick(dt: number)
 			-- gates
 			local b = Data.BiomeAtZ(pos.Z)
 			-- a biom teljes szélességében (oldalsó boss-platformok is, |X| < 480); a Krampus-aréna (X > 540) kívül esik
-			if b and not Config.BiomeOpen(b, p.Speed, p.Rebirths) and math.abs(pos.X) < 480 and not s.adminNoGates then
+			if b and not Config.OpenWorld and not Config.BiomeOpen(b, p.Speed, p.Rebirths) and math.abs(pos.X) < 480 and not s.adminNoGates then
 				-- a futósávra dobjuk vissza (az oldalsó platformról is), a kapu elé
 				local bx = math.abs(pos.X) > 230 and math.sign(pos.X) * 40 or pos.X
 				local back = Vector3.new(bx, math.max(pos.Y, 0) + 1, b.ZMin + SP.GateEjectZOffset)
@@ -134,7 +134,7 @@ local function tick(dt: number)
 						Core.Toast(player, ("%s needs %s Speed – train on a treadmill!"):format(b.Name, Core.Format.Money(b.RequiredSpeed)), "Warn")
 					end
 				end
-			elseif b and math.abs(pos.X) < 240 and not s.adminNoGates then
+			elseif b and not Config.OpenWorld and math.abs(pos.X) < 240 and not s.adminNoGates then
 				-- biom-zóna (fészek-sor) kapuja: csak a biom fő területén (az oldalsó boss-platformok szabadok)
 				local zone = Config.ZoneAtZ(pos.Z)
 				if zone and not Config.ZoneOpen(zone, p.Speed, p.Rebirths) then

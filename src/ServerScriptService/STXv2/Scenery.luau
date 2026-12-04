@@ -123,9 +123,11 @@ local function cabin(parent, cf: CFrame, w: number?, d: number?)
 	smoke(chim, 3)
 	-- ajtó + ablakok meleg fénnyel
 	part(m, Vector3.new(3.4, 6, 0.4), cf * CFrame.new(-w / 4, 3, -d / 2 - 0.7), WOOD_DARK, Enum.Material.WoodPlanks)
-	for _, x in ipairs({ w / 5, w / 2.6 }) do
+	for wi, x in ipairs({ w / 5, w / 2.6 }) do
 		local win = part(m, Vector3.new(2.6, 2.4, 0.3), cf * CFrame.new(x, 4.6, -d / 2 - 0.7), WARM, Enum.Material.Neon)
-		light(win, WARM, 14, 1.2)
+		if wi == 1 then
+			light(win, WARM, 16, 1.3) -- házanként egy fény a két ablakhoz (a Neon ablak mindkettőn izzik)
+		end
 		part(m, Vector3.new(3.2, 0.4, 0.6), win.CFrame * CFrame.new(0, -1.4, 0.1), WOOD_DARK, Enum.Material.Wood)
 	end
 	-- farakás a ház oldalánál
@@ -233,11 +235,16 @@ local function iceHut(parent, cf: CFrame, color: Color3)
 end
 
 -- lámpás-oszlop a futósáv mellé
+-- teljesítmény: csak minden második oszlop hordoz valódi PointLightot; a Neon lámpa mindegyiken világít
+local lanternCount = 0
 local function lanternPost(parent, pos: Vector3, glow: Color3)
+	lanternCount += 1
 	part(parent, Vector3.new(0.7, 7, 0.7), CFrame.new(pos + Vector3.new(0, 3.5, 0)), WOOD_DARK, Enum.Material.Wood, true)
 	part(parent, Vector3.new(2.2, 0.4, 0.4), CFrame.new(pos + Vector3.new(0.9, 6.8, 0)), WOOD_DARK, Enum.Material.Wood)
 	local lamp = part(parent, Vector3.new(1, 1.4, 1), CFrame.new(pos + Vector3.new(1.7, 5.9, 0)), glow, Enum.Material.Neon)
-	light(lamp, glow, 16, 1.4)
+	if lanternCount % 2 == 1 then
+		light(lamp, glow, 18, 1.5) -- kicsit nagyobb hatótáv, hogy a ritkítás ne látsszon
+	end
 	snowCap(parent, Vector3.new(0.9, 0.3, 0.9), CFrame.new(pos + Vector3.new(0, 7.15, 0)))
 end
 

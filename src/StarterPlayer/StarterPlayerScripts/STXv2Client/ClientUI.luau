@@ -605,8 +605,9 @@ local function buildNav()
 	refs.NavRebirth = wideButton(nav, "Rebirth", ICON.Rebirth, Color3.fromRGB(255, 150, 40), 3, function()
 		UI.Open("Rebirth")
 	end)
-	local right = new("Frame", { Parent = gui, Name = "NavRight", BackgroundTransparency = 1, AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -16, 0.42, 0), Size = UDim2.fromOffset(84, 360) })
-	new("UIListLayout", { Parent = right, Padding = UDim.new(0, 14), SortOrder = Enum.SortOrder.LayoutOrder, VerticalAlignment = Enum.VerticalAlignment.Center, HorizontalAlignment = Enum.HorizontalAlignment.Right })
+	-- a beállítások gomb alatt kezdődik; a Krampus-gomb (BossSlot) felülre kerül és lejjebb tolja a többit
+	local right = new("Frame", { Parent = gui, Name = "NavRight", BackgroundTransparency = 1, AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -16, 0, 78), Size = UDim2.fromOffset(84, 460) })
+	new("UIListLayout", { Parent = right, Padding = UDim.new(0, 14), SortOrder = Enum.SortOrder.LayoutOrder, VerticalAlignment = Enum.VerticalAlignment.Top, HorizontalAlignment = Enum.HorizontalAlignment.Right })
 	refs.NavPen = squareButton(right, ICON.Egg, Color3.fromRGB(240, 60, 60), 1, function()
 		UI.Open("Pen")
 	end)
@@ -2330,7 +2331,7 @@ local function bossClose()
 		if not boss.Open then
 			card.Visible = false
 		end
-		local bsc = btn:FindFirstChildOfClass("UIScale")
+		local bsc = (refs.BossSideBtn or btn):FindFirstChildOfClass("UIScale")
 		if bsc then
 			bsc.Scale = 1.35
 			TweenService:Create(bsc, TweenInfo.new(0.4, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = 1 }):Play()
@@ -2345,11 +2346,11 @@ local function bossOpen(loud: boolean)
 	end
 	boss.Open = true
 	card.Visible = true
-	card.Position = UDim2.new(0.5, 0, 0, -200)
+	-- fentről úszik be, jobb felül (a gombsor mellett), nem a képernyő közepére
+	card.Position = UDim2.new(1, -112, 0, -220)
 	local sc = card:FindFirstChildOfClass("UIScale")
-	sc.Scale = 0.6
-	TweenService:Create(card, TweenInfo.new(0.55, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Position = UDim2.new(0.5, 0, 0, 10) }):Play()
-	TweenService:Create(sc, TweenInfo.new(0.55, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = 1 }):Play()
+	sc.Scale = 0.85
+	TweenService:Create(card, TweenInfo.new(0.6, Enum.EasingStyle.Quint, Enum.EasingDirection.Out), { Position = UDim2.new(1, -112, 0, 10) }):Play()
 	if loud then
 		-- villanás + rázás + hang
 		local flash = new("Frame", { Parent = gui, BackgroundColor3 = Color3.fromRGB(255, 60, 70), BackgroundTransparency = 0.75, Size = UDim2.new(1, 0, 1, 80), Position = UDim2.fromOffset(0, -40), ZIndex = 40 })
@@ -2390,11 +2391,13 @@ local function buildBoss()
 		end
 	end)
 	side.Name = "BossSide"
-	side.Visible = false
-	-- jobb oldalt, a beállítások gomb alatt (nem mellette)
-	side.AnchorPoint = Vector2.new(1, 0)
-	side.Position = UDim2.new(1, -16, 0, 70)
-	side.Size = UDim2.fromOffset(66, 66)
+	-- a jobb oldali gombsor legtetején, saját helyen (a visszaszámláló alatta elfér, nem lóg rá a következő gombra)
+	local slot = new("Frame", { Name = "BossSlot", BackgroundTransparency = 1, LayoutOrder = 0, Size = UDim2.fromOffset(78, 92), Visible = false })
+	slot.Parent = gui:FindFirstChild("NavRight") or gui
+	side.Parent = slot
+	side.AnchorPoint = Vector2.new(0.5, 0)
+	side.Position = UDim2.new(0.5, 0, 0, 0)
+	side.Size = UDim2.fromOffset(78, 78)
 	bossPortrait(side, UDim2.new(1, -10, 1, -16), UDim2.fromOffset(5, 3), 4, 0.5, 1.45)
 	local pill = new("Frame", { Parent = side, BackgroundColor3 = Color3.fromRGB(30, 10, 20), AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, 0, 1, -2), Size = UDim2.fromOffset(70, 24), ZIndex = 6 }, { corner(12), stroke(Color3.fromRGB(255, 210, 80), 2, 0) })
 	refs.BossSideText = label({ Parent = pill, Text = "", Font = HEAD, Color = Color3.fromRGB(255, 220, 120), Size = UDim2.new(1, -6, 1, -4), Position = UDim2.fromOffset(3, 2), AlignX = Enum.TextXAlignment.Center, Stroke = true, Z = 7 })
@@ -2403,10 +2406,11 @@ local function buildBoss()
 		glow.Color = Color3.fromRGB(255, 210, 80)
 		TweenService:Create(glow, TweenInfo.new(0.6, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true), { Thickness = 6 }):Play()
 	end
-	refs.BossSide = side
+	refs.BossSide = slot
+	refs.BossSideBtn = side
 
 	-- nagy kártya
-	local card = new("Frame", { Parent = gui, Name = "BossCard", BackgroundColor3 = Color3.fromRGB(120, 16, 34), Size = UDim2.fromOffset(400, 140), AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 10), Visible = false, ZIndex = 30 }, { corner(18), stroke(Color3.fromRGB(255, 205, 80), 4, 0) })
+	local card = new("Frame", { Parent = gui, Name = "BossCard", BackgroundColor3 = Color3.fromRGB(120, 16, 34), Size = UDim2.fromOffset(400, 140), AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -112, 0, 10), Visible = false, ZIndex = 30 }, { corner(18), stroke(Color3.fromRGB(255, 205, 80), 4, 0) })
 	new("UIScale", { Parent = card })
 	new("UIGradient", { Parent = card, Rotation = 90, Color = ColorSequence.new(Color3.fromRGB(255, 120, 120), Color3.fromRGB(110, 70, 90)) })
 	-- átlós "veszély" csíkok felül

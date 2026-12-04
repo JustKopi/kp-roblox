@@ -437,7 +437,8 @@ function FX.Handle(kind: string, d, UI)
 end
 
 -- Trailek (TrailConfig) ---------------------------------------------------------------------------------------
--- Rétegek: széles izzó szalag + vékony fényes mag + talajcsík + szikrák/parázs/füst + fény.
+-- Rétegek: rövid izzó szalag + fényes mag (+ Accent szalag) + talajcsík + kísérő fények + szikrák/parázs/füst + fény.
+-- A szalagok hossza Ribbon.Lifetime / MaxLength szerint rövid (3–5,4 stud), a profil (TrailConfig) adja a formát.
 -- Sebességgel nő a részecskeszám; álló helyzetben a szalagok kikapcsolnak.
 local Trails = require(Shared:WaitForChild("TrailConfig"))
 local trailOf = {} -- Player -> { Id, Char, Objs, Def, Ribbons, Emitters, Light }
@@ -446,9 +447,94 @@ local function nseq(a, b)
 	return NumberSequence.new({ NumberSequenceKeypoint.new(0, a), NumberSequenceKeypoint.new(1, b) })
 end
 
+local function curve(keys, mul)
+	local k = {}
+	for _, p in ipairs(keys) do
+		table.insert(k, NumberSequenceKeypoint.new(p[1], math.clamp(p[2] * (mul or 1), 0, 1)))
+	end
+	return NumberSequence.new(k)
+end
+
 local function clearTrail(st)
 	for _, o in ipairs(st.Objs) do
 		o:Destroy()
+	end
+end
+
+-- 3D kötél (TrailConfig.Skin.Rope): egymást követő henger-szegmensek a futás útvonalán.
+-- A pontok egymástól Spacing távolságra vannak; álló helyzetben a kötél visszahúzódik a játékoshoz.
+local ropeFolder
+local function buildRope(st, spec, root)
+	if not ropeFolder or not ropeFolder.Parent then
+		ropeFolder = Instance.new("Folder")
+		ropeFolder.Name = "STXTrailRopes"
+		ropeFolder.Parent = workspace
+	end
+	local rope = { Spec = spec, Parts = {}, Pts = {}, Wave = 0 }
+	for i = 1, spec.Segments do
+		local c = spec.Colors[1 + (i - 1) % #spec.Colors]
+		local seg = Instance.new("Part")
+		seg.Name = "STXTrailRope"
+		seg.Shape = Enum.PartType.Cylinder
+		seg.Anchored, seg.CanCollide, seg.CanQuery, seg.CanTouch, seg.CastShadow = true, false, false, false, false
+		seg.Material = Enum.Material[spec.Material] or Enum.Material.SmoothPlastic
+		seg.Color = Color3.fromRGB(c[1], c[2], c[3])
+		local k = 1 - (i - 1) / spec.Segments * (1 - spec.Taper)
+		seg.Size = Vector3.new(spec.Spacing * 1.15, spec.Radius * 2 * k, spec.Radius * 2 * k)
+		seg.Transparency = 1
+		seg.Parent = ropeFolder
+		table.insert(st.Objs, seg)
+		rope.Parts[i] = seg
+	end
+	local head = root.CFrame:PointToWorldSpace(Vector3.new(0, -1.2, 0.9))
+	for i = 1, spec.Segments + 1 do
+		rope.Pts[i] = head
+	end
+	st.Rope = rope
+end
+
+local ropeMoves, ropeCFs = {}, {}
+local function updateRope(st, dt, moving, show)
+	local rope = st.Rope
+	local spec = rope.Spec
+	local n = spec.Segments
+	if not show then
+		for _, seg in ipairs(rope.Parts) do
+			seg.Transparency = 1
+		end
+		return
+	end
+	local root = st.Root
+	rope.Wave += dt * 7
+	local head = root.CFrame:PointToWorldSpace(Vector3.new(math.sin(rope.Wave) * spec.Wave, -1.2 + math.cos(rope.Wave * 0.8) * spec.Wave * 0.6, 0.9))
+	local pts = rope.Pts
+	pts[1] = head
+	-- minden pont a előzőtől legfeljebb Spacing távolságra (a kötél "húzódik" a játékos után)
+	for i = 2, n + 1 do
+		local d = pts[i] - pts[i - 1]
+		local len = d.Magnitude
+		if not moving then
+			-- állva összehúzódik
+			pts[i] = pts[i - 1] + d * math.max(0, 1 - dt * 6)
+		elseif len > spec.Spacing then
+			pts[i] = pts[i - 1] + d.Unit * spec.Spacing
+		end
+	end
+	for i = 1, n do
+		local a, b = pts[i], pts[i + 1]
+		local seg = rope.Parts[i]
+		local d = b - a
+		local len = d.Magnitude
+		seg.Transparency = len < 0.05 and 1 or 0
+		local mid = (a + b) / 2
+		local cf
+		if len > 1e-3 then
+			cf = CFrame.lookAt(mid, b) * CFrame.Angles(0, math.rad(90), 0)
+		else
+			cf = CFrame.new(mid)
+		end
+		table.insert(ropeMoves, seg)
+		table.insert(ropeCFs, cf)
 	end
 end
 
@@ -467,8 +553,12 @@ local function buildTrail(char: Model, def)
 		table.insert(st.Objs, a)
 		return a
 	end
-	local life = def.Long and 1.15 or 0.75
-	local function ribbon(p0, p1, colors, lifeK, tr0, w1, faceCam)
+	local spec = def.Ribbon
+	local prof = spec.Profile
+	-- a configbeli rövid értékek ennyiszeresét használjuk, hogy a harmadik személyű kamerából is látsszon
+	local LIFE_K, LEN_K = 1.7, 2.2
+	local life = spec.Lifetime * LIFE_K
+	local function ribbon(p0, p1, colors, lifeK, tr0, w1, faceCam, lenK)
 		local t = Instance.new("Trail")
 		t.Name = "STXTrail"
 		t.Enabled = false
@@ -478,24 +568,63 @@ local function buildTrail(char: Model, def)
 		t.LightInfluence = 0
 		t.Lifetime = life * lifeK
 		t.MinLength = 0.05
+		t.MaxLength = spec.MaxLength * LEN_K * (lenK or 1)
 		t.FaceCamera = faceCam or false
-		t.Transparency = nseq(tr0, 1)
-		t.WidthScale = nseq(1, w1)
+		if tr0 then
+			t.Transparency = nseq(tr0, 1)
+			t.WidthScale = nseq(1, w1)
+		else
+			t.Transparency = curve(prof.Transparency)
+			t.WidthScale = curve(prof.WidthScale)
+		end
 		t.Parent = root
 		table.insert(st.Objs, t)
 		table.insert(st.Ribbons, t)
 		return t
 	end
-	-- 1) széles, lágy izzás a hát mögött
-	st.Glow = ribbon(Vector3.new(0, 1.3, 0.7), Vector3.new(0, -2.7, 0.7), def.Glow, 1, 0.45, 0.15, true)
-	-- 2) fényes mag
-	st.Core = ribbon(Vector3.new(0, -0.3, 0.7), Vector3.new(0, -1.7, 0.7), def.Core, 0.85, 0.05, 0.3, true)
+	-- 1) lágy izzás a mag körül (a profil formáját követi, csak áttetszőbb)
+	st.Glow = ribbon(Vector3.new(0, 1.3, 0.7), Vector3.new(0, -2.7, 0.7), def.Glow, 1, nil, nil, true)
+	st.Glow.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.4), NumberSequenceKeypoint.new(0.5, 0.6), NumberSequenceKeypoint.new(1, 1) })
+	-- 2) fényes mag (a Codex-profil szerint elvékonyodó penge/szalag/láng)
+	st.Core = ribbon(Vector3.new(0, -0.3, 0.7), Vector3.new(0, -1.7, 0.7), def.Core, 1, nil, nil, true)
+	-- 2a) textúrás szalag (Blender-textúra, TrailConfig.Skin)
+	local skin = def.Skin
+	if skin then
+		if skin.Texture then
+			st.Core.Texture = skin.Texture
+			st.Core.TextureMode = Enum.TextureMode[skin.Mode]
+			st.Core.TextureLength = skin.Length
+		end
+		st.Core.Color = ColorSequence.new(Color3.new(1, 1, 1))
+		st.Core.LightEmission = skin.Emission or 0.5
+		st.Core.LightInfluence = 0.2
+		st.Glow.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.75), NumberSequenceKeypoint.new(1, 1) })
+		if skin.Rope then
+			-- 3D kötél: a lapos szalagok helyett ez húzódik a játékos után
+			buildRope(st, skin.Rope, root)
+			st.FlatOff = { [st.Glow] = true, [st.Core] = true }
+		end
+	end
+	-- 2b) második, ellentétesen lengő szalag (ritkább trailek)
+	if def.Accent then
+		st.Accent = ribbon(Vector3.zero, Vector3.zero, def.Glow, def.Accent.Lifetime / spec.Lifetime, nil, nil, true, 0.85)
+	end
 	-- 3) talajcsík (vízszintes)
-	st.Floor = ribbon(Vector3.new(-1.3, -2.85, 0.4), Vector3.new(1.3, -2.85, 0.4), def.Glow, 1.4, 0.55, 0.1, false)
-	-- A kísérő fények külön csíkot rajzolnak, így a játékos mögött fonat marad.
+	st.Floor = ribbon(Vector3.new(-1.3, -2.85, 0.4), Vector3.new(1.3, -2.85, 0.4), def.Glow, 1.2, 0.55, 0.1, false, 0.8)
+	if st.FlatOff then
+		st.FlatOff[st.Floor] = true
+		local keep = {}
+		for _, r in ipairs(st.Ribbons) do
+			if not st.FlatOff[r] then
+				table.insert(keep, r)
+			end
+		end
+		st.Ribbons = keep
+	end
+	-- A kísérő fények rövid csíkot húznak, így a játékos körül fonat marad.
 	for i = 1, def.Orbit.Count do
 		local color = Trails.OrbitColor(def, i)
-		local strand = ribbon(Vector3.zero, Vector3.zero, def.Glow, 1.05, 0.13, 0, true)
+		local strand = ribbon(Vector3.zero, Vector3.zero, def.Glow, 0.9, 0.13, 0, true, 0.6)
 		strand.Color = ColorSequence.new(color)
 		local orb = part({
 			Name = "STXTrailOrb",
@@ -534,12 +663,22 @@ local function buildTrail(char: Model, def)
 		return e
 	end
 	local P = def.Particle
-	table.insert(st.Emitters, { E = emitter(P.Tex, P.Color, P.Size, P.Life, Vector3.new(0, P.Tex == Trails.Tex.Fire and 6 or 1.5, 0), 3, P.Spin), Base = P.Rate })
+	local main = emitter(P.Tex, P.Color, P.Size, math.min(P.Life, 0.75), Vector3.new(0, P.Tex == Trails.Tex.Fire and 6 or 1.5, 0), 3, P.Spin)
+	if skin and skin.Flipbook then
+		main.Texture = skin.Flipbook
+		main.FlipbookLayout = Enum.ParticleFlipbookLayout.Grid4x4
+		main.FlipbookMode = Enum.ParticleFlipbookMode.Loop
+		main.FlipbookFramerate = NumberRange.new(24)
+		main.Color = ColorSequence.new(Color3.fromRGB(skin.FlipColor[1], skin.FlipColor[2], skin.FlipColor[3]))
+		main.LightEmission = skin.FlipEmission
+		main.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, skin.FlipSize), NumberSequenceKeypoint.new(0.7, skin.FlipSize), NumberSequenceKeypoint.new(1, 0) })
+	end
+	table.insert(st.Emitters, { E = main, Base = P.Rate })
 	if def.Embers then
-		table.insert(st.Emitters, { E = emitter(Trails.Tex.Spark, def.Embers, 0.35, 1.1, Vector3.new(0, -14, 0), 9, true), Base = P.Rate * 0.6 })
+		table.insert(st.Emitters, { E = emitter(Trails.Tex.Spark, def.Embers, 0.35, 0.7, Vector3.new(0, -14, 0), 9, true), Base = P.Rate * 0.6 })
 	end
 	if def.Smoke then
-		table.insert(st.Emitters, { E = emitter(Trails.Tex.Smoke, def.Smoke, 1.4, 1.4, Vector3.new(0, 3, 0), 1.5, true, 0), Base = 8 })
+		table.insert(st.Emitters, { E = emitter(Trails.Tex.Smoke, def.Smoke, 1.2, 0.8, Vector3.new(0, 3, 0), 1.5, true, 0), Base = 8 })
 	end
 	if def.Step.Count > 0 then
 		st.Foot = att(Vector3.new(0, -2.5, 0.15))
@@ -639,6 +778,7 @@ RunService.RenderStepped:Connect(function(dt)
 					ribbon:Clear()
 				end
 				for _, item in ipairs(st.Satellites) do item.Orb.Transparency = 1 end
+				if st.Rope then updateRope(st, dt, false, false) end
 				if st.Burst then st.Burst:Clear() end
 				st.Stride = 0
 			end
@@ -652,13 +792,24 @@ RunService.RenderStepped:Connect(function(dt)
 		local density = plr ~= player and distance > 120 and 0.25 or 1
 		st.Phase = (st.Phase + dt * def.Orbit.Speed * (0.65 + k)) % (2 * math.pi)
 		local pulse = math.sin(elapsed * (def.Smoke and 16 or 4) + st.Phase)
-		local width = 0.7 + k * 0.43 + pulse * 0.07
+		local spec = def.Ribbon
+		local width = spec.Width * (1 + k * 0.45) + pulse * 0.05
 		local center = Vector3.new(0, -1.5, 0.65)
 		local spread = Vector3.yAxis * width
-		st.Core.Attachment0.Position = center + spread * 0.5
-		st.Core.Attachment1.Position = center - spread * 0.5
-		st.Glow.Attachment0.Position = center + spread * 1.5
-		st.Glow.Attachment1.Position = center - spread * 1.5
+		st.Sway = ((st.Sway or 0) + dt * spec.Frequency) % (2 * math.pi)
+		local wave = Vector3.new(math.cos(st.Sway), math.sin(st.Sway), 0) * spec.Sway
+		local coreK = def.Skin and 0.9 or 0.5
+		st.Core.Attachment0.Position = center + wave + spread * coreK
+		st.Core.Attachment1.Position = center + wave - spread * coreK
+		st.Glow.Attachment0.Position = center + wave + spread * 1.3
+		st.Glow.Attachment1.Position = center + wave - spread * 1.3
+		if st.Accent then
+			local a = def.Accent
+			local mid = center + Vector3.yAxis * a.Offset - wave
+			local edge = Vector3.yAxis * a.Width * (1 + k * 0.45) * 0.5
+			st.Accent.Attachment0.Position = mid + edge
+			st.Accent.Attachment1.Position = mid - edge
+		end
 		for i, item in ipairs(st.Satellites) do
 			local pos = center + Trails.OrbitOffset(def, i, st.Phase)
 			local edge = spread * def.Orbit.Width * 0.5
@@ -668,6 +819,17 @@ RunService.RenderStepped:Connect(function(dt)
 			item.Orb.Transparency = 0.08
 		end
 		for _, ribbon in ipairs(st.Ribbons) do ribbon.Enabled = moving end
+		-- megállás után a maradék csík gyorsan tűnjön el (ne lógjon a végén sokáig)
+		if moving then
+			st.StopAt = nil
+		elseif st.WasMoving then
+			st.StopAt = elapsed
+		elseif st.StopAt and elapsed - st.StopAt > 0.2 then
+			st.StopAt = nil
+			for _, ribbon in ipairs(st.Ribbons) do ribbon:Clear() end
+		end
+		st.WasMoving = moving
+		if st.Rope then updateRope(st, dt, moving, true) end
 		for _, entry in ipairs(st.Emitters) do
 			entry.E.Rate = moving and entry.Base * (0.35 + k) * density or 0
 		end
@@ -689,8 +851,55 @@ RunService.RenderStepped:Connect(function(dt)
 			st.Glow.Color = hueSeq(h, 0.75, 1)
 			st.Core.Color = hueSeq(h + 0.05, 0.35, 1)
 			st.Floor.Color = st.Glow.Color
+			if st.Accent then st.Accent.Color = hueSeq(h + 0.4, 0.8, 1) end
 			st.Light.Color = Color3.fromHSV(h % 1, 0.6, 1)
 		end
+	end
+	if #ropeMoves > 0 then
+		workspace:BulkMoveTo(ropeMoves, ropeCFs, Enum.BulkMoveMode.FireCFrameChanged)
+		table.clear(ropeMoves)
+		table.clear(ropeCFs)
+	end
+end)
+
+
+-- Kapu-égősorok (Codex-modellek, LightGroup = 1..3): a csoportok felváltva világítanak (futófény)
+-- Streaming mellett az égők jönnek-mennek: halmazokban tartjuk őket (DescendantAdded / DescendantRemoving)
+task.spawn(function()
+	local world = workspace:WaitForChild("STXv2World", 60)
+	if not world then
+		return
+	end
+	local groups = { {}, {}, {} } -- part -> true
+	local function add(d)
+		local n = d:IsA("BasePart") and d:GetAttribute("LightGroup")
+		if n and groups[n] then
+			groups[n][d] = true
+		end
+	end
+	for _, d in ipairs(world:GetDescendants()) do
+		add(d)
+	end
+	world.DescendantAdded:Connect(add)
+	world.DescendantRemoving:Connect(function(d)
+		for _, g in ipairs(groups) do
+			g[d] = nil
+		end
+	end)
+	local step = 0
+	while true do
+		step = step % 3 + 1
+		for i, g in ipairs(groups) do
+			local on = i == step
+			for b in pairs(g) do
+				b.Transparency = on and 0 or 0.55
+				local l = b:FindFirstChildOfClass("PointLight")
+				if l then
+					l.Enabled = on
+				end
+			end
+		end
+		task.wait(0.45)
 	end
 end)
 

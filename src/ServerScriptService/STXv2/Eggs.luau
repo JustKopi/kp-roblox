@@ -212,6 +212,9 @@ function Eggs.Carrying(player: Player)
 end
 
 local function canEnterAt(s, pos: Vector3): boolean
+	if Config.OpenWorld then
+		return true
+	end
 	local b = Data.BiomeAtZ(pos.Z)
 	if b and not Config.BiomeOpen(b, s.profile.Speed, s.profile.Rebirths) then
 		return false

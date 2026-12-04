@@ -2944,6 +2944,10 @@ local Config = {
     ["Guardians"] = require(script.Guardians),
     ["GuardianAI"] = {
         ["States"] = { "Idle", "Warn", "Chase", "Return" },
+        -- üldözés közbeni rövid sprint: BurstEvery mp-enként (véletlen) BurstSeconds ideig BurstMult-szoros tempó
+        ["BurstEvery"] = { 4, 8 },
+        ["BurstSeconds"] = 1,
+        ["BurstMult"] = 1.6,
         ["TickSeconds"] = 0.1,
         ["Target"] = "EggGUIDCarrier",
         ["AbandonAtZ"] = 200,
@@ -3993,6 +3997,10 @@ function Config.ProgressIncomeMult(_level, _speed)
 end
 
 -- Nyitva van-e a biome: Speed ÉS rebirth-szám (V4: B6-tól rebirth is kell)
+-- Nyitott világ (tesztelői kérés, 2026-12-04): a biomok és zónák nincsenek lezárva, bárki bemehet és lophat.
+-- A RequiredSpeed csak ajánlás (táblák), a bolt-fejlesztések továbbra is a BiomeOpen szerint nyílnak.
+Config.OpenWorld = true
+
 function Config.BiomeOpen(biome, speed, rebirths)
     return (speed or 0) >= (biome.RequiredSpeed or 0) and (rebirths or 0) >= (biome.RequiredRebirth or 0)
 end

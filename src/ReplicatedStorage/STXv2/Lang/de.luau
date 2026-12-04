@@ -528,6 +528,7 @@ return {
     ["Gifts"] = "Geschenke",
     ["Lodge"] = "Hütte",
     ["Treadmill"] = "Laufband",
+    ["Hop on"] = "Aufsteigen",
     ["Launcher"] = "Schneewerfer",
     ["Hatcher"] = "Brüter",
     ["Ornament"] = "Ornament",

@@ -14,7 +14,11 @@ local rng = Random.new()
 -- "Holiday Legend" (5 órás naptárjutalom) viselői karácsonyi aurát kapnak
 -- Aura: "Christmas Aura" accessory (ingyenes Creator Store, 15646418510) – ReplicatedStorage.Assets.ChristmasAura
 local AURA_TITLE = "Holiday Legend"
+local AURA_ENABLED = false -- 2026-12-04: a karakter körül lebegő figurák zavaróak, kikapcsolva (a cím megmarad)
 local function ensureAura(player: Player, s)
+	if not AURA_ENABLED then
+		return
+	end
 	local char = player.Character
 	local hum = char and char:FindFirstChildOfClass("Humanoid")
 	if not hum or char:FindFirstChild("ChristmasAura") or not (s.profile.Titles and s.profile.Titles[AURA_TITLE]) then
