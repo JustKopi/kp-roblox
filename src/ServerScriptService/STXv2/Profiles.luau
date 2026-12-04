@@ -74,6 +74,15 @@ function Profiles.Default()
 		PurchasedSlots = 0, -- megvett extra helyek száma (0..14)
 		LegacyExtraSlots = 0, -- régi fizetős/egyedi extra helyek
 		Overflow = {}, -- GUID -> { Kind = "Pet"|"Egg", Rec = ... }: hely nélkül maradt tárgyak, sosem törlődnek
+		-- Robux-katalógus
+		PaidSlots = 0, -- Extra Pen Slot termékkel vett helyek (0..PaidSlotsMax)
+		SecondChances = 0, -- tárolt Second Chance töltetek (elkapásnál automatikusan)
+		ShieldUntil = 0, -- Snow Shield vége (UTC): addig nem lehet a karámból lopni
+		HatchTokens = 0, -- Instant Hatch: a következő keltetés-tickben egy dísz azonnal kikel
+		HatchAllTokens = 0, -- Hatch Everything: minden dísz azonnal kikel
+		StarterPackBought = false,
+		MegaPackBought = false,
+		FirstJoin = os.time(), -- kezdőcsomag-ajánlat ablaka (régi profil: az első ilyen betöltés ideje)
 	}
 end
 

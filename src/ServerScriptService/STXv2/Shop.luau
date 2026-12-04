@@ -208,6 +208,31 @@ function Shop.ApplyStyles(player: Player)
 	local t = id and Trails.ById[id]
 	local ok = t and Trails.Owned(t, Shop.TrailCtx(s))
 	player:SetAttribute("Trail", ok and id or nil)
+	-- VIP: arany felirat a fej fölött
+	local head = char:FindFirstChild("Head")
+	local tag = head and head:FindFirstChild("VIPTag")
+	local vip = s.passes ~= nil and s.passes.VIPPass == true
+	if head and vip and not tag then
+		tag = Instance.new("BillboardGui")
+		tag.Name = "VIPTag"
+		tag.Size = UDim2.fromOffset(90, 34)
+		tag.StudsOffset = Vector3.new(0, 2.6, 0)
+		tag.AlwaysOnTop = false
+		tag.MaxDistance = 80
+		local l = Instance.new("TextLabel")
+		l.BackgroundTransparency = 1
+		l.Size = UDim2.fromScale(1, 1)
+		l.Font = Enum.Font.FredokaOne
+		l.TextScaled = true
+		l.Text = "VIP"
+		l.TextColor3 = Color3.fromRGB(255, 210, 60)
+		l.TextStrokeTransparency = 0
+		l.TextStrokeColor3 = Color3.fromRGB(90, 50, 0)
+		l.Parent = tag
+		tag.Parent = head
+	elseif tag and not vip then
+		tag:Destroy()
+	end
 end
 
 -- a trail-feloldásokhoz szükséges profil-nézet (szint számolva)
@@ -252,40 +277,214 @@ end
 Shop.EquipTrail = equipTrail
 
 -- Products ---------------------------------------------------------------------------------------
-local function grant(player: Player, entry, mock: boolean)
+local RARITY_RANK = {}
+for i, r in ipairs(Config.Rarities) do
+	RARITY_RANK[r.Id] = i
+end
+
+-- csomag-dísz: a legmagasabb elért biom (ha ott nincs, lejjebb) legalább minRarity ritkaságú díszei közül
+local function packEggId(p, minRarity: string): string
+	local need = RARITY_RANK[minRarity] or 1
+	for b = Config.HighestBiome(p.Speed, p.Rebirths), 1, -1 do
+		local list = {}
+		for _, egg in ipairs(Config.Eggs) do
+			if egg.Biome == "B" .. b and (RARITY_RANK[egg.Rarity] or 1) >= need then
+				table.insert(list, egg.Id)
+			end
+		end
+		if #list > 0 then
+			return list[Core.Rng:NextInteger(1, #list)]
+		end
+	end
+	return Config.Eggs[1].Id
+end
+
+local function penEggCount(p): number
+	local n = 0
+	for _, e in pairs(p.Eggs) do
+		if not e.Raided then
+			n += 1
+		end
+	end
+	return n
+end
+
+-- egyszer vehető csomag már megvan? (Studio-próbavásárlás csak az ülésre jegyzi)
+local function oneTimeOwned(s, entry): boolean
+	return entry.OneTime ~= nil and (s.profile[entry.OneTime] == true or (s.mockBought ~= nil and s.mockBought[entry.Id] == true))
+end
+
+-- Miért nem vehető most (nil = vehető). A kliens a gombokhoz ugyanezt az állapotot kapja a snapshotban.
+function Shop.BlockReason(s, entry): string?
+	local p = s.profile
+	if entry.Type == "GamePass" then
+		if (s.passes and s.passes[entry.Id]) or (entry.TrainingMultiplier and (s.passMult or 1) >= entry.TrainingMultiplier) then
+			return "Already owned."
+		end
+		if entry.Cosmetic and (p.Styles[entry.Cosmetic] or (s.mockStyles and s.mockStyles[entry.Cosmetic])) then
+			return "Already owned."
+		end
+	end
+	if oneTimeOwned(s, entry) then
+		return "Already owned."
+	end
+	if entry.Id == "PenSlot" and ((p.PaidSlots or 0) >= (entry.MaxBuys or 3) or Config.BarnCapacity(p) >= BASE.MaxSlots) then
+		return "Max pen slots reached."
+	end
+	if (entry.Id == "InstantHatch" or entry.Id == "HatchAll") and penEggCount(p) == 0 then
+		return "No ornaments in your pen to hatch."
+	end
+	if entry.Id == "SecondChance" and (p.SecondChances or 0) >= (entry.MaxStored or 10) then
+		return "You already have the maximum."
+	end
+	if entry.ShieldSeconds and not entry.OneTime and (p.ShieldUntil or 0) - os.time() > MON.ShieldMaxSeconds - entry.ShieldSeconds then
+		return "Your shield is already at maximum."
+	end
+	return nil
+end
+
+-- a szerveren számolt aktuális ajánlat-értékek (a kliens kártyái ezt mutatják)
+function Shop.Quotes(s)
+	local p = s.profile
+	local biome = Config.HighestBiome(p.Speed, p.Rebirths)
+	local inc = s.income or 0
+	local out = {}
+	for _, e in ipairs(MON.Entries) do
+		local q = {}
+		if e.SpeedPercent then
+			q.Speed = Config.SpeedProductAmount(e.Id, p.Speed)
+		end
+		if e.IncomeMinutes then
+			q.Cash = Config.CashProductAmount(e.Id, inc, biome)
+		end
+		local why = Shop.BlockReason(s, e)
+		if why then
+			q.Blocked = why
+		end
+		out[e.Id] = q
+	end
+	return out
+end
+
+local function grant(player: Player, entry, mock: boolean, quiet: boolean?)
 	local s = Core.S[player]
 	if not s then
 		return false
 	end
 	local p = s.profile
-	if entry.Type == "GamePass" and entry.TrainingMultiplier then
-		s.passMult = math.max(s.passMult or 1, entry.TrainingMultiplier)
+	local now = os.time()
+	local function toast(msg)
+		if not quiet then
+			Core.Toast(player, msg, "Good")
+		end
+	end
+	if entry.Type == "GamePass" then
 		s.passes = s.passes or {}
 		s.passes[entry.Id] = true
-		Core.Toast(player, entry.Name .. " active: training x" .. entry.TrainingMultiplier .. "!", "Good")
-	elseif entry.Id == "CarolBoost10" then
-		p.BoostSeconds = math.min(entry.MaxBankedSeconds, (p.BoostSeconds or 0) + entry.DurationSeconds)
-		Core.Toast(player, "Carol Boost: x2 training for 10 training minutes! (biome limits apply)", "Good")
-	elseif entry.Id == "SpeedRush" then
+		player:SetAttribute("Pass_" .. entry.Id, true)
+		if entry.TrainingMultiplier then
+			s.passMult = math.max(s.passMult or 1, entry.TrainingMultiplier)
+			toast(entry.Name .. " active: training x" .. entry.TrainingMultiplier .. "!")
+		elseif entry.HatchSpeed then
+			toast("Fast Hatch active: ornaments hatch 2x faster!")
+		elseif entry.ExtraHatchers then
+			toast("Twin Hatchers active: +2 hatchers!")
+			Eggs.RenderPlot(player)
+		elseif entry.CashMultiplier then
+			toast("Double Cash active: pet income x2!")
+		elseif entry.CashBonus then
+			toast("VIP active: +10% Cash!")
+			Shop.ApplyStyles(player)
+		end
+	end
+	if entry.Id == "CocoaTip" then
+		toast("Thanks for the cocoa cheer!")
+	end
+	-- edzés-lendület (Carol Boost 5 / 30 perc): a Carol Boost bankolási plafonjáig
+	if entry.DurationSeconds then
+		local carol = Config.ProductEntry("CarolBoost10")
+		local cap = carol and carol.MaxBankedSeconds or 14400
+		p.BoostSeconds = math.min(math.max(cap, p.BoostSeconds or 0), (p.BoostSeconds or 0) + entry.DurationSeconds)
+		toast(("Carol Boost: x2 training for %s!"):format(Format.Time(entry.DurationSeconds)))
+	end
+	if entry.BoostSeconds then
+		p.BoostSeconds = (p.BoostSeconds or 0) + entry.BoostSeconds
+	end
+	if entry.SpeedPercent then
 		local before = p.Speed or 0
-		p.Speed = math.min(Config.Speed.Cap, before + Config.SpeedRushAmount(before))
+		p.Speed = math.min(Config.Speed.Cap, before + Config.SpeedProductAmount(entry.Id, before))
 		local got = math.floor(p.Speed - before)
 		player:SetAttribute("Speed", math.floor(p.Speed))
-		Core.Toast(player, ("Speed Rush: +%s Speed!"):format(Core.Format.Money(got)), "Good")
-	elseif entry.Cosmetic == "ThankYouMessage" then
-		Core.Toast(player, "Thanks for the cocoa cheer!", "Good")
-	elseif entry.Cosmetic then
+		if entry.Id == "SpeedRush" then
+			toast(("Speed Rush: +%s Speed!"):format(Format.Money(got)))
+		else
+			toast(("+%s Speed!"):format(Format.Money(got)))
+		end
+	end
+	if entry.IncomeMinutes then
+		local amt = Config.CashProductAmount(entry.Id, Eggs.IncomePerSecond(s), Config.HighestBiome(p.Speed, p.Rebirths))
+		Core.AddCash(player, amt)
+		toast(("+$%s Cash!"):format(Format.Money(amt)))
+	end
+	if entry.ShieldSeconds then
+		p.ShieldUntil = math.min(now + MON.ShieldMaxSeconds, math.max(now, p.ShieldUntil or 0) + entry.ShieldSeconds)
+		player:SetAttribute("ShieldUntil", p.ShieldUntil)
+		toast(("Snow Shield: your pen is safe for %s!"):format(Format.Time(p.ShieldUntil - now)))
+	end
+	if entry.Id == "SecondChance" then
+		p.SecondChances = math.min(entry.MaxStored or 10, (p.SecondChances or 0) + 1)
+		toast(("Second Chance ready! (%d stored)"):format(p.SecondChances))
+	elseif entry.Id == "InstantHatch" then
+		p.HatchTokens = (p.HatchTokens or 0) + 1
+	elseif entry.Id == "HatchAll" then
+		p.HatchAllTokens = (p.HatchAllTokens or 0) + 1
+	elseif entry.Id == "PenSlot" then
+		p.PaidSlots = math.min(entry.MaxBuys or 3, (p.PaidSlots or 0) + 1)
+		p.Slots = Config.BarnCapacity(p)
+		Eggs.RenderPlot(player)
+		toast("+1 pen slot!")
+	end
+	if entry.ExtraSlots then
+		p.LegacyExtraSlots = (p.LegacyExtraSlots or 0) + entry.ExtraSlots
+		p.Slots = Config.BarnCapacity(p)
+		Eggs.RenderPlot(player)
+	end
+	if entry.Title and not mock then
+		p.Titles[entry.Title] = true
+	end
+	if entry.Cosmetic and entry.Cosmetic ~= "ThankYouMessage" then
 		if mock then
 			s.mockStyles = s.mockStyles or {}
 			s.mockStyles[entry.Cosmetic] = true
 		else
 			p.Styles[entry.Cosmetic] = true
 		end
-		Core.Toast(player, entry.Name .. " unlocked!", "Good")
-		if entry.Cosmetic == "GoldTrail" then
-			p.Trail = "Gold"
+		for _, t in ipairs(Trails.List) do
+			if t.Unlock.Kind == "Style" and t.Unlock.Value == entry.Cosmetic then
+				p.Trail = t.Id
+				p.TrailPicked = true
+			end
+		end
+		if entry.Type == "GamePass" then
+			toast(entry.Name .. " unlocked!")
 		end
 		Shop.ApplyStyles(player)
+	end
+	if entry.Eggs then
+		for _, row in ipairs(entry.Eggs) do
+			for _ = 1, row.Count or 1 do
+				Eggs.GrantEgg(player, packEggId(p, row.MinRarity or "Common"), { SizeId = row.Size })
+			end
+		end
+	end
+	if entry.OneTime then
+		if mock then
+			s.mockBought = s.mockBought or {}
+			s.mockBought[entry.Id] = true
+		else
+			p[entry.OneTime] = true
+		end
+		toast("Pack unlocked! Enjoy your rewards!")
 	end
 	s.dirty = true
 	return true
@@ -297,12 +496,13 @@ local function product(player: Player, payload, s)
 	if not entry then
 		return
 	end
+	local why = Shop.BlockReason(s, entry)
+	if why then
+		return Core.Toast(player, why, "Warn")
+	end
 	-- Studio and testers (Testers.luau list): free grant for this session only, no Robux prompt.
 	local studio = RunService:IsStudio()
 	if studio or Testers.Is(player) then
-		if entry.Type == "GamePass" and entry.TrainingMultiplier and (s.passMult or 1) >= entry.TrainingMultiplier then
-			return Core.Toast(player, "Already owned.", "Warn")
-		end
 		Core.Toast(player, (studio and "[Studio test purchase] " or "[Tester - free] ") .. entry.Name, "Info")
 		grant(player, entry, true)
 		return
@@ -377,7 +577,7 @@ function Shop.CheckPasses(player: Player)
 		if e.Type == "GamePass" and e.MarketplaceId and e.MarketplaceId > 0 then
 			local ok, owns = pcall(MarketplaceService.UserOwnsGamePassAsync, MarketplaceService, player.UserId, e.MarketplaceId)
 			if ok and owns then
-				grant(player, e, false)
+				grant(player, e, false, true)
 			end
 		end
 	end

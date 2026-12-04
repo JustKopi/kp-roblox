@@ -3369,16 +3369,64 @@ local Config = {
         ["RequireRealIdBeforeEnable"] = true,
         ["UnknownProductReject"] = true,
         ["PaidEggsEnabled"] = false,
-        ["CashProductsEnabled"] = false,
-        ["PaidProtectionEnabled"] = false,
+        ["CashProductsEnabled"] = true,
+        ["PaidProtectionEnabled"] = true,
         ["TrainingMultiplierMode"] = "MaxOfPassAndActiveBoost",
         ["PaidRandomRewardsEnabled"] = false,
+        -- Robux-katalógus (design: mozis "kicsi/közepes/nagy" menü). Category: a bolt fejlécei.
+        -- Badge: kiemelő felirat. OneTime: profil-jelzővel egyszer vehető csomag.
         ["Entries"] = {
+            -- Apró termékek (3–9 R$)
+            { ["Id"] = "CocoaTip", ["Type"] = "DeveloperProduct", ["Category"] = "Micro", ["Name"] = "Cocoa Cheer", ["SuggestedRobux"] = 3, ["MarketplaceId"] = 0, ["Cosmetic"] = "ThankYouMessage", ["Description"] = "A thank-you message. No gameplay bonus." },
+            { ["Id"] = "InstantHatch", ["Type"] = "DeveloperProduct", ["Category"] = "Micro", ["Name"] = "Instant Hatch", ["SuggestedRobux"] = 5, ["MarketplaceId"] = 0, ["Description"] = "The ornament with the longest timer hatches right now." },
+            { ["Id"] = "ShieldSmall", ["Type"] = "DeveloperProduct", ["Category"] = "Micro", ["Name"] = "Snow Shield - 15 minutes", ["SuggestedRobux"] = 5, ["MarketplaceId"] = 0, ["ShieldSeconds"] = 900, ["Description"] = "No one can steal from your pen for 15 minutes." },
+            { ["Id"] = "TrainBoostMini", ["Type"] = "DeveloperProduct", ["Category"] = "Micro", ["Name"] = "Carol Boost - 5 minutes", ["SuggestedRobux"] = 5, ["MarketplaceId"] = 0, ["TrainingMultiplier"] = 2, ["DurationSeconds"] = 300, ["Description"] = "2x training for 5 online training minutes." },
+            { ["Id"] = "SecondChance", ["Type"] = "DeveloperProduct", ["Category"] = "Micro", ["Name"] = "Second Chance", ["SuggestedRobux"] = 7, ["MarketplaceId"] = 0, ["MaxStored"] = 10, ["Description"] = "The next time a guard catches you, you keep the ornament." },
+            { ["Id"] = "HatchAll", ["Type"] = "DeveloperProduct", ["Category"] = "Micro", ["Name"] = "Hatch Everything", ["SuggestedRobux"] = 9, ["MarketplaceId"] = 0, ["Description"] = "Every ornament in your pen hatches right now." },
+            { ["Id"] = "MiniSpeed", ["Type"] = "DeveloperProduct", ["Category"] = "Micro", ["Name"] = "Speed Snack", ["SuggestedRobux"] = 9, ["MarketplaceId"] = 0, ["SpeedPercent"] = 0.05, ["MinSpeed"] = 150, ["Description"] = "Instantly gain +5% Speed (at least +150)." },
+            { ["Id"] = "PocketCash", ["Type"] = "DeveloperProduct", ["Category"] = "Micro", ["Name"] = "Pocket Money", ["SuggestedRobux"] = 9, ["MarketplaceId"] = 0, ["IncomeMinutes"] = 5, ["MinCash"] = 500, ["Description"] = "5 minutes of your income right now." },
+            -- Közepes termékek
+            { ["Id"] = "CashS", ["Type"] = "DeveloperProduct", ["Category"] = "Cash", ["Name"] = "Gift Sack", ["SuggestedRobux"] = 19, ["MarketplaceId"] = 0, ["IncomeMinutes"] = 20, ["MinCash"] = 2000, ["Description"] = "20 minutes of your income right now." },
+            { ["Id"] = "CashM", ["Type"] = "DeveloperProduct", ["Category"] = "Cash", ["Name"] = "Gift Sleigh", ["SuggestedRobux"] = 49, ["MarketplaceId"] = 0, ["IncomeMinutes"] = 60, ["MinCash"] = 6000, ["Description"] = "1 hour of your income right now." },
+            { ["Id"] = "CashL", ["Type"] = "DeveloperProduct", ["Category"] = "Cash", ["Name"] = "Santa's Vault", ["SuggestedRobux"] = 99, ["MarketplaceId"] = 0, ["IncomeMinutes"] = 180, ["MinCash"] = 20000, ["Badge"] = "BEST VALUE", ["Description"] = "3 hours of your income right now." },
+            { ["Id"] = "CarolBoost10", ["Type"] = "DeveloperProduct", ["Category"] = "Boost", ["Name"] = "Carol Boost - 30 minutes", ["SuggestedRobux"] = 25, ["MarketplaceId"] = 0, ["TrainingMultiplier"] = 2, ["DurationSeconds"] = 1800, ["MaxBankedSeconds"] = 14400, ["Description"] = "2x training for 30 online training minutes. Does not stack with Holly Motor." },
+            { ["Id"] = "ShieldLarge", ["Type"] = "DeveloperProduct", ["Category"] = "Boost", ["Name"] = "Snow Shield - 2 hours", ["SuggestedRobux"] = 25, ["MarketplaceId"] = 0, ["ShieldSeconds"] = 7200, ["Description"] = "No one can steal from your pen for 2 hours." },
+            {
+                ["Id"] = "SpeedRush",
+                ["Type"] = "DeveloperProduct",
+                ["Category"] = "Boost",
+                ["Name"] = "Speed Rush",
+                ["SuggestedRobux"] = 39,
+                ["MarketplaceId"] = 0,
+                ["SpeedPercent"] = 0.2,
+                ["MinSpeed"] = 500,
+                ["Description"] = "Instantly gain +20% Speed (at least +500). Faster running, faster carrying.",
+            },
+            { ["Id"] = "PenSlot", ["Type"] = "DeveloperProduct", ["Category"] = "Boost", ["Name"] = "Extra Pen Slot", ["SuggestedRobux"] = 49, ["MarketplaceId"] = 0, ["MaxBuys"] = 3, ["Description"] = "+1 permanent pen slot (up to 3)." },
+            -- Csomagok (egyszer vehetők)
+            {
+                ["Id"] = "StarterPack", ["Type"] = "DeveloperProduct", ["Category"] = "Bundle", ["OneTime"] = "StarterPackBought",
+                ["Name"] = "Starter Pack", ["SuggestedRobux"] = 99, ["MarketplaceId"] = 0, ["Badge"] = "WORTH ~450 R$",
+                ["BoostSeconds"] = 1800, ["SpeedPercent"] = 0.5, ["MinSpeed"] = 750, ["IncomeMinutes"] = 60, ["MinCash"] = 6000,
+                ["Eggs"] = { { ["Size"] = "Large", ["MinRarity"] = "Rare", ["Count"] = 1 } },
+                ["Cosmetic"] = "StarterTrail", ["Title"] = "Early Elf",
+                ["Description"] = "30 min 2x training, +50% Speed, 1 hour of income, a Large Rare+ ornament, Starter trail and title.",
+            },
+            {
+                ["Id"] = "MegaPack", ["Type"] = "DeveloperProduct", ["Category"] = "Bundle", ["OneTime"] = "MegaPackBought",
+                ["Name"] = "North Pole Mega Pack", ["SuggestedRobux"] = 799, ["MarketplaceId"] = 0,
+                ["BoostSeconds"] = 10800, ["ExtraSlots"] = 3, ["ShieldSeconds"] = 43200,
+                ["Eggs"] = { { ["Size"] = "Giant", ["MinRarity"] = "Rare", ["Count"] = 3 } },
+                ["Cosmetic"] = "MegaTrail", ["Title"] = "North Pole Tycoon",
+                ["Description"] = "3 hours 2x training, +3 pen slots, 3 Giant ornaments, 12 hour shield and an exclusive trail.",
+            },
+            -- Edzés-bérletek: kicsi / közepes / nagy menü
             {
                 ["Id"] = "HollyMotorPass",
                 ["Type"] = "GamePass",
+                ["Category"] = "Training",
                 ["Name"] = "Holly Motor",
-                ["SuggestedRobux"] = 149,
+                ["SuggestedRobux"] = 249,
                 ["MarketplaceId"] = 0,
                 ["TrainingMultiplier"] = 1.5,
                 ["Model"] = "PaidTreadmill",
@@ -3389,8 +3437,9 @@ local Config = {
             {
                 ["Id"] = "RubyMotorPass",
                 ["Type"] = "GamePass",
+                ["Category"] = "Training",
                 ["Name"] = "Ruby Motor",
-                ["SuggestedRobux"] = 299,
+                ["SuggestedRobux"] = 449,
                 ["MarketplaceId"] = 0,
                 ["TrainingMultiplier"] = 2,
                 ["Model"] = "PaidTreadmill",
@@ -3401,29 +3450,26 @@ local Config = {
             {
                 ["Id"] = "AuroraMotorPass",
                 ["Type"] = "GamePass",
+                ["Category"] = "Training",
                 ["Name"] = "Aurora Motor",
-                ["SuggestedRobux"] = 599,
+                ["SuggestedRobux"] = 649,
                 ["MarketplaceId"] = 0,
                 ["TrainingMultiplier"] = 3,
                 ["Model"] = "PaidTreadmill",
                 ["Tier"] = 3,
                 ["Color"] = { 120, 90, 255 },
+                ["Badge"] = "BEST VALUE",
                 ["Description"] = "Train 3x faster. Same speed cap and gates.",
             },
-            {
-                ["Id"] = "CarolBoost10",
-                ["Type"] = "DeveloperProduct",
-                ["Name"] = "Carol Boost - 10 minutes",
-                ["SuggestedRobux"] = 29,
-                ["MarketplaceId"] = 0,
-                ["TrainingMultiplier"] = 2,
-                ["DurationSeconds"] = 600,
-                ["MaxBankedSeconds"] = 3600,
-                ["Description"] = "2x training for 10 online training minutes. Does not stack with Holly Motor.",
-            },
+            -- Örök bérletek
+            { ["Id"] = "FastHatchPass", ["Type"] = "GamePass", ["Category"] = "Pass", ["Name"] = "Fast Hatch", ["SuggestedRobux"] = 149, ["MarketplaceId"] = 0, ["HatchSpeed"] = 2, ["Description"] = "Ornaments hatch twice as fast. Forever." },
+            { ["Id"] = "ExtraHatchersPass", ["Type"] = "GamePass", ["Category"] = "Pass", ["Name"] = "Twin Hatchers", ["SuggestedRobux"] = 199, ["MarketplaceId"] = 0, ["ExtraHatchers"] = 2, ["Description"] = "+2 hatchers: hatch 2 more ornaments at once. Forever." },
+            { ["Id"] = "VIPPass", ["Type"] = "GamePass", ["Category"] = "Pass", ["Name"] = "VIP", ["SuggestedRobux"] = 299, ["MarketplaceId"] = 0, ["CashBonus"] = 0.1, ["Title"] = "VIP", ["Description"] = "+10% Cash, golden VIP tag above your head and a VIP title." },
+            { ["Id"] = "DoubleCashPass", ["Type"] = "GamePass", ["Category"] = "Pass", ["Name"] = "Double Cash", ["SuggestedRobux"] = 399, ["MarketplaceId"] = 0, ["CashMultiplier"] = 2, ["Description"] = "All pet income x2. During Double Cash events: x3." },
             {
                 ["Id"] = "GoldRunnerStyle",
                 ["Type"] = "GamePass",
+                ["Category"] = "Style",
                 ["Name"] = "Gilded Runner Style",
                 ["SuggestedRobux"] = 79,
                 ["MarketplaceId"] = 0,
@@ -3433,32 +3479,30 @@ local Config = {
             {
                 ["Id"] = "LanternLodgeStyle",
                 ["Type"] = "GamePass",
+                ["Category"] = "Style",
                 ["Name"] = "Lantern Lodge Style",
                 ["SuggestedRobux"] = 99,
                 ["MarketplaceId"] = 0,
                 ["Cosmetic"] = "LanternLodge",
                 ["Description"] = "Extra lanterns and gold fence colors. No stat bonus.",
             },
-            {
-                ["Id"] = "CocoaTip",
-                ["Type"] = "DeveloperProduct",
-                ["Name"] = "Cocoa Cheer",
-                ["SuggestedRobux"] = 10,
-                ["MarketplaceId"] = 0,
-                ["Cosmetic"] = "ThankYouMessage",
-                ["Description"] = "A thank-you message. No gameplay bonus.",
-            },
-            {
-                ["Id"] = "SpeedRush",
-                ["Type"] = "DeveloperProduct",
-                ["Name"] = "Speed Rush",
-                ["SuggestedRobux"] = 39,
-                ["MarketplaceId"] = 0,
-                ["SpeedPercent"] = 0.2,
-                ["MinSpeed"] = 500,
-                ["Description"] = "Instantly gain +20% Speed (at least +500). Faster running, faster carrying.",
-            },
         },
+        -- a bolt fejléc-sorrendje
+        ["Categories"] = {
+            { ["Id"] = "Bundle", ["Name"] = "Bundles" },
+            { ["Id"] = "Micro", ["Name"] = "Quick Picks" },
+            { ["Id"] = "Cash", ["Name"] = "Cash" },
+            { ["Id"] = "Boost", ["Name"] = "Boosts" },
+            { ["Id"] = "Training", ["Name"] = "Training Motors (forever)" },
+            { ["Id"] = "Pass", ["Name"] = "Forever Passes" },
+            { ["Id"] = "Style", ["Name"] = "Styles" },
+        },
+        ["PaidSlotsMax"] = 3,
+        ["ShieldMaxSeconds"] = 86400,
+        -- kezdőcsomag-ajánlat: rebirth nélkül, az első belépés utáni napokban, ülésenként egyszer
+        ["StarterOffer"] = { ["Enabled"] = true, ["Product"] = "StarterPack", ["Days"] = 3, ["DelaySeconds"] = 90 },
+        -- raid-riasztásnál pajzs-ajánlat (ennyi időnként legfeljebb egyszer)
+        ["RaidOffer"] = { ["Enabled"] = true, ["Products"] = { "ShieldSmall", "ShieldLarge" }, ["CooldownSeconds"] = 600 },
         ["BoostOverflowAsCredit"] = true,
         -- elkapás után felajánlott Speed Rush: türelmi idő a belépés után, ismétlési szünet, minimum elkapásszám
         ["CaughtOffer"] = {
@@ -3911,19 +3955,38 @@ function Config.NestSize(biome, pos, rnd)
     return id
 end
 
--- Speed Rush termék: ennyi Speedet ad most (a jelenlegi Speed %-a, legalább MinSpeed, 50-re kerekítve)
-function Config.SpeedRushAmount(speed)
-    local e
+function Config.ProductEntry(id)
     for _, x in ipairs(Config.Monetization.Entries) do
-        if x.Id == "SpeedRush" then
-            e = x
+        if x.Id == id then
+            return x
         end
     end
-    if not e then
+    return nil
+end
+
+-- Speed-termékek (Speed Rush, Speed Snack, Starter Pack): a jelenlegi Speed %-a, legalább MinSpeed, 50-re kerekítve
+function Config.SpeedProductAmount(id, speed)
+    local e = Config.ProductEntry(id)
+    if not e or not e.SpeedPercent then
         return 0
     end
-    local raw = math.max(e.MinSpeed, (speed or 0) * e.SpeedPercent)
+    local raw = math.max(e.MinSpeed or 0, (speed or 0) * e.SpeedPercent)
     return math.floor(raw / 50 + 0.5) * 50
+end
+
+function Config.SpeedRushAmount(speed)
+    return Config.SpeedProductAmount("SpeedRush", speed)
+end
+
+-- Pénz-termékek: IncomeMinutes perc jövedelem (alapnak legalább a biom referencia-jövedelmének fele), min. MinCash, 100-ra kerekítve
+function Config.CashProductAmount(id, incomePerSecond, biome)
+    local e = Config.ProductEntry(id)
+    if not e or not e.IncomeMinutes then
+        return 0
+    end
+    local inc = math.max(incomePerSecond or 0, Config.ReferenceIncome(biome or 1) * 0.5)
+    local raw = math.max(e.MinCash or 0, inc * 60 * e.IncomeMinutes)
+    return math.floor(raw / 100 + 0.5) * 100
 end
 
 -- Economy V3: a szint és a Speed már nem szorozza a pénzt (a Speed hozzáférést ad, a szint shop-jogot)
@@ -4076,7 +4139,9 @@ function Config.PetIncome(petId, mutationId, sizeId, houseTier, rebirths, double
         if item.Id == sizeId then size = item.IncomeMultiplier end
     end
     local house = Config.Base.HouseUpgrades[math.max(1, math.min(3, math.floor(houseTier)))].IncomeMultiplier
-    return base * mutation * size * house * Config.RebirthIncomeMult(rebirths, grandfather) * (doubleCash and 2 or 1)
+    -- doubleCash: true = x2 (esemény), vagy szám = teljes pénz-szorzó (esemény + Double Cash bérlet + VIP)
+    local cashMult = type(doubleCash) == "number" and doubleCash or (doubleCash and 2 or 1)
+    return base * mutation * size * house * Config.RebirthIncomeMult(rebirths, grandfather) * cashMult
 end
 
 -- Elhelyezett petek alapjövedelme globális szorzók nélkül (jutalom-képletekhez)
@@ -4137,13 +4202,14 @@ end
 
 -- V4 szunnyadó pet: ha az eredet-biome magasabb a most elérhetőnél (Speed ÉS rebirth), nem termel és nem adható el.
 -- LegacyActive: a migráláskor már termelő pet a következő önkéntes rebirth-ig aktív marad.
--- V4 pajta: 6 kezdő + megvett (max 14) + rebirthenként 1 + régi extra, összesen legfeljebb 40
+-- V4 pajta: 6 kezdő + megvett (max 14) + rebirthenként 1 + régi extra + Robux-hely (max 3), összesen legfeljebb 40
 function Config.BarnCapacity(profile): number
 	local B = Config.Base
 	local bought = math.clamp(math.floor(tonumber(profile.PurchasedSlots) or 0), 0, B.PurchasableSlots)
 	local reb = math.max(0, math.floor(tonumber(profile.Rebirths) or 0)) * B.SlotBonusPerRebirth
 	local legacy = math.max(0, math.floor(tonumber(profile.LegacyExtraSlots) or 0))
-	return math.min(B.MaxSlots, B.StartingSlots + bought + reb + legacy)
+	local paid = math.clamp(math.floor(tonumber(profile.PaidSlots) or 0), 0, Config.Monetization.PaidSlotsMax or 3)
+	return math.min(B.MaxSlots, B.StartingSlots + bought + reb + legacy + paid)
 end
 
 function Config.PetActive(pet, profile)

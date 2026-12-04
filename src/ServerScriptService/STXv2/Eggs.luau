@@ -594,6 +594,9 @@ local function tryRaid(thief: Player, owner: Player, guid: string)
 	if (os_.lockUntil or 0) > os.clock() then
 		return Core.Toast(thief, "This lodge is locked!", "Warn")
 	end
+	if (os_.profile.ShieldUntil or 0) > os.time() then
+		return Core.Toast(thief, "This pen has a Snow Shield!", "Warn")
+	end
 	if table.find(Config.Base.ProtectedSlots, rec.Slot) then
 		return Core.Toast(thief, "This ornament is protected.", "Warn")
 	end
@@ -611,7 +614,13 @@ local function tryRaid(thief: Player, owner: Player, guid: string)
 	os_.dirty = true
 	Eggs.RenderPlot(owner)
 	Core.Toast(owner, "Someone is taking your ornament! Bonk them!", "Bad")
-	Core.Popup(owner, { Kind = "RaidAlert" })
+	-- pajzs-ajánlat legfeljebb RaidOffer.CooldownSeconds-onként
+	local RO = Config.Monetization.RaidOffer
+	local offer = RO and RO.Enabled and os.clock() - (os_.lastRaidOffer or -1e9) >= RO.CooldownSeconds
+	if offer then
+		os_.lastRaidOffer = os.clock()
+	end
+	Core.Popup(owner, { Kind = "RaidAlert", Offer = offer or nil })
 	local E = {
 		GUID = rec.GUID,
 		EggId = rec.EggId,
@@ -687,7 +696,7 @@ function Eggs.RenderPlot(player: Player)
 		end
 	end
 	for i, h in ipairs(plot.HatcherModels) do
-		local on = i <= p.Hatchers
+		local on = i <= Eggs.HatcherCount(s)
 		for _, part in ipairs(h:GetDescendants()) do
 			if part:IsA("BasePart") and part.Name ~= "Root" then
 				if part.Name == "Dome" then
@@ -767,12 +776,25 @@ function Eggs.ClearPlot(plotId: number)
 end
 
 -- Income -----------------------------------------------------------------------------------------
+-- pénz-szorzó: Double Cash esemény +1, Double Cash bérlet +1 (együtt x3), VIP +10%
+function Eggs.CashMultiplier(s): number
+	local passes = s.passes or {}
+	local m = 1 + (Core.Flags.DoubleCash and 1 or 0) + (passes.DoubleCashPass and 1 or 0)
+	return m * (passes.VIPPass and 1.1 or 1)
+end
+
+-- keltetők száma (Twin Hatchers bérlet: +2)
+function Eggs.HatcherCount(s): number
+	return s.profile.Hatchers + ((s.passes and s.passes.ExtraHatchersPass) and 2 or 0)
+end
+
 function Eggs.IncomePerSecond(s): number
 	local p = s.profile
 	local total = 0
+	local mult = Eggs.CashMultiplier(s)
 	for _, pet in pairs(p.Pets) do
 		if Config.PetActive(pet, p) then
-			total += Config.PetIncome(pet.PetId, pet.MutationId, pet.SizeId, p.HouseTier, p.Rebirths, Core.Flags.DoubleCash, p.IncomeGrandfather)
+			total += Config.PetIncome(pet.PetId, pet.MutationId, pet.SizeId, p.HouseTier, p.Rebirths, mult, p.IncomeGrandfather)
 		end
 	end
 	-- barát-bónusz (Rewards: s.friendMult, max 1.10) × saját fejlődés (szint + Speed)
@@ -925,10 +947,33 @@ local function secondTick()
 		local p = s.profile
 		local queue = hatchQueue(p)
 		local hatched = false
+		local hatchers = Eggs.HatcherCount(s)
+		local step = (s.passes and s.passes.FastHatchPass) and 2 or 1
+		-- Robux: Hatch Everything / Instant Hatch (a leghosszabb hátralévő idejű dísz)
+		if #queue > 0 and (p.HatchAllTokens or 0) > 0 then
+			p.HatchAllTokens -= 1
+			for _, e in ipairs(queue) do
+				e.Instant = true
+			end
+			Core.Toast(player, "Hatch Everything: all ornaments are hatching!", "Good")
+		end
+		if #queue > 0 and (p.HatchTokens or 0) > 0 then
+			local best
+			for _, e in ipairs(queue) do
+				if not e.Instant and (not best or (e.HatchRemaining or 0) > (best.HatchRemaining or 0)) then
+					best = e
+				end
+			end
+			if best then
+				p.HatchTokens -= 1
+				best.Instant = true
+				Core.Toast(player, "Instant Hatch: an ornament is hatching!", "Good")
+			end
+		end
 		for i, e in ipairs(queue) do
 			local label = s.eggLabels and s.eggLabels[e.GUID]
-			if i <= p.Hatchers then
-				e.HatchRemaining = math.max(0, (e.HatchRemaining or 0) - 1)
+			if i <= hatchers or e.Instant then
+				e.HatchRemaining = e.Instant and 0 or math.max(0, (e.HatchRemaining or 0) - step)
 				if label then
 					label.Text = "Hatching: " .. Format.Time(e.HatchRemaining)
 					label.TextColor3 = World.Palette.Mint

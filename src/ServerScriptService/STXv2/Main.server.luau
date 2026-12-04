@@ -37,6 +37,25 @@ require(script.Parent.Admin).Start()
 
 -- Tutorial ------------------------------------------------------------------------------------------
 local TUT = Config.Tutorial
+
+-- Kezdőcsomag-ajánlat: rebirth nélkül, az első belépés utáni néhány napban, ülésenként egyszer
+local function starterOffer(player: Player)
+	local SO = Config.Monetization.StarterOffer
+	local s = Core.S[player]
+	if not SO or not SO.Enabled or not s or s.starterOffered or not player.Parent then
+		return
+	end
+	local p = s.profile
+	local e = Data.Product[SO.Product]
+	if not e or p.StarterPackBought or (s.mockBought and s.mockBought[SO.Product]) or (p.Rebirths or 0) > 0 then
+		return
+	end
+	if os.time() - (p.FirstJoin or os.time()) > SO.Days * 86400 then
+		return
+	end
+	s.starterOffered = true
+	Core.Popup(player, { Kind = "StarterOffer", Id = SO.Product, Robux = e.SuggestedRobux })
+end
 local function tutAdvance(player: Player, fromStep: number)
 	local s = Core.S[player]
 	if not s or s.profile.TutorialStep ~= fromStep then
@@ -49,6 +68,7 @@ local function tutAdvance(player: Player, fromStep: number)
 	elseif fromStep == 5 then
 		Core.AddCash(player, TUT.CashRewardStep5)
 		Core.Popup(player, { Kind = "TutorialDone", Cash = TUT.CashRewardStep5 })
+		task.delay(6, starterOffer, player)
 	end
 	s.dirty = true
 end
@@ -170,6 +190,13 @@ local function snapshot(player: Player, s)
 		Pass = (s.passMult or 1) > 1,
 		PassMult = s.passMult or 1,
 		BoostSeconds = p.BoostSeconds or 0,
+		-- Robux-katalógus
+		Passes = s.passes or {},
+		Quotes = Shop.Quotes(s),
+		HatchersTotal = Eggs.HatcherCount(s),
+		SecondChances = p.SecondChances or 0,
+		ShieldIn = math.max(0, (p.ShieldUntil or 0) - os.time()),
+		PaidSlots = p.PaidSlots or 0,
 		Collection = collection,
 		Titles = titles,
 		PlotId = s.plotId,
@@ -306,6 +333,8 @@ local function onPlayerAdded(player: Player)
 	end
 	if profile.TutorialStep <= 5 then
 		Core.Popup(player, { Kind = "Welcome" })
+	else
+		task.delay(Config.Monetization.StarterOffer.DelaySeconds, starterOffer, player)
 	end
 	-- offline jövedelem: a távollét alatt is termelnek a háziállatok (csökkentett rátával, plafonnal)
 	local B = Config.Base

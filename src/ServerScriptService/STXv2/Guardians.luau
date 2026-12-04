@@ -113,9 +113,21 @@ local function caughtOffer(player: Player, g, sizeId: string?)
 	local need = Config.NestRecSpeed(g.Nest.Biome, sizeId or "Regular")
 	local gap = need and math.max(0, math.ceil((need - cur) / 10) * 10) or 0
 	local e = Data.Product[OFFER.Product]
+	-- második ajánlat: nagy díszhez Second Chance, egyébként az olcsó Speed Snack
+	local alt = (sizeId == "Large" or sizeId == "Giant") and "SecondChance" or "MiniSpeed"
+	local ae = Data.Product[alt]
 	task.delay(AI.CaughtRagdollSeconds + 0.5, function()
 		if player.Parent then
-			Core.Popup(player, { Kind = "CaughtOffer", Id = OFFER.Product, Gap = gap, Gain = Config.SpeedRushAmount(cur), Robux = e and e.SuggestedRobux or 0 })
+			Core.Popup(player, {
+				Kind = "CaughtOffer",
+				Id = OFFER.Product,
+				Gap = gap,
+				Gain = Config.SpeedRushAmount(cur),
+				Robux = e and e.SuggestedRobux or 0,
+				AltId = ae and alt or nil,
+				AltGain = alt == "MiniSpeed" and Config.SpeedProductAmount(alt, cur) or nil,
+				AltRobux = ae and ae.SuggestedRobux or nil,
+			})
 		end
 	end)
 end
@@ -134,6 +146,18 @@ local function catch(g, player: Player)
 	local root = Core.Root(player)
 	local hum = Core.Humanoid(player)
 	local sizeId = s.carrying and s.carrying.SizeId
+	-- Second Chance (Robux): a tárolt töltet elhasználódik, a dísz a játékosnál marad, az őr visszafordul
+	if s.carrying and (s.profile.SecondChances or 0) > 0 then
+		s.profile.SecondChances -= 1
+		s.dirty = true
+		s.guardImmuneUntil = os.clock() + AI.CaughtInvulnerabilitySeconds
+		Core.Toast(player, ("Second Chance! You keep the ornament – run! (%d left)"):format(s.profile.SecondChances), "Good")
+		Core.Effect("Caught", { Pos = root and root.Position })
+		g.Npc:SignalAttack("Roar", 0.6)
+		g.State = "Return"
+		g.Target = nil
+		return
+	end
 	-- a tojás visszamegy a fészekre (ha ledobott tojásért ment, a saját fészkére)
 	Eggs.ReturnToNest(player, g.Nest)
 	s.guardImmuneUntil = os.clock() + AI.CaughtInvulnerabilitySeconds

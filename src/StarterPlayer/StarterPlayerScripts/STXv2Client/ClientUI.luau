@@ -905,6 +905,7 @@ local function card(order, title, sub, btnText, btnColor, onClick, accent)
 	return f
 end
 UI.Card = card
+local robuxCard
 
 -- Előnézeti kép a kártya bal oldalán (rákattintva nagyít); a szövegek jobbra csúsznak
 local ItemPreview = require(script.Parent:WaitForChild("ItemPreview"))
@@ -1230,6 +1231,19 @@ renderers.Pen = function(s)
 		return a.Income > b.Income
 	end)
 	local o = 0
+	if #s.Eggs > 0 then
+		o += 1
+		local bar = new("Frame", { Parent = modalBody, BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 54), LayoutOrder = o, ZIndex = 23 })
+		new("UIListLayout", { Parent = bar, FillDirection = Enum.FillDirection.Horizontal, HorizontalAlignment = Enum.HorizontalAlignment.Center, Padding = UDim.new(0, 12) })
+		for _, id in ipairs({ "InstantHatch", "HatchAll" }) do
+			local e = Data.Product[id]
+			if e then
+				button({ Parent = bar, Text = ("%s  R$ %d"):format(e.Name, e.SuggestedRobux), Color = Color3.fromRGB(40, 160, 90), Size = UDim2.fromOffset(230, 48), MaxText = 20, Z = 24, OnClick = function()
+					send("Product", { Id = id })
+				end })
+			end
+		end
+	end
 	for _, e in ipairs(s.Eggs) do
 		o += 1
 		local egg = Data.Egg[e.EggId]
@@ -1495,6 +1509,82 @@ local function renderTrails(s)
 	end
 end
 
+-- egy Robux-termék kártyája (élő ajánlat-értékekkel, kiemelő felirattal)
+robuxCard = function(order, e, q, s)
+	local owned = q.Blocked == "Already owned."
+	local sub = e.Description
+	local function extra(t)
+		sub = sub .. "  <font color='#85EBBF'>" .. t .. "</font>"
+	end
+	if q.Speed then
+		extra(("(+%s Speed now)"):format(Format.Money(q.Speed)))
+	end
+	if q.Cash then
+		extra(("(+$%s now)"):format(Format.Money(q.Cash)))
+	end
+	if e.DurationSeconds and (s.BoostSeconds or 0) > 0 then
+		extra(("(%s left)"):format(Format.Time(s.BoostSeconds)))
+	end
+	if e.ShieldSeconds and not e.OneTime and (s.ShieldIn or 0) > 0 then
+		extra(("(%s left)"):format(Format.Time(s.ShieldIn)))
+	end
+	if e.Id == "SecondChance" and (s.SecondChances or 0) > 0 then
+		extra(("(%d stored)"):format(s.SecondChances))
+	end
+	if e.Id == "PenSlot" then
+		extra(("(%d / %d bought)"):format(s.PaidSlots or 0, e.MaxBuys or 3))
+	end
+	local col = owned and Color3.fromRGB(80, 90, 110) or (q.Blocked and Color3.fromRGB(110, 115, 135) or Color3.fromRGB(40, 160, 90))
+	local f = card(order, e.Name, sub, owned and "Owned" or ("R$ " .. e.SuggestedRobux), col, function()
+		if not owned then
+			send("Product", { Id = e.Id })
+		end
+	end, C.Gold)
+	if e.Category == "Bundle" then
+		f.Size = UDim2.new(1, 0, 0, 100)
+		for _, l in ipairs(f:GetChildren()) do
+			if l:IsA("TextLabel") and l.Position.Y.Offset > 30 then
+				l.Size = UDim2.new(l.Size.X.Scale, l.Size.X.Offset, 0, 56)
+			end
+		end
+	end
+	-- előnézet: motoros futópad, csík, kunyhó-stílus vagy ikon
+	local spec = { Title = e.Name, Sub = sub, Color = C.Gold }
+	local trailId
+	for _, t in ipairs(TrailsCfg.List) do
+		if t.Unlock and t.Unlock.Product == e.Id then
+			trailId = t.Id
+		end
+	end
+	if trailId then
+		spec.Kind, spec.Id = "Trail", trailId
+	elseif e.Model and Config.Models[e.Model] then
+		spec.Kind, spec.Recipe, spec.AI, spec.Height = "Recipe", Config.Models[e.Model], e.Model, 7.5
+	elseif e.Cosmetic == "LanternLodge" and Config.Models.Lantern then
+		spec.Kind, spec.Recipe = "Recipe", Config.Models.Lantern
+	else
+		local icon = ICON.Gift
+		if e.TrainingMultiplier or e.SpeedPercent then
+			icon = ICON.Speed
+		elseif e.IncomeMinutes or e.CashMultiplier or e.CashBonus then
+			icon = ICON.Cash
+		elseif e.ShieldSeconds or e.Id == "SecondChance" then
+			icon = ICON.Lock
+		elseif e.Id == "InstantHatch" or e.Id == "HatchAll" or e.HatchSpeed or e.ExtraHatchers or e.Id == "PenSlot" then
+			icon = ICON.Egg
+		end
+		spec.Kind, spec.Image = "Image", icon
+	end
+	thumb(f, spec)
+	if e.Badge and not owned then
+		local bd = label({ Parent = f, Text = e.Badge, Font = HEAD, Color = Color3.new(1, 1, 1), Size = UDim2.fromOffset(150, 22), Position = UDim2.new(1, -162, 0, -6), AlignX = Enum.TextXAlignment.Center, Stroke = true, MaxText = 15, Z = 27 })
+		bd.BackgroundTransparency = 0
+		bd.BackgroundColor3 = Color3.fromRGB(225, 55, 70)
+		corner(8).Parent = bd
+	end
+	return f
+end
+
 renderers.Styles = function(s)
 	modalTitle.Text = stylesTab == "Trails" and "Styles & Trails" or "Robux Shop"
 	setTabs({ { "Trails", "Trails" }, { "Robux", "Robux Shop" } }, stylesTab, function(id)
@@ -1506,35 +1596,26 @@ renderers.Styles = function(s)
 		return renderTrails(s)
 	end
 	label({ Parent = modalBody, Text = "All biomes and pets can be earned for free.", Font = BODY, Color = C.Focus, Size = UDim2.new(1, 0, 0, 26), Z = 23, Order = 0 }).TextXAlignment = Enum.TextXAlignment.Center
-	for i, e in ipairs(Config.Monetization.Entries) do
-		local owned = (e.Type == "GamePass" and e.TrainingMultiplier and (s.PassMult or 1) >= e.TrainingMultiplier) or (e.Cosmetic and s.Styles and s.Styles[e.Cosmetic])
-		local sub = e.Description
-		if e.Id == "CarolBoost10" and s.BoostSeconds > 0 then
-			sub = sub .. ("  <font color='#85EBBF'>(%s left)</font>"):format(Format.Time(s.BoostSeconds))
-		end
-		local f = card(i, e.Name, sub, owned and "Owned" or ("R$ " .. e.SuggestedRobux), owned and Color3.fromRGB(80, 90, 110) or Color3.fromRGB(40, 160, 90), function()
-			if not owned then
-				send("Product", { Id = e.Id })
-			end
-		end, C.Gold)
-		-- előnézet: motoros futópad, csík, kunyhó-stílus vagy ikon
-		local spec = { Title = e.Name, Sub = sub, Color = C.Gold }
-		local trailId
-		for _, t in ipairs(TrailsCfg.List) do
-			if t.Unlock and t.Unlock.Product == e.Id then
-				trailId = t.Id
+	local MON = Config.Monetization
+	local Q = s.Quotes or {}
+	local o = 0
+	for _, cat in ipairs(MON.Categories) do
+		local any = false
+		for _, e in ipairs(MON.Entries) do
+			if e.Category == cat.Id then
+				any = true
 			end
 		end
-		if trailId then
-			spec.Kind, spec.Id = "Trail", trailId
-		elseif e.Model and Config.Models[e.Model] then
-			spec.Kind, spec.Recipe, spec.AI, spec.Height = "Recipe", Config.Models[e.Model], e.Model, 7.5
-		elseif e.Cosmetic == "LanternLodge" and Config.Models.Lantern then
-			spec.Kind, spec.Recipe = "Recipe", Config.Models.Lantern
-		else
-			spec.Kind, spec.Image = "Image", (e.TrainingMultiplier and ICON.Speed) or ICON.Gift
+		if any then
+			o += 1
+			label({ Parent = modalBody, Text = cat.Name, Font = HEAD, Color = C.Gold, Size = UDim2.new(1, 0, 0, 36), Order = o, Z = 23, Stroke = true }).TextXAlignment = Enum.TextXAlignment.Left
+			for _, e in ipairs(MON.Entries) do
+				if e.Category == cat.Id then
+					o += 1
+					robuxCard(o, e, Q[e.Id] or {}, s)
+				end
+			end
 		end
-		thumb(f, spec)
 	end
 end
 
@@ -1948,7 +2029,12 @@ local function signature(s)
 			table.insert(owned, id)
 		end
 		table.sort(owned)
-		return table.concat({ stylesTab, tostring(s.Pass), math.floor(s.BoostSeconds / 5), tostring(s.Trail), table.concat(owned, ",") }, "|")
+		local qk = {}
+		for _, e in ipairs(Config.Monetization.Entries) do
+			local q = (s.Quotes or {})[e.Id] or {}
+			table.insert(qk, (q.Blocked or "") .. (q.Speed or "") .. (q.Cash and math.floor(math.log10(math.max(1, q.Cash)) * 40) or ""))
+		end
+		return table.concat({ stylesTab, tostring(s.Pass), math.floor(s.BoostSeconds / 5), tostring(s.Trail), table.concat(owned, ","), table.concat(qk, ","), s.SecondChances or 0, s.PaidSlots or 0, math.floor((s.ShieldIn or 0) / 5) }, "|")
 	elseif modalOpen == "Wheel" then
 		return wheelSpinning and "spin" or tostring(s.Daily and s.Daily.CanSpin)
 	elseif modalOpen == "Calendar" then
@@ -1988,7 +2074,10 @@ local popupBusy = false
 local function showPopup(title: string, body: string, color: Color3, buttons)
 	popupBusy = true
 	local shade = new("Frame", { Parent = gui, BackgroundColor3 = Color3.new(0, 0, 0), BackgroundTransparency = 0.5, Size = UDim2.fromScale(1, 1), ZIndex = 40 })
-	local f = panel({ Parent = shade, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(isSmall() and 340 or 440, 250), Color = C.Bg, StrokeColor = OUTLINE, StrokeTh = 4, Z = 41 })
+	local n = #(buttons or { 1 })
+	local w = n >= 3 and (isSmall() and 380 or 600) or (isSmall() and 340 or 440)
+	local bw = n >= 3 and math.floor((w - 24 - 20) / 3) or 170
+	local f = panel({ Parent = shade, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(w, 250), Color = C.Bg, StrokeColor = OUTLINE, StrokeTh = 4, Z = 41 })
 	local sc = new("UIScale", { Parent = f, Scale = 0.6 })
 	TweenService:Create(sc, TweenInfo.new(0.35, Enum.EasingStyle.Back), { Scale = 1 }):Play()
 	label({ Parent = f, Text = title, Font = HEAD, Color = color, Size = UDim2.new(1, -24, 0, 48), Position = UDim2.fromOffset(12, 12), AlignX = Enum.TextXAlignment.Center, Stroke = true, Z = 42 })
@@ -2004,7 +2093,7 @@ local function showPopup(title: string, body: string, color: Color3, buttons)
 		end
 	end
 	for _, b in ipairs(buttons or { { "OK", C.Primary } }) do
-		button({ Parent = row, Text = b[1], Color = b[2], Size = UDim2.fromOffset(170, 50), Z = 43, OnClick = function()
+		button({ Parent = row, Text = b[1], Color = b[2], Size = UDim2.fromOffset(bw, 50), MaxText = n >= 3 and 20 or 26, Z = 43, OnClick = function()
 			if b[3] then
 				b[3]()
 			end
@@ -2054,15 +2143,47 @@ function UI.Popup(d)
 		UI.ShowPopup("REBIRTH " .. d.Count .. "!", "Income +10% and training +25% for each rebirth. Keep going!", C.Gold)
 	elseif k == "RaidAlert" then
 		UI.PlaySound("Bad")
+		if d.Offer and not popupBusy then
+			local a, b2 = Data.Product.ShieldSmall, Data.Product.ShieldLarge
+			UI.ShowPopup("Raid!", "Someone is stealing your ornament – bonk them!\nA <b>Snow Shield</b> keeps your pen safe from thieves.", C.Danger, {
+				{ ("15 min  R$ %d"):format(a.SuggestedRobux), Color3.fromRGB(40, 160, 90), function()
+					send("Product", { Id = "ShieldSmall" })
+				end },
+				{ ("2 hours  R$ %d"):format(b2.SuggestedRobux), Color3.fromRGB(40, 160, 90), function()
+					send("Product", { Id = "ShieldLarge" })
+				end },
+				{ "Not now", Color3.fromRGB(90, 100, 130) },
+			})
+		end
+	elseif k == "StarterOffer" then
+		local e = Data.Product[d.Id]
+		if e then
+			UI.ShowPopup(e.Name .. "  (" .. (e.Badge or "") .. ")", e.Description, C.Gold, {
+				{ ("Get it  R$ %d"):format(e.SuggestedRobux), Color3.fromRGB(40, 160, 90), function()
+					send("Product", { Id = d.Id })
+				end },
+				{ "Not now", Color3.fromRGB(90, 100, 130) },
+			})
+		end
 	elseif k == "CaughtOffer" then
 		local body = d.Gap > 0 and ("You were too slow with this ornament.\nAbout <b>+%s Speed</b> would outrun this guard."):format(Format.Money(d.Gap))
 			or "So close! More Speed helps you escape faster."
-		UI.ShowPopup("Caught!", body, C.Danger, {
+		local btns = {
 			{ ("+%s Speed  R$ %d"):format(Format.Money(d.Gain), d.Robux), Color3.fromRGB(40, 160, 90), function()
 				send("Product", { Id = d.Id })
 			end },
-			{ "Train", Color3.fromRGB(70, 120, 190) },
-		})
+		}
+		if d.AltId == "SecondChance" then
+			table.insert(btns, { ("Second Chance  R$ %d"):format(d.AltRobux or 0), Color3.fromRGB(200, 120, 40), function()
+				send("Product", { Id = d.AltId })
+			end })
+		elseif d.AltId and d.AltGain then
+			table.insert(btns, { ("+%s Speed  R$ %d"):format(Format.Money(d.AltGain), d.AltRobux or 0), Color3.fromRGB(60, 140, 110), function()
+				send("Product", { Id = d.AltId })
+			end })
+		end
+		table.insert(btns, { "Train", Color3.fromRGB(70, 120, 190) })
+		UI.ShowPopup("Caught!", body, C.Danger, btns)
 	elseif k == "Product" then
 		local e = Data.Product[d.Id]
 		if e and not UI.IsOpen() and not popupBusy then
