@@ -1,7 +1,9 @@
 --!nonstrict
 -- Steal The XMas v2 – futópad-rögzítés (kliens).
--- A karaktert a kliens szimulálja, ezért itt a legbiztosabb megfogni: aki futópadon áll,
--- az nem juthat túl a konzolon, és oldalra/hátra sem sétálhat le: csak ugrással lehet leszállni.
+-- Felszállás: a játékos egyszerűen rásétál. Ekkor a futószalag közepére kerül, és ott helyben fut
+-- a konzol felé (magától, gombnyomás nélkül). Leszállni csak ugrással lehet.
+-- Gyorsasággal sem lehet kicsúszni: rögzítés után a pozíciót minden képkockán visszaállítjuk,
+-- a felszállást pedig az előző és a mostani pozíció közti szakaszon keressük (nagy sebességnél sem ugorja át).
 -- Minden futópadra érvényes (ingyenes, szorzós és a pajta futópadjai is).
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
@@ -10,6 +12,10 @@ local player = Players.LocalPlayer
 local Lock = {}
 
 local SKIP = { Root = true, PromptAnchor = true, Collider = true, BeltAnchor = true }
+local NAMES = { Treadmill = true, PaidTreadmill = true }
+local LOCK_WALK = 16 -- helyben futás tempója (az animáció ehhez igazodik)
+local RELOCK_DELAY = 0.45 -- ugrás után ennyi ideig nem rögzít újra
+
 local pads = {}
 
 local function boundsIn(pivot: CFrame, parts)
@@ -29,24 +35,20 @@ local function boundsIn(pivot: CFrame, parts)
 	return mn, mx
 end
 
-local NAMES = { Treadmill = true, PaidTreadmill = true }
-
 -- a futópad "eleje" (konzol): név szerint, különben a legmagasabb, szinte teljes szélességű elem oldala
 local function frontSide(pivot, body, mn, mx)
-	local cMn, cMx = boundsIn(pivot, (function()
-		local list = {}
-		for _, d in ipairs(body) do
-			local a = d
-			while a and not NAMES[a.Name] do
-				if a.Name:lower():find("console") then
-					table.insert(list, d)
-					break
-				end
-				a = a.Parent
+	local list = {}
+	for _, d in ipairs(body) do
+		local a = d
+		while a and not NAMES[a.Name] do
+			if a.Name:lower():find("console") then
+				table.insert(list, d)
+				break
 			end
+			a = a.Parent
 		end
-		return list
-	end)())
+	end
+	local cMn, cMx = boundsIn(pivot, list)
 	if cMn and (cMx.Z - cMn.Z) < (mx.Z - mn.Z) * 0.5 then
 		return (cMn.Z + cMx.Z) / 2 < 0, cMn, cMx
 	end
@@ -89,14 +91,16 @@ local function scan()
 					front = cMn and (cMn.Z - 0.9) or (mx.Z - 2.4)
 					back = mn.Z + 0.6
 				end
+				local zLo, zHi = math.min(front, back), math.max(front, back)
 				table.insert(list, {
 					CF = pivot,
 					Mn = mn,
 					Mx = mx,
-					ZLo = math.min(front, back),
-					ZHi = math.max(front, back),
-					XLo = math.min(mn.X + 0.7, (mn.X + mx.X) / 2),
-					XHi = math.max(mx.X - 0.7, (mn.X + mx.X) / 2),
+					-- a szalag közepe (helyi térben) és a futás iránya (a konzol felé)
+					Spot = Vector3.new((mn.X + mx.X) / 2, 0, (zLo + zHi) / 2),
+					Dir = frontNeg and Vector3.new(0, 0, -1) or Vector3.new(0, 0, 1),
+					ZLo = zLo,
+					ZHi = zHi,
 				})
 			end
 		end
@@ -104,31 +108,107 @@ local function scan()
 	pads = list
 end
 
--- Aki a futópadon áll, azt a pad megtartja: előre (a konzolon át), hátra és oldalra sem lehet lesétálni,
--- csak ugrással. A sebességet meghagyjuk, így a karakter helyben fut (futóanimáció).
+-- a pont a futószalag fölött van-e (a talajon mellette álló játékos gyökere alacsonyabban van)
+local function onBelt(pad, worldPos)
+	local p = pad.CF:PointToObjectSpace(worldPos)
+	return p.X > pad.Mn.X and p.X < pad.Mx.X and p.Y > pad.Mn.Y + 3.7 and p.Y < pad.Mx.Y + 4 and p.Z > pad.ZLo - 0.5 and p.Z < pad.ZHi + 0.5
+end
+
+-- felszállás keresése az előző és a mostani pozíció közti szakaszon (nagy sebességnél se ugorja át)
+local function findPad(from: Vector3, to: Vector3)
+	local dist = (to - from).Magnitude
+	if dist > 60 then
+		from, dist = to, 0 -- teleport: nem futott át semmin
+	end
+	local steps = math.clamp(math.ceil(dist / 0.75), 1, 200)
+	for _, pad in ipairs(pads) do
+		if (pad.CF.Position - to).Magnitude < dist + 30 then
+			for i = steps, 0, -1 do
+				if onBelt(pad, from:Lerp(to, i / steps)) then
+					return pad
+				end
+			end
+		end
+	end
+	return nil
+end
+
 local AIR = { [Enum.HumanoidStateType.Jumping] = true, [Enum.HumanoidStateType.Freefall] = true }
-local function step()
+
+local locked = nil -- { Pad, Hum }
+local serverWalk = nil -- a szerver által beállított WalkSpeed (rögzítés alatt ezt tesszük félre)
+local releasedAt = 0
+local lastPos = nil
+
+local function release(hum)
+	if not locked then
+		return
+	end
+	local was = locked.Hum
+	locked = nil
+	releasedAt = os.clock()
+	if hum and hum == was and serverWalk then
+		hum.WalkSpeed = serverWalk
+	end
+end
+
+local function lockTo(pad, hum, root)
+	serverWalk = hum.WalkSpeed
+	local spot = pad.CF:PointToWorldSpace(pad.Spot)
+	locked = { Pad = pad, Hum = hum }
+	local dir = pad.CF:VectorToWorldSpace(pad.Dir)
+	root.CFrame = CFrame.lookAt(Vector3.new(spot.X, root.Position.Y, spot.Z), Vector3.new(spot.X + dir.X, root.Position.Y, spot.Z + dir.Z))
+	root.AssemblyLinearVelocity = Vector3.new(0, math.min(root.AssemblyLinearVelocity.Y, 0), 0) -- a beérkező lendület elvész
+end
+
+-- fizika után: rögzítés és visszahúzás a szalag közepére
+local function afterPhysics()
 	local char = player.Character
 	local root = char and char:FindFirstChild("HumanoidRootPart")
 	local hum = char and char:FindFirstChildOfClass("Humanoid")
-	if not root or not hum or #pads == 0 or AIR[hum:GetState()] then
+	if not root or not hum or hum.Health <= 0 then
+		locked = nil
+		lastPos = nil
 		return
 	end
 	local pos = root.Position
-	for _, pad in ipairs(pads) do
-		local p = pad.CF:PointToObjectSpace(pos)
-		-- a futószalag fölött áll (a talajon mellette álló játékos gyökere alacsonyabban van);
-		-- a tartomány kicsit nagyobb a padnál, hogy egy gyors képkocka alatt se lehessen kicsúszni belőle
-		if p.X > pad.Mn.X - 1 and p.X < pad.Mx.X + 1 and p.Y > pad.Mn.Y + 3.7 and p.Y < pad.Mx.Y + 4 and p.Z > pad.Mn.Z - 3 and p.Z < pad.Mx.Z + 3 then
-			local cx = math.clamp(p.X, pad.XLo, pad.XHi)
-			local cz = math.clamp(p.Z, pad.ZLo, pad.ZHi)
-			if cx ~= p.X or cz ~= p.Z then
-				local back = pad.CF:PointToWorldSpace(Vector3.new(cx, p.Y, cz))
-				root.CFrame = CFrame.new(back) * root.CFrame.Rotation
-			end
-			return
+	if locked then
+		local pad = locked.Pad
+		local spot = pad.CF:PointToWorldSpace(pad.Spot)
+		local far = Vector3.new(pos.X - spot.X, 0, pos.Z - spot.Z).Magnitude > 12 -- a szerver máshová teleportálta
+		if locked.Hum ~= hum or hum.Jump or AIR[hum:GetState()] or far then
+			release(hum)
+		else
+			-- csak a vízszintes helyzetet húzzuk vissza: a sebesség marad (ettől fut az animáció), az ugrás szabad
+			root.CFrame = CFrame.new(Vector3.new(spot.X, pos.Y, spot.Z)) * root.CFrame.Rotation
+		end
+	elseif #pads > 0 and not AIR[hum:GetState()] and not hum.Jump and os.clock() - releasedAt > RELOCK_DELAY then
+		local pad = findPad(lastPos or pos, pos)
+		if pad then
+			lockTo(pad, hum, root)
 		end
 	end
+	lastPos = root.Position
+end
+
+-- a vezérlés után: rögzítve magától fut a konzol felé (a játékos irányítását felülírjuk, az ugrást nem)
+local function driveRun()
+	if not locked then
+		return
+	end
+	local hum = locked.Hum
+	if not hum or not hum.Parent then
+		return
+	end
+	if hum.Jump then
+		release(hum) -- ugrás: már ebben a képkockában elengedjük, a játékos maga irányít
+		return
+	end
+	if hum.WalkSpeed ~= LOCK_WALK then
+		serverWalk = hum.WalkSpeed -- a szerver közben új értéket küldött: ezt állítjuk vissza leszálláskor
+		hum.WalkSpeed = LOCK_WALK
+	end
+	hum:Move(locked.Pad.CF:VectorToWorldSpace(locked.Pad.Dir), false)
 end
 
 function Lock.Init()
@@ -138,8 +218,14 @@ function Lock.Init()
 			task.wait(#pads == 0 and 2 or 10)
 		end
 	end)
-	RunService.Heartbeat:Connect(function()
-		local ok, err = pcall(step)
+	RunService:BindToRenderStep("STXv2TreadmillRun", Enum.RenderPriority.Input.Value + 1, function()
+		local ok, err = pcall(driveRun)
+		if not ok then
+			warn("[STXv2] treadmill run", err)
+		end
+	end)
+	RunService.PostSimulation:Connect(function()
+		local ok, err = pcall(afterPhysics)
 		if not ok then
 			warn("[STXv2] treadmill lock", err)
 		end
