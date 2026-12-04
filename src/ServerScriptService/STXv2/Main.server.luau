@@ -371,4 +371,10 @@ game:BindToClose(function()
 	end
 end)
 
+-- Studio "Server" nézet: a szerver kamerája Scriptable-ként beragadhat (pl. képernyőfotó-eszköz után),
+-- ilyenkor a Studióban nem lehet forgatni a nézetet -> vissza az alapértelmezett Fixed típusra
+if RunService:IsStudio() and workspace.CurrentCamera and workspace.CurrentCamera.CameraType == Enum.CameraType.Scriptable then
+	workspace.CurrentCamera.CameraType = Enum.CameraType.Fixed
+end
+
 print("[STXv2] server ready", RunService:IsStudio() and "(Studio)" or "")

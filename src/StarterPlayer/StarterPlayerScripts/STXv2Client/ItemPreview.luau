@@ -261,7 +261,9 @@ function ItemPreview.Open(spec)
 	local sp = vp and vp:IsA("ViewportFrame") and spins[vp] or nil
 	if sp then
 		local last: Vector3? = nil
-		box.InputBegan:Connect(function(io)
+		-- saját, átlátszó húzó-gomb a kép fölött: a sima Frame a panel-gomb alatt nem kap biztosan egér-eseményt
+		local grab = new("TextButton", { Parent = box, Name = "DragArea", Text = "", AutoButtonColor = false, BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), ZIndex = 206 })
+		grab.InputBegan:Connect(function(io)
 			if io.UserInputType == Enum.UserInputType.MouseButton1 or io.UserInputType == Enum.UserInputType.Touch then
 				sp.Drag = true
 				last = io.Position
