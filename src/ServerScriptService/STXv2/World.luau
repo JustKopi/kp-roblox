@@ -350,8 +350,8 @@ function World.Build()
 		local cap = p(Vector3.new(16.4, 0.6, 2.6), CFrame.new(0, 10, 0), PALETTE.Snow, Enum.Material.Snow)
 		cap.MaterialVariant = "STX_WhiteSnow"
 		local b = Data.BiomeAtZ(d.Position[3] + 1)
-		local need = b and b.RequiredSpeed or 0
-		local reb = b and b.RequiredRebirth or 0
+		local need = d.Need or (b and b.RequiredSpeed or 0)
+		local reb = d.Need and 0 or (b and b.RequiredRebirth or 0) -- zóna-táblán csak a Speed
 		local text = d.Label .. (need > 0 and ("\n" .. Core.Format.Money(need) .. " Speed") or "") .. (reb > 0 and ("  •  Rebirth " .. reb) or "")
 		for _, face in ipairs({ Enum.NormalId.Front, Enum.NormalId.Back }) do
 			local gui = Instance.new("SurfaceGui")
@@ -410,6 +410,27 @@ function World.Build()
 			g:SetAttribute("Biome", b.Id)
 			g.Parent = gates
 			World.Gates[b.Id] = g
+		end
+		-- biom-zónák (fészek-sorok) kapui + táblái: a kliens ugyanúgy ütközik velük, a szerver ugyanúgy visszadob
+		for _, z in ipairs(Config.BiomeZones(b)) do
+			if z.Index > 1 then
+				local g = Instance.new("Part")
+				g.Name = "Zone_" .. b.Id .. "_" .. z.Index
+				g.Anchored = true
+				g.CanCollide = false
+				g.CanQuery = false
+				g.Size = Vector3.new(480, 20, 2)
+				g.Position = Vector3.new(0, 10, z.ZMin)
+				g.Material = Enum.Material.ForceField
+				g.Color = RB.RGB(b.AmbientRGB)
+				g.Transparency = 0.3
+				g:SetAttribute("RequiredSpeed", z.RequiredSpeed)
+				g:SetAttribute("RequiredRebirth", z.RequiredRebirth)
+				g:SetAttribute("Biome", b.Id)
+				g:SetAttribute("Zone", z.Index)
+				g.Parent = gates
+				woodSign({ Position = { 0, 0, z.ZMin }, Label = "Zone " .. z.Index, Need = z.RequiredSpeed })
+			end
 		end
 	end
 

@@ -59,7 +59,9 @@ local Config = {
         ["BaseWalkSpeed"] = 22,
         ["SqrtFactor"] = 1.3,
         ["MaxWalkBonus"] = 130,
-        ["CarryMultiplier"] = 0.85,
+        ["CarryMultiplier"] = 0.92,
+        -- 10000 Speed felett (ahol a MaxWalkBonus betelik) a futás tovább gyorsul, lassabban: + ExtraSqrtFactor * sqrt(S - 10000)
+        ["ExtraSqrtFactor"] = 0.4,
         ["TrainingTickSeconds"] = 0.25,
         -- Economy V3: csökkenő hozamú Speed-munka (design/ECONOMY_V3.md 2.2)
         ["SoftCapScale"] = 2000,
@@ -2885,11 +2887,12 @@ local Config = {
         },
     },
     ["Sizes"] = {
+        -- CarryMultiplier: hordási tempó ezzel a mérettel (a Speed.CarryMultiplier után); a nagyobb dísz lassít, de többet ér
         {
             ["Id"] = "Tiny",
             ["Weight"] = 180,
             ["ModelScale"] = 0.7,
-            ["IncomeMultiplier"] = 0.8,
+            ["IncomeMultiplier"] = 0.75,
             ["CarryMultiplier"] = 1,
         },
         {
@@ -2897,22 +2900,45 @@ local Config = {
             ["Weight"] = 740,
             ["ModelScale"] = 1,
             ["IncomeMultiplier"] = 1,
-            ["CarryMultiplier"] = 1,
+            ["CarryMultiplier"] = 0.92,
         },
         {
             ["Id"] = "Large",
             ["Weight"] = 75,
-            ["ModelScale"] = 1.25,
-            ["IncomeMultiplier"] = 1.4,
-            ["CarryMultiplier"] = 0.98,
+            ["ModelScale"] = 1.3,
+            ["IncomeMultiplier"] = 1.5,
+            ["CarryMultiplier"] = 0.82,
         },
         {
             ["Id"] = "Giant",
             ["Weight"] = 5,
             ["ModelScale"] = 1.6,
-            ["IncomeMultiplier"] = 2,
-            ["CarryMultiplier"] = 0.95,
+            ["IncomeMultiplier"] = 2.2,
+            ["CarryMultiplier"] = 0.72,
         },
+    },
+    -- Biom-zónák (Config.BiomeZones): minden fészek-sor (Z szerint, RowGap-nél közelebbi fészkek egy sor) külön zóna saját
+    -- Speed-kapuval. A k. zóna küszöbe: belépés + (k-1)/R * SpanShare * (következő biom küszöbe - belépés).
+    -- SizeRows[R][k] = { bal oldali (X<0), jobb oldali } fészek díszmérete; "Big" = Large, BigGiantChance eséllyel Giant.
+    ["Zones"] = {
+        ["RowGap"] = 90,
+        ["SpanShare"] = 0.75,
+        ["SizeRows"] = {
+            [3] = { { "Tiny", "Regular" }, { "Regular", "Large" }, { "Large", "Big" } },
+            [4] = { { "Tiny", "Regular" }, { "Tiny", "Large" }, { "Regular", "Large" }, { "Large", "Big" } },
+        },
+    },
+    ["BigGiantChance"] = 0.25,
+    -- fészek-őrök tempója biomonként (Config.NestGuardParams): a küszöb = Margin * a belépési Speeden Regular díszt cipelő
+    -- játékos tempója; aki ennél gyorsabban fut, a menekülési vonalig (ward) megszökik. Az őr SpeedRatio-szor gyorsabb a
+    -- küszöbnél, a késleltetése ebből adódik. RecBuffer: az ajánlott Speed ennyivel a küszöb fölött van (tartalék).
+    ["NestGuard"] = {
+        ["Margins"] = { 0.7, 0.8, 0.85 },
+        ["DefaultMargin"] = 0.88,
+        ["SpeedRatio"] = 1.15,
+        ["RecBuffer"] = 0.97,
+        ["ReactionSeconds"] = 0.4, -- a felvétel után ennyi idő, mire a játékos elindul
+        ["MinDelay"] = 0.8, -- az őr legalább ennyit vár (riadó-animáció), mielőtt üldözni kezd
     },
     ["Guardians"] = require(script.Guardians),
     ["GuardianAI"] = {
@@ -3422,8 +3448,26 @@ local Config = {
                 ["Cosmetic"] = "ThankYouMessage",
                 ["Description"] = "A thank-you message. No gameplay bonus.",
             },
+            {
+                ["Id"] = "SpeedRush",
+                ["Type"] = "DeveloperProduct",
+                ["Name"] = "Speed Rush",
+                ["SuggestedRobux"] = 39,
+                ["MarketplaceId"] = 0,
+                ["SpeedPercent"] = 0.2,
+                ["MinSpeed"] = 500,
+                ["Description"] = "Instantly gain +20% Speed (at least +500). Faster running, faster carrying.",
+            },
         },
         ["BoostOverflowAsCredit"] = true,
+        -- elkapás után felajánlott Speed Rush: türelmi idő a belépés után, ismétlési szünet, minimum elkapásszám
+        ["CaughtOffer"] = {
+            ["Enabled"] = true,
+            ["Product"] = "SpeedRush",
+            ["GraceSeconds"] = 240,
+            ["CooldownSeconds"] = 180,
+            ["MinCatches"] = 2,
+        },
     },
     ["Persistence"] = {
         ["StoreName"] = "STX_Profile_v2_beta",
@@ -3705,7 +3749,12 @@ local Config = {
 -- No Roblox globals or external require; directly usable by server and preview tools.
 function Config.WalkSpeed(speed, carrying, sizeId, precision)
     local s = math.max(0, math.min(Config.Speed.Cap, speed))
-    local result = Config.Speed.BaseWalkSpeed + math.min(Config.Speed.MaxWalkBonus, Config.Speed.SqrtFactor * math.sqrt(s))
+    local SP = Config.Speed
+    local result = SP.BaseWalkSpeed + math.min(SP.MaxWalkBonus, SP.SqrtFactor * math.sqrt(s))
+    local knee = (SP.MaxWalkBonus / SP.SqrtFactor) ^ 2
+    if s > knee and SP.ExtraSqrtFactor then
+        result += SP.ExtraSqrtFactor * math.sqrt(s - knee)
+    end
     if precision then
         result = math.min(result, 32)
     end
@@ -3718,6 +3767,163 @@ function Config.WalkSpeed(speed, carrying, sizeId, precision)
         end
     end
     return result
+end
+
+-- Menekülési vonal (ward) számításához használt hordási tempó: a biom belépési Speedjéből, a régi (V4) képlettel
+function Config.WardCarrySpeed(biome)
+    local S = math.min(60000, biome.RequiredSpeed or 0)
+    return (22 + math.min(130, 1.3 * math.sqrt(S))) * 0.85
+end
+
+local function nestGuardThreshold(biome)
+    local NG = Config.NestGuard
+    local margin = NG.Margins[biome.Index or 0] or NG.DefaultMargin
+    return margin * Config.WalkSpeed(biome.RequiredSpeed or 0, true, "Regular", false)
+end
+
+-- A biom fészek-őreinek tempója és indulási késése. Modell: az őr d-vel a dísz mögött áll, a játékos L = 4v utat fut a
+-- wardig; a küszöbtempójú játékos épp odaér, mielőtt az őr utoléri (6.5 stud elkapási sugár).
+function Config.NestGuardParams(biome)
+    local v = Config.WardCarrySpeed(biome)
+    local d = math.max(16, 6.5 + 8 + 0.3 * v)
+    local L = 4 * v
+    local W = nestGuardThreshold(biome)
+    local NG = Config.NestGuard
+    local g = NG.SpeedRatio * W
+    local tp = NG.ReactionSeconds + L / W
+    local delay = tp - (d + L - 6.5) / g
+    if delay < NG.MinDelay then
+        delay = NG.MinDelay
+        g = (d + L - 6.5) / math.max(0.3, tp - delay)
+    end
+    return g, delay
+end
+
+-- Ajánlott Speed ennek a méretnek a biztonságos elviteléhez ebben a biomban (50-re felkerekítve); nil: a Speed-plafonnal sem
+function Config.NestRecSpeed(biome, sizeId)
+    local entry = biome.RequiredSpeed or 0
+    local target = nestGuardThreshold(biome) / Config.NestGuard.RecBuffer
+    if Config.WalkSpeed(entry, true, sizeId, false) >= target then
+        return entry
+    end
+    local cap = Config.Speed.Cap
+    if Config.WalkSpeed(cap, true, sizeId, false) < target then
+        return nil
+    end
+    local lo, hi = entry, cap
+    for _ = 1, 40 do
+        local mid = (lo + hi) / 2
+        if Config.WalkSpeed(mid, true, sizeId, false) >= target then
+            hi = mid
+        else
+            lo = mid
+        end
+    end
+    return math.ceil(hi / 50) * 50
+end
+
+-- Biom-zónák ------------------------------------------------------------------------------------------------
+local function nextBiomeReq(biome)
+    local entry = biome.RequiredSpeed or 0
+    local nextReq
+    for _, b in ipairs(Config.Biomes) do
+        if b.Index == (biome.Index or 0) + 1 then
+            nextReq = b.RequiredSpeed
+        end
+    end
+    return math.min(Config.Speed.Cap, nextReq or entry * 1.12)
+end
+
+local zoneCache = {}
+-- { {Biome, Index, Count, ZMin, ZMax, RowMin, RowMax, RequiredSpeed, RequiredRebirth}, ... } a biom elejétől
+function Config.BiomeZones(biome)
+    local hit = zoneCache[biome.Id]
+    if hit then
+        return hit
+    end
+    local zs = {}
+    for _, p in ipairs(biome.Nests or {}) do
+        table.insert(zs, p[3])
+    end
+    table.sort(zs)
+    local rows = {}
+    for _, z in ipairs(zs) do
+        local r = rows[#rows]
+        if r and z - r.Max <= Config.Zones.RowGap then
+            r.Max = z
+        else
+            table.insert(rows, { Min = z, Max = z })
+        end
+    end
+    if #rows == 0 then
+        rows = { { Min = biome.ZMin, Max = biome.ZMax } }
+    end
+    local entry = biome.RequiredSpeed or 0
+    local span = math.max(0, nextBiomeReq(biome) - entry) * Config.Zones.SpanShare
+    local out = {}
+    for k, r in ipairs(rows) do
+        local req = entry + (k - 1) / #rows * span
+        table.insert(out, {
+            Biome = biome,
+            Index = k,
+            Count = #rows,
+            ZMin = k == 1 and biome.ZMin or math.floor((rows[k - 1].Max + r.Min) / 2),
+            RowMin = r.Min,
+            RowMax = r.Max,
+            RequiredSpeed = k == 1 and entry or math.floor(req / 50 + 0.5) * 50,
+            RequiredRebirth = biome.RequiredRebirth or 0,
+        })
+    end
+    for k, z in ipairs(out) do
+        z.ZMax = out[k + 1] and out[k + 1].ZMin or biome.ZMax
+    end
+    zoneCache[biome.Id] = out
+    return out
+end
+
+function Config.ZoneAtZ(z)
+    for _, b in ipairs(Config.Biomes) do
+        if z >= b.ZMin and z < b.ZMax then
+            for _, zone in ipairs(Config.BiomeZones(b)) do
+                if z >= zone.ZMin and z < zone.ZMax then
+                    return zone
+                end
+            end
+        end
+    end
+    return nil
+end
+
+function Config.ZoneOpen(zone, speed, rebirths)
+    return (speed or 0) >= zone.RequiredSpeed and (rebirths or 0) >= zone.RequiredRebirth
+end
+
+-- Fészek-dísz mérete a zónája (sora) és oldala szerint; rnd: 0..1 a "Big" sorsolásához.
+-- Giant csak ott, ahol a Speed-plafonnal elvihető.
+function Config.NestSize(biome, pos, rnd)
+    local zone = Config.ZoneAtZ(pos.Z) or { Index = 1, Count = 3 }
+    local rows = Config.Zones.SizeRows[zone.Count] or Config.Zones.SizeRows[3]
+    local row = rows[math.clamp(math.floor((zone.Index - 1) / math.max(1, zone.Count - 1) * (#rows - 1) + 0.5) + 1, 1, #rows)]
+    local id = pos.X < 0 and row[1] or row[2]
+    if id == "Big" then
+        id = ((rnd or 1) < Config.BigGiantChance and Config.NestRecSpeed(biome, "Giant")) and "Giant" or "Large"
+    end
+    return id
+end
+
+-- Speed Rush termék: ennyi Speedet ad most (a jelenlegi Speed %-a, legalább MinSpeed, 50-re kerekítve)
+function Config.SpeedRushAmount(speed)
+    local e
+    for _, x in ipairs(Config.Monetization.Entries) do
+        if x.Id == "SpeedRush" then
+            e = x
+        end
+    end
+    if not e then
+        return 0
+    end
+    local raw = math.max(e.MinSpeed, (speed or 0) * e.SpeedPercent)
+    return math.floor(raw / 50 + 0.5) * 50
 end
 
 -- Economy V3: a szint és a Speed már nem szorozza a pénzt (a Speed hozzáférést ad, a szint shop-jogot)

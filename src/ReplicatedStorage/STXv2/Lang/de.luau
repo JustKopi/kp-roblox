@@ -732,7 +732,17 @@ return {
     ["Krampus got away! Consolation: {1} and {2} XP"] = "Krampus ist entwischt! Trostpreis: {1} und {2} XP",
 
     -- Names are replaced inside every translated text.
+    -- Speed Rush ajánlat, biom-zónák
+    ["Instantly gain +{1} Speed (at least +{2}). Faster running, faster carrying."] = "Sofort +{1} Tempo (mindestens +{2}). Schneller rennen, schneller tragen.",
+    ["Speed Rush: +{1} Speed!"] = "Tempo-Schub: +{1} Tempo!",
+    ["Caught!"] = "Erwischt!",
+    ["You were too slow with this ornament.\nAbout <b>+{1} Speed</b> would outrun this guard."] = "Mit dieser Kugel warst du zu langsam.\nMit etwa <b>+{1} Tempo</b> hängst du diesen Wächter ab.",
+    ["So close! More Speed helps you escape faster."] = "Knapp! Mit mehr Tempo entkommst du leichter.",
+    ["+{1} Speed  R$ {2}"] = "+{1} Tempo  R$ {2}",
+    ["Zone {1} needs {2} Speed – train on a treadmill!"] = "Zone {1} braucht {2} Tempo – trainiere auf dem Laufband!",
+    ["Zone {1}\n{2} Speed"] = "Zone {1}\n{2} Tempo",
     _Names = {
+        ["Speed Rush"] = "Tempo-Schub",
         -- ==== V4: Biomes ====
         ["Moonlit Timberyard"] = "Mondschein-Holzplatz",
         ["Frostbell Harbor"] = "Frostglockenhafen",

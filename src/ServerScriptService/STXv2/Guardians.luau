@@ -11,8 +11,7 @@ local Guardians = { List = {} }
 
 -- V4 menekülési képlet (EscapeRules): a biome-küszöbből számolt hordási sebesség, nem a játékosé
 local function carrySpeed(biome): number
-	local S = math.min(60000, biome.RequiredSpeed or 0)
-	return (22 + math.min(130, 1.3 * math.sqrt(S))) * 0.85
+	return Config.WardCarrySpeed(biome)
 end
 
 -- escape ward: a fészektől a kijárat (hub, -Z) felé L = 4v távolságra; elérésekor a tojás őrei visszafordulnak
@@ -70,6 +69,7 @@ local function buildOne(nest, spec, leadHome)
 		Status = status,
 		Role = spec and spec.Role or "Pursuer",
 		Speed = def.Speed + (spec and spec.SpeedAdjust or 0),
+		SpeedAdjust = spec and spec.SpeedAdjust or 0,
 		Delay = spec and spec.Delay or 0,
 		WardZ = wardZ(nest),
 	}
@@ -94,6 +94,32 @@ local function build(nest)
 	return list
 end
 
+-- Elkapás után Speed Rush ajánlat ------------------------------------------------------------------------
+local OFFER = Config.Monetization.CaughtOffer
+
+local function caughtOffer(player: Player, g, sizeId: string?)
+	local s = Core.S[player]
+	if not OFFER or not OFFER.Enabled or not s then
+		return
+	end
+	s.catches = (s.catches or 0) + 1
+	local t = os.clock()
+	if s.catches < OFFER.MinCatches or t - (s.joinedAt or t) < OFFER.GraceSeconds or t - (s.lastCaughtOffer or -1e9) < OFFER.CooldownSeconds then
+		return
+	end
+	s.lastCaughtOffer = t
+	local cur = s.profile.Speed or 0
+	-- ennyi Speeddel lehetett volna biztonságosan elvinni ezt a méretet (Config.NestRecSpeed); nil: csak ügyességgel
+	local need = Config.NestRecSpeed(g.Nest.Biome, sizeId or "Regular")
+	local gap = need and math.max(0, math.ceil((need - cur) / 10) * 10) or 0
+	local e = Data.Product[OFFER.Product]
+	task.delay(AI.CaughtRagdollSeconds + 0.5, function()
+		if player.Parent then
+			Core.Popup(player, { Kind = "CaughtOffer", Id = OFFER.Product, Gap = gap, Gain = Config.SpeedRushAmount(cur), Robux = e and e.SuggestedRobux or 0 })
+		end
+	end)
+end
+
 local function catch(g, player: Player)
 	local s = Core.S[player]
 	if not s or (s.guardImmuneUntil or 0) > os.clock() then
@@ -107,6 +133,7 @@ local function catch(g, player: Player)
 	end
 	local root = Core.Root(player)
 	local hum = Core.Humanoid(player)
+	local sizeId = s.carrying and s.carrying.SizeId
 	-- a tojás visszamegy a fészekre (ha ledobott tojásért ment, a saját fészkére)
 	Eggs.ReturnToNest(player, g.Nest)
 	s.guardImmuneUntil = os.clock() + AI.CaughtInvulnerabilitySeconds
@@ -129,6 +156,7 @@ local function catch(g, player: Player)
 	g.Npc:SignalAttack("Pounce", 0.12) -- kliens: elkapó ugrás
 	g.State = "Return"
 	g.Target = nil
+	caughtOffer(player, g, sizeId)
 end
 
 -- Great Tree Heist: minden őr a tolvajra vadászik (Heist.luau hívja) ----------------------------------------
@@ -231,11 +259,15 @@ local function onPicked(player: Player, E, nest)
 	end
 	for _, g in ipairs(Guardians.List) do
 		if g.Nest == nest and g.State ~= "Hunt" then
+			-- a biom fészek-őr tempója és késése (Config.NestGuardParams); a nagyobb dísz a játékost lassítja
+			local gs, gd = Config.NestGuardParams(nest.Biome)
+			g.Speed = math.max(1, gs + (g.SpeedAdjust or 0))
+			g.NestDelay = gd
 			g.State = "Chase"
 			g.Target = player
 			g.Egg = E
 			g.ChaseStart = os.clock()
-			g.PursueAt = os.clock() + (g.Def.PursuitDelaySeconds or 0) + (g.Delay or 0)
+			g.PursueAt = os.clock() + (g.NestDelay or g.Def.PursuitDelaySeconds or 0) + (g.Delay or 0)
 			g.Npc:SignalAttack("Alert", math.min(math.max(g.Def.PursuitDelaySeconds or 1, 0.4), 1.2)) -- kliens: felágaskodás / üvöltés
 			g.Npc:SetAnimState("Chase")
 			if g.Role ~= "Flanker" then

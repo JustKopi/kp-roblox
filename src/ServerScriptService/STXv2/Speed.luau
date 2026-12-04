@@ -127,6 +127,19 @@ local function tick(dt: number)
 						Core.Toast(player, ("%s needs %s Speed – train on a treadmill!"):format(b.Name, Core.Format.Money(b.RequiredSpeed)), "Warn")
 					end
 				end
+			elseif b and math.abs(pos.X) < 240 and not s.adminNoGates then
+				-- biom-zóna (fészek-sor) kapuja: csak a biom fő területén (az oldalsó boss-platformok szabadok)
+				local zone = Config.ZoneAtZ(pos.Z)
+				if zone and not Config.ZoneOpen(zone, p.Speed, p.Rebirths) then
+					local back = Vector3.new(pos.X, math.max(pos.Y, 0) + 1, zone.ZMin + SP.GateEjectZOffset)
+					s.allowTeleportUntil = os.clock() + 1
+					root.CFrame = CFrame.new(back) * CFrame.Angles(0, math.pi, 0)
+					root.AssemblyLinearVelocity = Vector3.zero
+					if os.clock() - (s.lastGateToast or 0) > 3 then
+						s.lastGateToast = os.clock()
+						Core.Toast(player, ("Zone %d needs %s Speed – train on a treadmill!"):format(zone.Index, Core.Format.Money(zone.RequiredSpeed)), "Warn")
+					end
+				end
 			end
 			-- training: egy tickben pontosan egy aktivitás (pad > Loop > egyéb futás)
 			local zone, plotIdx = Speed.ZoneAt(pos)

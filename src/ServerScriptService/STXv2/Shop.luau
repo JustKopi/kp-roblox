@@ -266,6 +266,12 @@ local function grant(player: Player, entry, mock: boolean)
 	elseif entry.Id == "CarolBoost10" then
 		p.BoostSeconds = math.min(entry.MaxBankedSeconds, (p.BoostSeconds or 0) + entry.DurationSeconds)
 		Core.Toast(player, "Carol Boost: x2 training for 10 training minutes! (biome limits apply)", "Good")
+	elseif entry.Id == "SpeedRush" then
+		local before = p.Speed or 0
+		p.Speed = math.min(Config.Speed.Cap, before + Config.SpeedRushAmount(before))
+		local got = math.floor(p.Speed - before)
+		player:SetAttribute("Speed", math.floor(p.Speed))
+		Core.Toast(player, ("Speed Rush: +%s Speed!"):format(Core.Format.Money(got)), "Good")
 	elseif entry.Cosmetic == "ThankYouMessage" then
 		Core.Toast(player, "Thanks for the cocoa cheer!", "Good")
 	elseif entry.Cosmetic then

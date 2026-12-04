@@ -104,6 +104,33 @@ player:GetAttributeChangedSignal("Speed"):Connect(updateGates)
 player:GetAttributeChangedSignal("Rebirths"):Connect(updateGates)
 task.defer(updateGates)
 
+-- Díszek ajánlott Speedje: zöld, ha megvan, piros, ha még nincs --------------------------------------------
+local REC_OK, REC_LOW = Color3.fromRGB(120, 235, 120), Color3.fromRGB(255, 110, 100)
+local function colorRec(m: Instance)
+	local rec = m:GetAttribute("RecSpeed")
+	local tag = rec and m:IsA("Model") and m.PrimaryPart and m.PrimaryPart:FindFirstChild("Tag")
+	local lbl = tag and tag:FindFirstChild("RecSpeed")
+	if lbl then
+		lbl.TextColor3 = (player:GetAttribute("Speed") or 0) >= rec and REC_OK or REC_LOW
+	end
+end
+task.spawn(function()
+	local eggs = worldRoot and worldRoot:WaitForChild("Eggs", 30)
+	if not eggs then
+		return
+	end
+	eggs.ChildAdded:Connect(function(m)
+		task.defer(colorRec, m)
+	end)
+	local function all()
+		for _, m in ipairs(eggs:GetChildren()) do
+			colorRec(m)
+		end
+	end
+	player:GetAttributeChangedSignal("Speed"):Connect(all)
+	all()
+end)
+
 -- Bázis-zár: bezárt mező mindenkinek szilárd fal, kivéve a tulajdonost (helyi ütközés);
 -- a tulajdonosnak áttetszőbb, hogy bentről ne vakítson.
 local function watchLockField(ff: BasePart)

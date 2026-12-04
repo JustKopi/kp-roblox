@@ -2054,6 +2054,15 @@ function UI.Popup(d)
 		UI.ShowPopup("REBIRTH " .. d.Count .. "!", "Income +10% and training +25% for each rebirth. Keep going!", C.Gold)
 	elseif k == "RaidAlert" then
 		UI.PlaySound("Bad")
+	elseif k == "CaughtOffer" then
+		local body = d.Gap > 0 and ("You were too slow with this ornament.\nAbout <b>+%s Speed</b> would outrun this guard."):format(Format.Money(d.Gap))
+			or "So close! More Speed helps you escape faster."
+		UI.ShowPopup("Caught!", body, C.Danger, {
+			{ ("+%s Speed  R$ %d"):format(Format.Money(d.Gain), d.Robux), Color3.fromRGB(40, 160, 90), function()
+				send("Product", { Id = d.Id })
+			end },
+			{ "Train", Color3.fromRGB(70, 120, 190) },
+		})
 	elseif k == "Product" then
 		local e = Data.Product[d.Id]
 		if e and not UI.IsOpen() and not popupBusy then

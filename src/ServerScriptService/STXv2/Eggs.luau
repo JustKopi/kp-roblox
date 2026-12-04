@@ -81,6 +81,12 @@ local function rarityText(rarity: string)
 	return rarity:upper()
 end
 
+-- a dísz mérete a világban (Tiny kisebb, Giant nagyobb); a kézben ennek a 0.6-a
+function Eggs.SizeScale(info): number
+	local size = Data.Size[info.SizeId or "Regular"]
+	return size and size.ModelScale or 1
+end
+
 function Eggs.MakeEggModel(info, scale: number?, withTag: boolean?)
 	local egg = Data.Egg[info.EggId]
 	local s = scale or 1
@@ -97,6 +103,14 @@ function Eggs.MakeEggModel(info, scale: number?, withTag: boolean?)
 		RB.Label(bb, rarityText(egg.Rarity) .. " • " .. Format.Time(egg.HatchSeconds), Color3.new(1, 1, 1), 16, 22, false)
 		local reveal = RB.Label(bb, "Will hatch: " .. mutTxt .. pet.Name, Data.RarityColor(pet.Rarity), 18, 40, false)
 		reveal.Name = "Reveal"
+		-- méret + ajánlott Speed (a kliens színezi: zöld, ha megvan, piros, ha nincs)
+		if info.RecSpeed then
+			bb.Size = UDim2.fromOffset(200, 88)
+			local sz = RB.Label(bb, ("%s • %s Speed"):format(info.SizeId or "Regular", Format.Money(info.RecSpeed)), Color3.fromRGB(255, 230, 120), 20, 62, false)
+			sz.Name = "RecSpeed"
+			m:SetAttribute("RecSpeed", info.RecSpeed)
+		end
+		m:SetAttribute("SizeId", info.SizeId)
 	end
 	return m
 end
@@ -147,7 +161,10 @@ function Eggs.SpawnAtNest(nest)
 	if Core.Flags.Snowstorm then
 		opts = { MutationWeights = Data.Event.Snowstorm.NewEggMutationWeights }
 	end
+	opts = opts or {}
+	opts.SizeId = Config.NestSize(nest.Biome, nest.Position, Core.Rng:NextNumber())
 	local info = Eggs.Roll(pick.Id, opts)
+	info.RecSpeed = Config.NestRecSpeed(nest.Biome, info.SizeId)
 	local E = info
 	E.State = "Nest"
 	E.Nest = nest
@@ -156,8 +173,9 @@ function Eggs.SpawnAtNest(nest)
 	E.Biome = nest.Biome.Id
 	E.SpawnedAt = now()
 	E.InStorm = Core.Flags.Snowstorm
-	E.Model = Eggs.MakeEggModel(info, 1)
-	E.Model:PivotTo(CFrame.new(nest.Position + Vector3.new(0, ER.NestEggYOffset or 1.2, 0)))
+	local sc = Eggs.SizeScale(info)
+	E.Model = Eggs.MakeEggModel(info, sc)
+	E.Model:PivotTo(CFrame.new(nest.Position + Vector3.new(0, (ER.NestEggYOffset or 1.2) * sc, 0)))
 	E.Model.Parent = World.EggsFolder
 	attachPrompt(E, "Take Ornament", ER.PickupChannelSeconds)
 	nest.Egg = E
@@ -172,8 +190,9 @@ function Eggs.SpawnLoose(info, pos: Vector3, source: string, ttl: number?)
 	E.Biome = (Data.BiomeAtZ(pos.Z) or {}).Id
 	E.SpawnedAt = now()
 	E.DropExpire = now() + (ttl or ER.DropLifetimeSeconds)
-	E.Model = Eggs.MakeEggModel(info, 1)
-	E.Model:PivotTo(CFrame.new(pos.X, 1.2, pos.Z))
+	local sc = Eggs.SizeScale(info)
+	E.Model = Eggs.MakeEggModel(info, sc)
+	E.Model:PivotTo(CFrame.new(pos.X, 1.2 * sc, pos.Z))
 	E.Model.Parent = World.EggsFolder
 	attachPrompt(E, "Take Ornament", 0.3)
 	Eggs.Live[E.GUID] = E
@@ -197,7 +216,12 @@ end
 
 local function canEnterAt(s, pos: Vector3): boolean
 	local b = Data.BiomeAtZ(pos.Z)
-	return (not b) or Config.BiomeOpen(b, s.profile.Speed, s.profile.Rebirths)
+	if b and not Config.BiomeOpen(b, s.profile.Speed, s.profile.Rebirths) then
+		return false
+	end
+	-- biom-zóna (fészek-sor) saját Speed-kapuja
+	local zone = Config.ZoneAtZ(pos.Z)
+	return (not zone) or Config.ZoneOpen(zone, s.profile.Speed, s.profile.Rebirths)
 end
 
 function Eggs.TryPickup(player: Player, E)
@@ -296,12 +320,13 @@ function Eggs.Drop(player: Player, reason: string?)
 	E.Model = nil
 	E.Carrier = nil
 	-- rebuild a fresh anchored model on the ground
-	local ground = Vector3.new(pos.X + Core.Rng:NextNumber(-2, 2), 1.2, pos.Z + Core.Rng:NextNumber(-2, 2))
+	local sc = Eggs.SizeScale(E)
+	local ground = Vector3.new(pos.X + Core.Rng:NextNumber(-2, 2), 1.2 * sc, pos.Z + Core.Rng:NextNumber(-2, 2))
 	E.State = "Dropped"
 	E.DropExpire = now() + ER.DropLifetimeSeconds
 	E.PriorityUser = player.UserId
 	E.PriorityUntil = now() + ER.DropFormerOwnerPrioritySeconds
-	E.Model = Eggs.MakeEggModel(E, 1)
+	E.Model = Eggs.MakeEggModel(E, sc)
 	E.Model:PivotTo(CFrame.new(ground))
 	E.Model.Parent = World.EggsFolder
 	attachPrompt(E, "Take Ornament", 0.3)
@@ -333,8 +358,9 @@ function Eggs.ReturnToNest(player: Player, nest)
 		E.SpawnedAt = now()
 		E.DropExpire = nil
 		E.PriorityUser = nil
-		E.Model = Eggs.MakeEggModel(E, 1)
-		E.Model:PivotTo(CFrame.new(nest.Position + Vector3.new(0, ER.NestEggYOffset or 1.2, 0)))
+		local sc = Eggs.SizeScale(E)
+		E.Model = Eggs.MakeEggModel(E, sc)
+		E.Model:PivotTo(CFrame.new(nest.Position + Vector3.new(0, (ER.NestEggYOffset or 1.2) * sc, 0)))
 		E.Model.Parent = World.EggsFolder
 		attachPrompt(E, "Take Ornament", ER.PickupChannelSeconds)
 		nest.Egg = E

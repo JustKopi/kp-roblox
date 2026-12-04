@@ -732,7 +732,17 @@ return {
     ["Krampus got away! Consolation: {1} and {2} XP"] = "Krampus uniká! Cena útechy: {1} a {2} XP",
 
     -- Names are replaced inside every translated text.
+    -- Speed Rush ajánlat, biom-zónák
+    ["Instantly gain +{1} Speed (at least +{2}). Faster running, faster carrying."] = "Okamžite +{1} rýchlosti (aspoň +{2}). Rýchlejší beh, rýchlejšie nosenie.",
+    ["Speed Rush: +{1} Speed!"] = "Rýchlostný nápor: +{1} rýchlosti!",
+    ["Caught!"] = "Chytili ťa!",
+    ["You were too slow with this ornament.\nAbout <b>+{1} Speed</b> would outrun this guard."] = "S touto ozdobou si bol príliš pomalý.\nAsi <b>+{1} rýchlosti</b> by stačilo utiecť tomuto strážcovi.",
+    ["So close! More Speed helps you escape faster."] = "Tesne! S väčšou rýchlosťou utečieš ľahšie.",
+    ["+{1} Speed  R$ {2}"] = "+{1} rýchlosti  R$ {2}",
+    ["Zone {1} needs {2} Speed – train on a treadmill!"] = "Zóna {1} vyžaduje {2} rýchlosti – trénuj na bežiacom páse!",
+    ["Zone {1}\n{2} Speed"] = "Zóna {1}\n{2} rýchlosti",
     _Names = {
+        ["Speed Rush"] = "Rýchlostný nápor",
         -- ==== V4: Biomes ====
         ["Moonlit Timberyard"] = "Mesačná píla",
         ["Frostbell Harbor"] = "Prístav Mrazivých zvonov",

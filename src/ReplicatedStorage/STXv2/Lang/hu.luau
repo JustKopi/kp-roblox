@@ -766,7 +766,17 @@ return {
     ["Krampus got away! Consolation: {1} and {2} XP"] = "Krampus meglépett! Vigaszdíj: {1} és {2} XP",
 
     -- ==== Names ====
+    -- Speed Rush ajánlat, biom-zónák
+    ["Instantly gain +{1} Speed (at least +{2}). Faster running, faster carrying."] = "Azonnal +{1} sebesség (legalább +{2}). Gyorsabb futás, gyorsabb cipelés.",
+    ["Speed Rush: +{1} Speed!"] = "Sebességlöket: +{1} sebesség!",
+    ["Caught!"] = "Elkaptak!",
+    ["You were too slow with this ornament.\nAbout <b>+{1} Speed</b> would outrun this guard."] = "Túl lassú voltál ezzel a dísszel.\nKb. <b>+{1} sebességgel</b> lehagynád ezt az őrt.",
+    ["So close! More Speed helps you escape faster."] = "Majdnem! Több sebességgel könnyebben megszöksz.",
+    ["+{1} Speed  R$ {2}"] = "+{1} sebesség  R$ {2}",
+    ["Zone {1} needs {2} Speed – train on a treadmill!"] = "A(z) {1}. zónához {2} sebesség kell – eddz futópadon!",
+    ["Zone {1}\n{2} Speed"] = "{1}. zóna\n{2} sebesség",
     _Names = {
+        ["Speed Rush"] = "Sebességlöket",
         -- ==== V4: Biomes ====
         ["Moonlit Timberyard"] = "Holdfényes fatelep",
         ["Frostbell Harbor"] = "Dérharang-kikötő",
