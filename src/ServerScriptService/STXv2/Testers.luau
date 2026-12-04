@@ -18,8 +18,13 @@ local TESTER_NAMES = { "FoxYYY88" }
 -- Csoport-tulajdonú játéknál: ettől a ranktól felfelé mindenki tesztelő (pl. egy "Tester" rang száma). 0 = nincs.
 local GROUP_MIN_RANK = 0
 
+-- Adminok UserId-je (az admin panel és a fej fölötti ADMIN felirat is ezt használja), pl. { 12345678 }
+local ADMIN_IDS = {}
+
 local Testers = {}
+Testers.AdminIds = ADMIN_IDS
 local cache = {}
+local roleCache = {}
 
 local names = {}
 for _, n in ipairs(TESTER_NAMES) do
@@ -43,8 +48,36 @@ function Testers.Is(player: Player): boolean
 	return ok
 end
 
+-- A fej fölötti rang-felirat: "OWNER" (a játék tulajdonosa / csoportnál a 255-ös rang), "ADMIN", "TESTER" vagy nil.
+function Testers.Role(player: Player): string?
+	local hit = roleCache[player]
+	if hit ~= nil then
+		return hit or nil
+	end
+	local role = false
+	if game.CreatorType == Enum.CreatorType.User and player.UserId == game.CreatorId then
+		role = "OWNER"
+	elseif game.CreatorType == Enum.CreatorType.Group then
+		local s, rank = pcall(player.GetRankInGroup, player, game.CreatorId)
+		if s and rank >= 255 then
+			role = "OWNER"
+		elseif s and rank >= 254 then
+			role = "ADMIN"
+		end
+	end
+	if not role and table.find(ADMIN_IDS, player.UserId) then
+		role = "ADMIN"
+	end
+	if not role and Testers.Is(player) then
+		role = "TESTER"
+	end
+	roleCache[player] = role
+	return role or nil
+end
+
 Players.PlayerRemoving:Connect(function(player)
 	cache[player] = nil
+	roleCache[player] = nil
 end)
 
 return Testers

@@ -5,6 +5,7 @@ local World = require(script.Parent.World)
 local RunLoop = require(script.Parent.RunLoop)
 local Config, Data = Core.Config, Core.Data
 local SP = Config.Speed
+local Trails = require(game:GetService("ReplicatedStorage"):WaitForChild("STXv2"):WaitForChild("TrailConfig"))
 -- Economy V3: egyetlen munka-képlet (pad > Loop > futás), plafon biome-onként, csökkenő hozam (design/ECONOMY_V3.md 2.2)
 
 local Speed = {}
@@ -85,6 +86,12 @@ function Speed.ApplyWalk(player: Player, s)
 		ws = s.heistWalk
 	elseif s.heist == "Carry" then
 		ws *= 0.9
+	end
+	-- trail futási bónusza (TrailConfig.SpeedBonus); az aréna / heist fix tempóját nem módosítja
+	local trail = player:GetAttribute("Trail")
+	local tdef = trail and Trails.ById[trail]
+	if tdef and tdef.SpeedBonus and not s.inArena and not s.heistWalk then
+		ws *= 1 + tdef.SpeedBonus
 	end
 	if s.adminWalk then
 		ws = s.adminWalk -- admin panel felülírás
@@ -179,15 +186,14 @@ local function tick(dt: number)
 			elseif RunLoop.Track(player, s, pos, moving and not busy) then
 				activity = "Loop"
 				loopRunners += 1
-			elseif moving then
-				activity = "Run"
 			end
+			-- sima futás és álldogálás nem edz: Speed csak futópadon (és a futókörön) nő
 			if s.inArena or s.heist then
 				activity = nil
 			end
 			s.activity = activity
 			local crowd = RunLoop.CrowdMult()
-			local work = Speed.Work(s, activity, crowd)
+			local work = activity and Speed.Work(s, activity, crowd) or 0
 			p.Speed = Config.AddSpeedWork(p.Speed, work * dt, p.Rebirths)
 			s.gain = Config.EffectiveSpeedGain(p.Speed, work, p.Rebirths)
 			p.RunOnlineSeconds = (p.RunOnlineSeconds or 0) + dt

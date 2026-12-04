@@ -2936,6 +2936,7 @@ local Config = {
         ["Margins"] = { 0.7, 0.8, 0.85 },
         ["DefaultMargin"] = 0.88,
         ["SpeedRatio"] = 1.15,
+        ["ChaseRatio"] = 1, -- az őr tempója a zóna-küszöbhöz képest (a betonplaccig üldöz)
         ["RecBuffer"] = 0.97,
         ["ReactionSeconds"] = 0.4, -- a felvétel után ennyi idő, mire a játékos elindul
         ["MinDelay"] = 0.8, -- az őr legalább ennyit vár (riadó-animáció), mielőtt üldözni kezd
@@ -2946,6 +2947,7 @@ local Config = {
         ["TickSeconds"] = 0.1,
         ["Target"] = "EggGUIDCarrier",
         ["AbandonAtZ"] = 200,
+        ["MaxChaseSeconds"] = 300, -- biztonsági korlát: az őr a betonplaccig üldöz
         ["ChaseOnPickupEvenOutsideAggro"] = true,
         ["AggroWithoutEgg"] = false,
         ["CaughtRagdollSeconds"] = 1.2,
@@ -3365,7 +3367,7 @@ local Config = {
         ["RequireNoActiveBossCombat"] = true,
     },
     ["Monetization"] = {
-        ["LivePurchasesEnabled"] = false,
+        ["LivePurchasesEnabled"] = true,
         ["RequireRealIdBeforeEnable"] = true,
         ["UnknownProductReject"] = true,
         ["PaidEggsEnabled"] = false,
@@ -3377,36 +3379,36 @@ local Config = {
         -- Badge: kiemelő felirat. OneTime: profil-jelzővel egyszer vehető csomag.
         ["Entries"] = {
             -- Apró termékek (3–9 R$)
-            { ["Id"] = "CocoaTip", ["Type"] = "DeveloperProduct", ["Category"] = "Micro", ["Name"] = "Cocoa Cheer", ["SuggestedRobux"] = 3, ["MarketplaceId"] = 0, ["Cosmetic"] = "ThankYouMessage", ["Description"] = "A thank-you message. No gameplay bonus." },
-            { ["Id"] = "InstantHatch", ["Type"] = "DeveloperProduct", ["Category"] = "Micro", ["Name"] = "Instant Hatch", ["SuggestedRobux"] = 5, ["MarketplaceId"] = 0, ["Description"] = "The ornament with the longest timer hatches right now." },
-            { ["Id"] = "ShieldSmall", ["Type"] = "DeveloperProduct", ["Category"] = "Micro", ["Name"] = "Snow Shield - 15 minutes", ["SuggestedRobux"] = 5, ["MarketplaceId"] = 0, ["ShieldSeconds"] = 900, ["Description"] = "No one can steal from your pen for 15 minutes." },
-            { ["Id"] = "TrainBoostMini", ["Type"] = "DeveloperProduct", ["Category"] = "Micro", ["Name"] = "Carol Boost - 5 minutes", ["SuggestedRobux"] = 5, ["MarketplaceId"] = 0, ["TrainingMultiplier"] = 2, ["DurationSeconds"] = 300, ["Description"] = "2x training for 5 online training minutes." },
-            { ["Id"] = "SecondChance", ["Type"] = "DeveloperProduct", ["Category"] = "Micro", ["Name"] = "Second Chance", ["SuggestedRobux"] = 7, ["MarketplaceId"] = 0, ["MaxStored"] = 10, ["Description"] = "The next time a guard catches you, you keep the ornament." },
-            { ["Id"] = "HatchAll", ["Type"] = "DeveloperProduct", ["Category"] = "Micro", ["Name"] = "Hatch Everything", ["SuggestedRobux"] = 9, ["MarketplaceId"] = 0, ["Description"] = "Every ornament in your pen hatches right now." },
-            { ["Id"] = "MiniSpeed", ["Type"] = "DeveloperProduct", ["Category"] = "Micro", ["Name"] = "Speed Snack", ["SuggestedRobux"] = 9, ["MarketplaceId"] = 0, ["SpeedPercent"] = 0.05, ["MinSpeed"] = 150, ["Description"] = "Instantly gain +5% Speed (at least +150)." },
-            { ["Id"] = "PocketCash", ["Type"] = "DeveloperProduct", ["Category"] = "Micro", ["Name"] = "Pocket Money", ["SuggestedRobux"] = 9, ["MarketplaceId"] = 0, ["IncomeMinutes"] = 5, ["MinCash"] = 500, ["Description"] = "5 minutes of your income right now." },
+            { ["Id"] = "CocoaTip", ["Type"] = "DeveloperProduct", ["Category"] = "Micro", ["Name"] = "Cocoa Cheer", ["SuggestedRobux"] = 3, ["MarketplaceId"] = 3739570705, ["Cosmetic"] = "ThankYouMessage", ["Description"] = "A thank-you message. No gameplay bonus." },
+            { ["Id"] = "InstantHatch", ["Type"] = "DeveloperProduct", ["Category"] = "Micro", ["Name"] = "Instant Hatch", ["SuggestedRobux"] = 5, ["MarketplaceId"] = 3739570725, ["Description"] = "The ornament with the longest timer hatches right now." },
+            { ["Id"] = "ShieldSmall", ["Type"] = "DeveloperProduct", ["Category"] = "Micro", ["Name"] = "Snow Shield - 15 minutes", ["SuggestedRobux"] = 5, ["MarketplaceId"] = 3739570748, ["ShieldSeconds"] = 900, ["Description"] = "No one can steal from your pen for 15 minutes." },
+            { ["Id"] = "TrainBoostMini", ["Type"] = "DeveloperProduct", ["Category"] = "Micro", ["Name"] = "Carol Boost - 5 minutes", ["SuggestedRobux"] = 5, ["MarketplaceId"] = 3739570767, ["TrainingMultiplier"] = 2, ["DurationSeconds"] = 300, ["Description"] = "2x training for 5 online training minutes." },
+            { ["Id"] = "SecondChance", ["Type"] = "DeveloperProduct", ["Category"] = "Micro", ["Name"] = "Second Chance", ["SuggestedRobux"] = 7, ["MarketplaceId"] = 3739570779, ["MaxStored"] = 10, ["Description"] = "The next time a guard catches you, you keep the ornament." },
+            { ["Id"] = "HatchAll", ["Type"] = "DeveloperProduct", ["Category"] = "Micro", ["Name"] = "Hatch Everything", ["SuggestedRobux"] = 9, ["MarketplaceId"] = 3739570797, ["Description"] = "Every ornament in your pen hatches right now." },
+            { ["Id"] = "MiniSpeed", ["Type"] = "DeveloperProduct", ["Category"] = "Micro", ["Name"] = "Speed Snack", ["SuggestedRobux"] = 9, ["MarketplaceId"] = 3739570820, ["SpeedPercent"] = 0.05, ["MinSpeed"] = 150, ["Description"] = "Instantly gain +5% Speed (at least +150)." },
+            { ["Id"] = "PocketCash", ["Type"] = "DeveloperProduct", ["Category"] = "Micro", ["Name"] = "Pocket Money", ["SuggestedRobux"] = 9, ["MarketplaceId"] = 3739570837, ["IncomeMinutes"] = 5, ["MinCash"] = 500, ["Description"] = "5 minutes of your income right now." },
             -- Közepes termékek
-            { ["Id"] = "CashS", ["Type"] = "DeveloperProduct", ["Category"] = "Cash", ["Name"] = "Gift Sack", ["SuggestedRobux"] = 19, ["MarketplaceId"] = 0, ["IncomeMinutes"] = 20, ["MinCash"] = 2000, ["Description"] = "20 minutes of your income right now." },
-            { ["Id"] = "CashM", ["Type"] = "DeveloperProduct", ["Category"] = "Cash", ["Name"] = "Gift Sleigh", ["SuggestedRobux"] = 49, ["MarketplaceId"] = 0, ["IncomeMinutes"] = 60, ["MinCash"] = 6000, ["Description"] = "1 hour of your income right now." },
-            { ["Id"] = "CashL", ["Type"] = "DeveloperProduct", ["Category"] = "Cash", ["Name"] = "Santa's Vault", ["SuggestedRobux"] = 99, ["MarketplaceId"] = 0, ["IncomeMinutes"] = 180, ["MinCash"] = 20000, ["Badge"] = "BEST VALUE", ["Description"] = "3 hours of your income right now." },
-            { ["Id"] = "CarolBoost10", ["Type"] = "DeveloperProduct", ["Category"] = "Boost", ["Name"] = "Carol Boost - 30 minutes", ["SuggestedRobux"] = 25, ["MarketplaceId"] = 0, ["TrainingMultiplier"] = 2, ["DurationSeconds"] = 1800, ["MaxBankedSeconds"] = 14400, ["Description"] = "2x training for 30 online training minutes. Does not stack with Holly Motor." },
-            { ["Id"] = "ShieldLarge", ["Type"] = "DeveloperProduct", ["Category"] = "Boost", ["Name"] = "Snow Shield - 2 hours", ["SuggestedRobux"] = 25, ["MarketplaceId"] = 0, ["ShieldSeconds"] = 7200, ["Description"] = "No one can steal from your pen for 2 hours." },
+            { ["Id"] = "CashS", ["Type"] = "DeveloperProduct", ["Category"] = "Cash", ["Name"] = "Gift Sack", ["SuggestedRobux"] = 19, ["MarketplaceId"] = 3739570858, ["IncomeMinutes"] = 20, ["MinCash"] = 2000, ["Description"] = "20 minutes of your income right now." },
+            { ["Id"] = "CashM", ["Type"] = "DeveloperProduct", ["Category"] = "Cash", ["Name"] = "Gift Sleigh", ["SuggestedRobux"] = 49, ["MarketplaceId"] = 3739570881, ["IncomeMinutes"] = 60, ["MinCash"] = 6000, ["Description"] = "1 hour of your income right now." },
+            { ["Id"] = "CashL", ["Type"] = "DeveloperProduct", ["Category"] = "Cash", ["Name"] = "Santa's Vault", ["SuggestedRobux"] = 99, ["MarketplaceId"] = 3739570900, ["IncomeMinutes"] = 180, ["MinCash"] = 20000, ["Badge"] = "BEST VALUE", ["Description"] = "3 hours of your income right now." },
+            { ["Id"] = "CarolBoost10", ["Type"] = "DeveloperProduct", ["Category"] = "Boost", ["Name"] = "Carol Boost - 30 minutes", ["SuggestedRobux"] = 25, ["MarketplaceId"] = 3739570928, ["TrainingMultiplier"] = 2, ["DurationSeconds"] = 1800, ["MaxBankedSeconds"] = 14400, ["Description"] = "2x training for 30 online training minutes. Does not stack with Holly Motor." },
+            { ["Id"] = "ShieldLarge", ["Type"] = "DeveloperProduct", ["Category"] = "Boost", ["Name"] = "Snow Shield - 2 hours", ["SuggestedRobux"] = 25, ["MarketplaceId"] = 3739570950, ["ShieldSeconds"] = 7200, ["Description"] = "No one can steal from your pen for 2 hours." },
             {
                 ["Id"] = "SpeedRush",
                 ["Type"] = "DeveloperProduct",
                 ["Category"] = "Boost",
                 ["Name"] = "Speed Rush",
                 ["SuggestedRobux"] = 39,
-                ["MarketplaceId"] = 0,
+                ["MarketplaceId"] = 3739570970,
                 ["SpeedPercent"] = 0.2,
                 ["MinSpeed"] = 500,
                 ["Description"] = "Instantly gain +20% Speed (at least +500). Faster running, faster carrying.",
             },
-            { ["Id"] = "PenSlot", ["Type"] = "DeveloperProduct", ["Category"] = "Boost", ["Name"] = "Extra Pen Slot", ["SuggestedRobux"] = 49, ["MarketplaceId"] = 0, ["MaxBuys"] = 3, ["Description"] = "+1 permanent pen slot (up to 3)." },
+            { ["Id"] = "PenSlot", ["Type"] = "DeveloperProduct", ["Category"] = "Boost", ["Name"] = "Extra Pen Slot", ["SuggestedRobux"] = 49, ["MarketplaceId"] = 3739570993, ["MaxBuys"] = 3, ["Description"] = "+1 permanent pen slot (up to 3)." },
             -- Csomagok (egyszer vehetők)
             {
                 ["Id"] = "StarterPack", ["Type"] = "DeveloperProduct", ["Category"] = "Bundle", ["OneTime"] = "StarterPackBought",
-                ["Name"] = "Starter Pack", ["SuggestedRobux"] = 99, ["MarketplaceId"] = 0, ["Badge"] = "WORTH ~450 R$",
+                ["Name"] = "Starter Pack", ["SuggestedRobux"] = 99, ["MarketplaceId"] = 3739571012, ["Badge"] = "WORTH ~450 R$",
                 ["BoostSeconds"] = 1800, ["SpeedPercent"] = 0.5, ["MinSpeed"] = 750, ["IncomeMinutes"] = 60, ["MinCash"] = 6000,
                 ["Eggs"] = { { ["Size"] = "Large", ["MinRarity"] = "Rare", ["Count"] = 1 } },
                 ["Cosmetic"] = "StarterTrail", ["Title"] = "Early Elf",
@@ -3414,7 +3416,7 @@ local Config = {
             },
             {
                 ["Id"] = "MegaPack", ["Type"] = "DeveloperProduct", ["Category"] = "Bundle", ["OneTime"] = "MegaPackBought",
-                ["Name"] = "North Pole Mega Pack", ["SuggestedRobux"] = 799, ["MarketplaceId"] = 0,
+                ["Name"] = "North Pole Mega Pack", ["SuggestedRobux"] = 799, ["MarketplaceId"] = 3739571031,
                 ["BoostSeconds"] = 10800, ["ExtraSlots"] = 3, ["ShieldSeconds"] = 43200,
                 ["Eggs"] = { { ["Size"] = "Giant", ["MinRarity"] = "Rare", ["Count"] = 3 } },
                 ["Cosmetic"] = "MegaTrail", ["Title"] = "North Pole Tycoon",
@@ -3427,7 +3429,7 @@ local Config = {
                 ["Category"] = "Training",
                 ["Name"] = "Holly Motor",
                 ["SuggestedRobux"] = 249,
-                ["MarketplaceId"] = 0,
+                ["MarketplaceId"] = 2107789030,
                 ["TrainingMultiplier"] = 1.5,
                 ["Model"] = "PaidTreadmill",
                 ["Tier"] = 1,
@@ -3440,7 +3442,7 @@ local Config = {
                 ["Category"] = "Training",
                 ["Name"] = "Ruby Motor",
                 ["SuggestedRobux"] = 449,
-                ["MarketplaceId"] = 0,
+                ["MarketplaceId"] = 2111484904,
                 ["TrainingMultiplier"] = 2,
                 ["Model"] = "PaidTreadmill",
                 ["Tier"] = 2,
@@ -3453,7 +3455,7 @@ local Config = {
                 ["Category"] = "Training",
                 ["Name"] = "Aurora Motor",
                 ["SuggestedRobux"] = 649,
-                ["MarketplaceId"] = 0,
+                ["MarketplaceId"] = 2108526911,
                 ["TrainingMultiplier"] = 3,
                 ["Model"] = "PaidTreadmill",
                 ["Tier"] = 3,
@@ -3462,19 +3464,19 @@ local Config = {
                 ["Description"] = "Train 3x faster. Same speed cap and gates.",
             },
             -- Örök bérletek
-            { ["Id"] = "FastHatchPass", ["Type"] = "GamePass", ["Category"] = "Pass", ["Name"] = "Fast Hatch", ["SuggestedRobux"] = 149, ["MarketplaceId"] = 0, ["HatchSpeed"] = 2, ["Description"] = "Ornaments hatch twice as fast. Forever." },
-            { ["Id"] = "ExtraHatchersPass", ["Type"] = "GamePass", ["Category"] = "Pass", ["Name"] = "Twin Hatchers", ["SuggestedRobux"] = 199, ["MarketplaceId"] = 0, ["ExtraHatchers"] = 2, ["Description"] = "+2 hatchers: hatch 2 more ornaments at once. Forever." },
-            { ["Id"] = "VIPPass", ["Type"] = "GamePass", ["Category"] = "Pass", ["Name"] = "VIP", ["SuggestedRobux"] = 299, ["MarketplaceId"] = 0, ["CashBonus"] = 0.1, ["Title"] = "VIP", ["Description"] = "+10% Cash, golden VIP tag above your head and a VIP title." },
-            { ["Id"] = "DoubleCashPass", ["Type"] = "GamePass", ["Category"] = "Pass", ["Name"] = "Double Cash", ["SuggestedRobux"] = 399, ["MarketplaceId"] = 0, ["CashMultiplier"] = 2, ["Description"] = "All pet income x2. During Double Cash events: x3." },
+            { ["Id"] = "FastHatchPass", ["Type"] = "GamePass", ["Category"] = "Pass", ["Name"] = "Fast Hatch", ["SuggestedRobux"] = 149, ["MarketplaceId"] = 2111538889, ["HatchSpeed"] = 2, ["Description"] = "Ornaments hatch twice as fast. Forever." },
+            { ["Id"] = "ExtraHatchersPass", ["Type"] = "GamePass", ["Category"] = "Pass", ["Name"] = "Twin Hatchers", ["SuggestedRobux"] = 199, ["MarketplaceId"] = 2110485039, ["ExtraHatchers"] = 2, ["Description"] = "+2 hatchers: hatch 2 more ornaments at once. Forever." },
+            { ["Id"] = "VIPPass", ["Type"] = "GamePass", ["Category"] = "Pass", ["Name"] = "VIP", ["SuggestedRobux"] = 299, ["MarketplaceId"] = 2109348027, ["CashBonus"] = 0.1, ["Title"] = "VIP", ["Description"] = "+10% Cash, golden VIP tag above your head and a VIP title." },
+            { ["Id"] = "DoubleCashPass", ["Type"] = "GamePass", ["Category"] = "Pass", ["Name"] = "Double Cash", ["SuggestedRobux"] = 399, ["MarketplaceId"] = 2111088911, ["CashMultiplier"] = 2, ["Description"] = "All pet income x2. During Double Cash events: x3." },
             {
                 ["Id"] = "GoldRunnerStyle",
                 ["Type"] = "GamePass",
                 ["Category"] = "Style",
                 ["Name"] = "Gilded Runner Style",
                 ["SuggestedRobux"] = 79,
-                ["MarketplaceId"] = 0,
+                ["MarketplaceId"] = 2107669095,
                 ["Cosmetic"] = "GoldTrail",
-                ["Description"] = "Golden trail. No stat bonus.",
+                ["Description"] = "Golden trail: +10% run speed.",
             },
             {
                 ["Id"] = "LanternLodgeStyle",
@@ -3482,7 +3484,7 @@ local Config = {
                 ["Category"] = "Style",
                 ["Name"] = "Lantern Lodge Style",
                 ["SuggestedRobux"] = 99,
-                ["MarketplaceId"] = 0,
+                ["MarketplaceId"] = 2107483081,
                 ["Cosmetic"] = "LanternLodge",
                 ["Description"] = "Extra lanterns and gold fence colors. No stat bonus.",
             },
@@ -3819,34 +3821,30 @@ function Config.WardCarrySpeed(biome)
     return (22 + math.min(130, 1.3 * math.sqrt(S))) * 0.85
 end
 
-local function nestGuardThreshold(biome)
-    local NG = Config.NestGuard
-    local margin = NG.Margins[biome.Index or 0] or NG.DefaultMargin
-    return margin * Config.WalkSpeed(biome.RequiredSpeed or 0, true, "Regular", false)
+-- a fészek zónájának (sorának) belépési Speedje: a mélyebb, gyorsabb zónákban gyorsabbak az őrök is
+local function zoneEntrySpeed(biome, pos)
+    local zone = pos and Config.ZoneAtZ(pos.Z)
+    return math.max(biome.RequiredSpeed or 0, zone and zone.RequiredSpeed or 0)
 end
 
--- A biom fészek-őreinek tempója és indulási késése. Modell: az őr d-vel a dísz mögött áll, a játékos L = 4v utat fut a
--- wardig; a küszöbtempójú játékos épp odaér, mielőtt az őr utoléri (6.5 stud elkapási sugár).
-function Config.NestGuardParams(biome)
-    local v = Config.WardCarrySpeed(biome)
-    local d = math.max(16, 6.5 + 8 + 0.3 * v)
-    local L = 4 * v
-    local W = nestGuardThreshold(biome)
+local function nestGuardThreshold(biome, pos)
     local NG = Config.NestGuard
-    local g = NG.SpeedRatio * W
-    local tp = NG.ReactionSeconds + L / W
-    local delay = tp - (d + L - 6.5) / g
-    if delay < NG.MinDelay then
-        delay = NG.MinDelay
-        g = (d + L - 6.5) / math.max(0.3, tp - delay)
-    end
-    return g, delay
+    local margin = NG.Margins[biome.Index or 0] or NG.DefaultMargin
+    return margin * Config.WalkSpeed(zoneEntrySpeed(biome, pos), true, "Regular", false)
+end
+
+-- A fészek-őrök tempója és indulási késése. Az őr a betonplaccig (GuardianAI.AbandonAtZ) üldöz, ezért csak az szökik meg,
+-- aki a díszt cipelve gyorsabb nála. Az őr tempója a zóna küszöbe (Margin × a zóna belépési Speedjén Regular díszt
+-- cipelő játékos tempója) × ChaseRatio: a belépési Speeddel egy Regular dísz épp elvihető, a nagyobbakhoz több Speed kell.
+function Config.NestGuardParams(biome, pos)
+    local NG = Config.NestGuard
+    return nestGuardThreshold(biome, pos) * (NG.ChaseRatio or 1), NG.MinDelay
 end
 
 -- Ajánlott Speed ennek a méretnek a biztonságos elviteléhez ebben a biomban (50-re felkerekítve); nil: a Speed-plafonnal sem
-function Config.NestRecSpeed(biome, sizeId)
-    local entry = biome.RequiredSpeed or 0
-    local target = nestGuardThreshold(biome) / Config.NestGuard.RecBuffer
+function Config.NestRecSpeed(biome, sizeId, pos)
+    local entry = zoneEntrySpeed(biome, pos)
+    local target = nestGuardThreshold(biome, pos) * (Config.NestGuard.ChaseRatio or 1) / Config.NestGuard.RecBuffer
     if Config.WalkSpeed(entry, true, sizeId, false) >= target then
         return entry
     end
@@ -3950,7 +3948,7 @@ function Config.NestSize(biome, pos, rnd)
     local row = rows[math.clamp(math.floor((zone.Index - 1) / math.max(1, zone.Count - 1) * (#rows - 1) + 0.5) + 1, 1, #rows)]
     local id = pos.X < 0 and row[1] or row[2]
     if id == "Big" then
-        id = ((rnd or 1) < Config.BigGiantChance and Config.NestRecSpeed(biome, "Giant")) and "Giant" or "Large"
+        id = ((rnd or 1) < Config.BigGiantChance and Config.NestRecSpeed(biome, "Giant", pos)) and "Giant" or "Large"
     end
     return id
 end
@@ -4041,11 +4039,10 @@ Config.TrainingLicenses = {
 Config.TrainingActivity = { Pad = 1, Loop = 1.1, Run = 0.7, Idle = 0.08 }
 Config.TrainingCapMultiplier = 4.125
 
--- A most használható licenc: a legmagasabb megvett, ami nem nagyobb a (Speed ÉS rebirth szerint) elért biomnál
+-- A most használható futópad-szint: a legmagasabb megvett (nincs biomhoz kötve; sorban vehetők meg)
 function Config.ActiveLicense(owned, speed, rebirths)
-    local B = Config.HighestBiome(speed, rebirths)
     local best = 1
-    for i = 1, math.min(B, #Config.TrainingLicenses) do
+    for i = 1, #Config.TrainingLicenses do
         if i == 1 or (owned and owned["B" .. i]) then
             best = i
         end

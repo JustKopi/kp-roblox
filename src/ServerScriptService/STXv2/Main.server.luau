@@ -58,7 +58,19 @@ local function starterOffer(player: Player)
 end
 local function tutAdvance(player: Player, fromStep: number)
 	local s = Core.S[player]
-	if not s or s.profile.TutorialStep ~= fromStep then
+	if not s then
+		return
+	end
+	-- újra megnézett tutorial (Beállítások): ugyanazok a lépések, de jutalom nélkül, csak erre az ülésre
+	if s.guideStep == fromStep then
+		s.guideStep = fromStep + 1
+		if s.guideStep > 5 then
+			s.guideStep = nil
+			Core.Toast(player, "Tutorial complete!", "Good")
+		end
+		s.dirty = true
+	end
+	if s.profile.TutorialStep ~= fromStep then
 		return
 	end
 	s.profile.TutorialStep = fromStep + 1
@@ -88,7 +100,7 @@ task.spawn(function()
 	while true do
 		task.wait(0.5)
 		for player, s in pairs(Core.S) do
-			local st = s.profile.TutorialStep
+			local st = s.guideStep or s.profile.TutorialStep
 			if st == 1 and s.profile.Speed >= TUT.Steps[1].Target then
 				tutAdvance(player, 1)
 			elseif st == 2 then
@@ -125,7 +137,7 @@ local function snapshot(player: Player, s)
 	end
 	local eggs = {}
 	for _, e in pairs(p.Eggs) do
-		table.insert(eggs, { GUID = e.GUID, EggId = e.EggId, PetId = e.PetId, MutationId = e.MutationId, Slot = e.Slot, HatchRemaining = e.HatchRemaining, Raided = e.Raided })
+		table.insert(eggs, { GUID = e.GUID, EggId = e.EggId, MutationId = e.MutationId, Slot = e.Slot, HatchRemaining = e.HatchRemaining, Raided = e.Raided })
 	end
 	local collection = {}
 	for id in pairs(p.Collection) do
@@ -179,12 +191,12 @@ local function snapshot(player: Player, s)
 		},
 		Pets = pets,
 		Eggs = eggs,
-		Carrying = E and { EggId = E.EggId, PetId = E.PetId, MutationId = E.MutationId, Source = E.Source } or nil,
+		Carrying = E and { EggId = E.EggId, MutationId = E.MutationId, Source = E.Source } or nil,
 		LockIn = math.max(0, (s.lockUntil or 0) - t),
 		LockReadyIn = math.max(0, (s.lockReadyAt or 0) - t),
 		BonkIn = math.max(0, (s.bonkReady or 0) - t),
 		Next = Shop.Next(p),
-		Tutorial = p.TutorialStep,
+		Tutorial = s.guideStep or p.TutorialStep,
 		Protected = Eggs.IsProtected(player),
 		Rival = rival,
 		Pass = (s.passMult or 1) > 1,
@@ -208,6 +220,7 @@ local function snapshot(player: Player, s)
 			Music = (p.Settings and p.Settings.Music) or (p.MusicOff and 0 or 0.6),
 			Sfx = (p.Settings and p.Settings.Sfx) or 1,
 			Lang = (p.Settings and p.Settings.Lang) or "en",
+			Guide = not (p.Settings and p.Settings.Guide == false),
 		},
 		Trail = p.Trail,
 		TrailsOwned = Shop.TrailsOwned(s),

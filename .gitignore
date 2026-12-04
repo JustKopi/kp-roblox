@@ -3,3 +3,5 @@
 sourcemap.json
 /build/
 .vscode/
+
+tools/api_key.txt

@@ -484,12 +484,51 @@ local function hubLife(parent)
 	end
 end
 
+-- Edzőterület: a futópad-csoport két oldalán fenyőliget, kis díszített karácsonyfa ajándékokkal,
+-- cukorbotok a kapu felé, lámpák; a futópadok mögött ajándékkupacok (ütközés nélkül, nem akadályoz).
+local function trainingArea(parent)
+	local f = Instance.new("Folder")
+	f.Name = "TrainingDecor"
+	f.Parent = parent
+	local rng = Random.new(1225)
+	for _, sx in ipairs({ -1, 1 }) do
+		-- fenyők (a régi szétszórt futópadok helyén)
+		for _, t in ipairs({ { 106, -468, 20 }, { 138, -462, 28 }, { 160, -432, 24 }, { 182, -466, 30 }, { 204, -436, 26 }, { 126, -486, 22 }, { 172, -494, 24 }, { 214, -488, 28 } }) do
+			prop(f, "SnowyRedwood", t[3], Vector3.new(sx * t[1], 0, t[2]), rng:NextNumber(0, 360), Vector3.new(3, t[3], 3))
+		end
+		-- díszített karácsonyfa ajándékokkal
+		local c = Vector3.new(sx * 122, 0, -438)
+		prop(f, "XmasTree", 16, c, 0, Vector3.new(5, 10, 5))
+		for i = 1, 6 do
+			local a = i / 6 * math.pi * 2 + rng:NextNumber(-0.3, 0.3)
+			prop(f, "Gift", rng:NextNumber(1.6, 2.6), c + Vector3.new(math.cos(a) * 6.5, 0, math.sin(a) * 6.5), rng:NextNumber(0, 360))
+		end
+		-- cukorbotok a kapu előtt, lámpa a csoport szélén
+		for _, z in ipairs({ -404, -390 }) do
+			prop(f, "CandyCane", 9, Vector3.new(sx * 90, 0, z), sx > 0 and 180 or 0, Vector3.new(1.2, 9, 1.2))
+		end
+		prop(f, "StreetLamp", 16, Vector3.new(sx * 92, 0, -458), sx > 0 and 90 or -90, Vector3.new(1.6, 16, 1.6))
+		-- hókupacok a fák tövében
+		for _, t in ipairs({ { 150, -448 }, { 194, -452 }, { 112, -452 } }) do
+			prop(f, "SnowPile", rng:NextNumber(3, 4.5), Vector3.new(sx * t[1], 0, t[2]), rng:NextNumber(0, 360))
+		end
+	end
+	-- ajándékkupacok a futópadok mögött
+	for _, x in ipairs({ -66, -33, 0, 33, 66 }) do
+		for i = 1, 3 do
+			prop(f, "Gift", rng:NextNumber(1.4, 2.4), Vector3.new(x + rng:NextNumber(-3, 3), 0, -458 + rng:NextNumber(-2, 2)), rng:NextNumber(0, 360))
+		end
+	end
+end
+
 function HubDecor.Build(root: Instance)
 	local f = Instance.new("Folder")
 	f.Name = "HubDecor"
 	f.Parent = root
 	hubLife(f)
 	plaza(f, Vector3.new(0, 0, -60))
+	task.wait()
+	trainingArea(f)
 	task.wait()
 	-- cukorbot-sugárút
 	for z = -300, 180, 60 do

@@ -93,11 +93,11 @@ local function wall(f, L, a: Vector3, b: Vector3, windows, door)
 			-- havas ablakpárkány kívül
 			deco(part(f, "Sill", Vector3.new(hw + 1.6, 0.5, 1.4), center * CFrame.new(0, -hh / 2 - 0.25, 0), SNOW, Enum.Material.Snow))
 		else
-			-- kapukeret: fehér szegély
+			-- kapukeret: fehér szegély, 0.05-tel a nyílásba tolva, hogy a belső lapja ne essen egy síkba a falvéggel
 			for _, s in ipairs({ -1, 1 }) do
-				deco(part(f, "DoorFrame", Vector3.new(1.2, hh + 1.2, T + 0.6), center * CFrame.new(s * (hw / 2 + 0.6), 0.6, 0), TRIM, Enum.Material.WoodPlanks))
+				deco(part(f, "DoorFrame", Vector3.new(1.2, hh + 1.2, T + 0.6), center * CFrame.new(s * (hw / 2 + 0.55), 0.6, 0), TRIM, Enum.Material.WoodPlanks))
 			end
-			deco(part(f, "DoorFrame", Vector3.new(hw + 3.6, 1.2, T + 0.6), center * CFrame.new(0, hh / 2 + 0.6, 0), TRIM, Enum.Material.WoodPlanks))
+			deco(part(f, "DoorFrame", Vector3.new(hw + 3.6, 1.2, T + 0.6), center * CFrame.new(0, hh / 2 + 0.55, 0), TRIM, Enum.Material.WoodPlanks))
 		end
 		t = h[2]
 	end
@@ -110,7 +110,8 @@ end
 -- félig nyitott tolóajtó (fehér X-merevítéssel), a kapu mellett a falon kívül
 local function slidingDoor(f, cf: CFrame)
 	local w, h = DOOR_W / 2, DOOR_H
-	local door = part(f, "SlidingDoor", Vector3.new(w, h, 0.8), cf, RED, Enum.Material.WoodPlanks)
+	-- a lap kicsit kisebb a keretnél, hogy a lécek oldallapjai ne essenek egy síkba vele (villódzás)
+	local door = part(f, "SlidingDoor", Vector3.new(w - 0.2, h - 0.2, 0.8), cf, RED, Enum.Material.WoodPlanks)
 	-- a lécek külön síkokban (különben a fedő felületek villódznak): keret elöl, átlók mögötte, egymástól is eltolva
 	local FZ, D1, D2 = -0.4, -0.25, -0.1
 	deco(part(f, "DoorTrim", Vector3.new(w, 0.8, 1), cf * CFrame.new(0, h / 2 - 0.4, FZ), TRIM, Enum.Material.WoodPlanks))

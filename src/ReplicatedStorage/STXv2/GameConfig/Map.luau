@@ -52,42 +52,42 @@ return {
     },
     ["TrainingPads"] = {
         {
-            ["Position"] = { -84, 0, -440 },
+            ["Position"] = { -38.5, 0, -440 },
             ["Yaw"] = 0,
             ["TierVisual"] = 1,
         },
         {
-            ["Position"] = { -60, 0, -440 },
+            ["Position"] = { -27.5, 0, -440 },
             ["Yaw"] = 0,
             ["TierVisual"] = 1,
         },
         {
-            ["Position"] = { -36, 0, -440 },
+            ["Position"] = { -16.5, 0, -440 },
             ["Yaw"] = 0,
             ["TierVisual"] = 1,
         },
         {
-            ["Position"] = { -12, 0, -440 },
+            ["Position"] = { -5.5, 0, -440 },
             ["Yaw"] = 0,
             ["TierVisual"] = 1,
         },
         {
-            ["Position"] = { 12, 0, -440 },
+            ["Position"] = { 5.5, 0, -440 },
             ["Yaw"] = 0,
             ["TierVisual"] = 1,
         },
         {
-            ["Position"] = { 36, 0, -440 },
+            ["Position"] = { 16.5, 0, -440 },
             ["Yaw"] = 0,
             ["TierVisual"] = 1,
         },
         {
-            ["Position"] = { 60, 0, -440 },
+            ["Position"] = { 27.5, 0, -440 },
             ["Yaw"] = 0,
             ["TierVisual"] = 1,
         },
         {
-            ["Position"] = { 84, 0, -440 },
+            ["Position"] = { 38.5, 0, -440 },
             ["Yaw"] = 0,
             ["TierVisual"] = 1,
         },
@@ -890,7 +890,7 @@ return {
         {
             ["Id"] = "CommonTraining",
             ["Position"] = { 0, 6, -440 },
-            ["Size"] = { 216, 12, 24 },
+            ["Size"] = { 90, 12, 24 },
         },
         {
             ["Id"] = "PlotTraining1",

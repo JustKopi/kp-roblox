@@ -14,37 +14,6 @@ local function carrySpeed(biome): number
 	return Config.WardCarrySpeed(biome)
 end
 
--- escape ward: a fészektől a kijárat (hub, -Z) felé L = 4v távolságra; elérésekor a tojás őrei visszafordulnak
-local function wardZ(nest): number
-	local v = carrySpeed(nest.Biome)
-	return nest.Position.Z - 4 * v
-end
-
-local function wardMarker(nest, z: number)
-	-- látható jel: világító küszöb + két kis oszlop a fészek X-én (14 stud széles folyosó)
-	local col = RB.RGB(nest.Biome.AmbientRGB or { 120, 220, 255 })
-	local f = Instance.new("Model")
-	f.Name = "Ward_" .. nest.Id
-	local strip = Instance.new("Part")
-	strip.Anchored, strip.CanCollide, strip.CanQuery, strip.CanTouch = true, false, false, false
-	strip.Size = Vector3.new(14, 0.1, 1.6)
-	strip.Position = Vector3.new(nest.Position.X, 0.12, z)
-	strip.Material = Enum.Material.Neon
-	strip.Color = col
-	strip.Transparency = 0.25
-	strip.Parent = f
-	for _, s in ipairs({ -1, 1 }) do
-		local post = Instance.new("Part")
-		post.Anchored, post.CanCollide, post.CanQuery, post.CanTouch = true, false, false, false
-		post.Size = Vector3.new(0.8, 5, 0.8)
-		post.Position = Vector3.new(nest.Position.X + s * 7.4, 2.5, z)
-		post.Material = Enum.Material.Neon
-		post.Color = col
-		post.Parent = f
-	end
-	f.Parent = World.FXFolder
-end
-
 local function buildOne(nest, spec, leadHome)
 	local def = Data.Guardian[spec and spec.Type or nest.Biome.Guardian] or Data.Guardian[nest.Biome.Guardian]
 	local model = RB.Get(def.Id, def.Recipe, 10)
@@ -71,7 +40,6 @@ local function buildOne(nest, spec, leadHome)
 		Speed = def.Speed + (spec and spec.SpeedAdjust or 0),
 		SpeedAdjust = spec and spec.SpeedAdjust or 0,
 		Delay = spec and spec.Delay or 0,
-		WardZ = wardZ(nest),
 	}
 end
 
@@ -90,7 +58,6 @@ local function build(nest)
 			table.insert(list, buildOne(nest, spec, leadHome))
 		end
 	end
-	wardMarker(nest, list[1].WardZ)
 	return list
 end
 
@@ -110,7 +77,7 @@ local function caughtOffer(player: Player, g, sizeId: string?)
 	s.lastCaughtOffer = t
 	local cur = s.profile.Speed or 0
 	-- ennyi Speeddel lehetett volna biztonságosan elvinni ezt a méretet (Config.NestRecSpeed); nil: csak ügyességgel
-	local need = Config.NestRecSpeed(g.Nest.Biome, sizeId or "Regular")
+	local need = Config.NestRecSpeed(g.Nest.Biome, sizeId or "Regular", g.Nest.Position)
 	local gap = need and math.max(0, math.ceil((need - cur) / 10) * 10) or 0
 	local e = Data.Product[OFFER.Product]
 	-- második ajánlat: nagy díszhez Second Chance, egyébként az olcsó Speed Snack
@@ -234,11 +201,11 @@ local function tick(dt)
 			local s = player and Core.S[player]
 			local E = s and s.carrying
 			local root = player and Core.Root(player)
-			local leashed = (Vector3.new(here.X, 0, here.Z) - Vector3.new(g.Home.X, 0, g.Home.Z)).Magnitude > (def.LeashStuds or 900)
-			local warded = root ~= nil and root.Position.Z <= g.WardZ -- csak a saját fészek őrei üldözik ezt a tojást
-			if not s or not root or E ~= g.Egg or root.Position.Z < AI.AbandonAtZ or t - g.ChaseStart > (def.MaxChaseSeconds or 12) or leashed or warded then
-				if warded and g.Role ~= "Flanker" and player then
-					Core.Toast(player, "You reached the escape ward – " .. def.Name .. " gives up. Run home!", "Good")
+			-- a betonplaccig (AbandonAtZ) üldöz; biztonsági időkorlát: AI.MaxChaseSeconds
+			local safe = root ~= nil and root.Position.Z < AI.AbandonAtZ
+			if not s or not root or E ~= g.Egg or safe or t - g.ChaseStart > (AI.MaxChaseSeconds or 300) then
+				if safe and g.Role ~= "Flanker" and player then
+					Core.Toast(player, "You reached the plaza – " .. def.Name .. " gives up. Run home!", "Good")
 				end
 				g.State = "Return"
 				g.Target = nil
@@ -284,7 +251,7 @@ local function onPicked(player: Player, E, nest)
 	for _, g in ipairs(Guardians.List) do
 		if g.Nest == nest and g.State ~= "Hunt" then
 			-- a biom fészek-őr tempója és késése (Config.NestGuardParams); a nagyobb dísz a játékost lassítja
-			local gs, gd = Config.NestGuardParams(nest.Biome)
+			local gs, gd = Config.NestGuardParams(nest.Biome, nest.Position)
 			g.Speed = math.max(1, gs + (g.SpeedAdjust or 0))
 			g.NestDelay = gd
 			g.State = "Chase"

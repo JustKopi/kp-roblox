@@ -577,6 +577,10 @@ local function updateGuide()
 		target = Vector3.new(t[1], 2, t[3])
 		text = state.Job.Return and "Gift Delivery: return to the board!" or ("Gift Delivery: bring the gifts to Gift Stop %d (%d/%d)"):format(state.Job.StopNo or 0, (state.Job.Next or 1) - 1, state.Job.Total or 3)
 	end
+	-- a Beállításokban kikapcsolható (felirat + jelzőcsík)
+	if not UI.GuideOn() then
+		text, target = nil, nil
+	end
 	UI.SetHint(text)
 	if target and ensureBeam() then
 		a1.Parent.Position = target

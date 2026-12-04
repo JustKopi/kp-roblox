@@ -96,17 +96,14 @@ function Eggs.MakeEggModel(info, scale: number?, withTag: boolean?)
 	m:SetAttribute("Anim", "Egg")
 	mutationStyle(m, info.MutationId)
 	if withTag ~= false then
-		local pet = Data.Pet[info.PetId]
-		local bb = RB.Billboard(m.PrimaryPart, 7.5 * s + 1, 200, 64, 70)
-		local mutTxt = info.MutationId ~= "Plain" and (info.MutationId .. " ") or ""
+		-- a kikelő lény titok marad a kikelésig (nincs előre elárulva)
+		local bb = RB.Billboard(m.PrimaryPart, 7.5 * s + 1, 200, 44, 70)
 		RB.Label(bb, egg.Name, Data.RarityColor(egg.Rarity), 22, 0)
 		RB.Label(bb, rarityText(egg.Rarity) .. " • " .. Format.Time(egg.HatchSeconds), Color3.new(1, 1, 1), 16, 22, false)
-		local reveal = RB.Label(bb, "Will hatch: " .. mutTxt .. pet.Name, Data.RarityColor(pet.Rarity), 18, 40, false)
-		reveal.Name = "Reveal"
 		-- méret + ajánlott Speed (a kliens színezi: zöld, ha megvan, piros, ha nincs)
 		if info.RecSpeed then
-			bb.Size = UDim2.fromOffset(200, 88)
-			local sz = RB.Label(bb, ("%s • %s Speed"):format(info.SizeId or "Regular", Format.Money(info.RecSpeed)), Color3.fromRGB(255, 230, 120), 20, 62, false)
+			bb.Size = UDim2.fromOffset(200, 66)
+			local sz = RB.Label(bb, ("%s • %s Speed"):format(info.SizeId or "Regular", Format.Money(info.RecSpeed)), Color3.fromRGB(255, 230, 120), 20, 40, false)
 			sz.Name = "RecSpeed"
 			m:SetAttribute("RecSpeed", info.RecSpeed)
 		end
@@ -164,7 +161,7 @@ function Eggs.SpawnAtNest(nest)
 	opts = opts or {}
 	opts.SizeId = Config.NestSize(nest.Biome, nest.Position, Core.Rng:NextNumber())
 	local info = Eggs.Roll(pick.Id, opts)
-	info.RecSpeed = Config.NestRecSpeed(nest.Biome, info.SizeId)
+	info.RecSpeed = Config.NestRecSpeed(nest.Biome, info.SizeId, nest.Position)
 	local E = info
 	E.State = "Nest"
 	E.Nest = nest
@@ -718,10 +715,9 @@ function Eggs.RenderPlot(player: Player)
 			local m = Eggs.MakeEggModel(e, 0.8, false)
 			m:PivotTo(plot.SlotCF[e.Slot] * CFrame.new(0, 1.1, 0))
 			m.Parent = plot.Content
-			local bb = RB.Billboard(m.PrimaryPart, 7, 190, 54, 70)
+			local bb = RB.Billboard(m.PrimaryPart, 7, 190, 40, 70)
 			RB.Label(bb, Data.Egg[e.EggId].Name, Data.RarityColor(Data.Egg[e.EggId].Rarity), 20, 0)
 			local timer = RB.Label(bb, "Waiting…", Color3.new(1, 1, 1), 18, 20, false)
-			RB.Label(bb, "→ " .. Data.Pet[e.PetId].Name, Data.RarityColor(Data.Pet[e.PetId].Rarity), 16, 38, false)
 			s.eggLabels[e.GUID] = timer
 			local pp = Instance.new("ProximityPrompt")
 			pp.ActionText = "Steal Ornament"

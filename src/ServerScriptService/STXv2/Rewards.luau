@@ -348,6 +348,17 @@ function Rewards.Start()
 		if type(payload.Lang) == "string" and LANGS[payload.Lang] then
 			st.Lang = payload.Lang
 		end
+		-- útmutató (felirat + jelzőcsík) be/ki
+		if type(payload.Guide) == "boolean" then
+			st.Guide = payload.Guide
+		end
+		-- tutorial újra (jutalom nélkül, ha már egyszer végigment rajta)
+		if payload.RestartGuide == true then
+			st.Guide = true
+			if (s.profile.TutorialStep or 1) > 5 then
+				s.guideStep = 1
+			end
+		end
 		s.profile.Settings = st
 		s.profile.MusicOff = (st.Music or 0.6) <= 0.001
 		s.dirty = true
@@ -370,7 +381,7 @@ function Rewards.Start()
 								local T = require(ReplicatedStorage.STXv2.TrailConfig)
 								Core.Toast(plr, "New trail unlocked: " .. T.ById[id].Name .. "! Equip it in Styles.", "Good")
 								local cur = s.profile.Trail or ""
-								if cur == "" or (cur == "Snow" and not s.profile.TrailPicked) then
+								if cur == "" and not s.profile.TrailPicked then
 									s.profile.Trail = id
 									Shop.ApplyStyles(plr)
 								end

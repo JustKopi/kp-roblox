@@ -26,13 +26,14 @@ end
 function Shop.Next(p)
 	local out = {}
 	local nextTread = Config.Treadmills[p.TreadmillTier + 1]
-	out.Treadmill = nextTread and { Price = nextTread.Price, Level = nextTread.RequiredLevel, Biome = nextTread.RequiredBiome, Name = nextTread.Name, Tier = p.TreadmillTier + 1 } or nil
+	-- a fejlesztések nincsenek biomhoz kötve: csak az ár számít
+	out.Treadmill = nextTread and { Price = nextTread.Price, Level = nextTread.RequiredLevel, Name = nextTread.Name, Tier = p.TreadmillTier + 1 } or nil
 	local slot = Config.BarnCapacity(p) < BASE.MaxSlots and findRow(BASE.SlotUpgrades, "Purchase", (p.PurchasedSlots or 0) + 1) or nil
-	out.Slot = slot and { Price = slot.Price, Biome = slot.RequiredBiome, Purchase = slot.Purchase, Slot = p.Slots + 1 } or nil
+	out.Slot = slot and { Price = slot.Price, Purchase = slot.Purchase, Slot = p.Slots + 1 } or nil
 	local hatch = findRow(BASE.HatcherUpgrades, "Hatchers", p.Hatchers + 1)
-	out.Hatcher = hatch and { Price = hatch.Price, Biome = hatch.RequiredBiome, Hatchers = hatch.Hatchers } or nil
+	out.Hatcher = hatch and { Price = hatch.Price, Hatchers = hatch.Hatchers } or nil
 	local house = findRow(BASE.HouseUpgrades, "Tier", p.HouseTier + 1)
-	out.House = house and { Price = house.Price, Biome = house.RequiredBiome, Name = house.Name, Tier = house.Tier, Mult = house.IncomeMultiplier } or nil
+	out.House = house and { Price = house.Price, Name = house.Name, Tier = house.Tier, Mult = house.IncomeMultiplier } or nil
 	return out
 end
 
@@ -87,9 +88,9 @@ local function buyLicense(player: Player, payload, s)
 	if p.Licenses["B" .. i] then
 		return Core.Toast(player, "You already own this license.", "Warn")
 	end
-	if Config.HighestBiome(p.Speed, p.Rebirths) < i then
-		local b = Config.Biomes[i]
-		return Core.Toast(player, ("Reach %s first."):format(b and b.Name or "that biome"), "Warn")
+	-- sorban vehetők meg (nincs biomhoz kötve)
+	if i > 2 and not p.Licenses["B" .. (i - 1)] then
+		return Core.Toast(player, ("Buy Treadmill Lv %d first."):format(i - 1), "Warn")
 	end
 	if Core.Level(player) < (L.RequiredLevel or 1) then
 		return Core.Toast(player, "Requires Level " .. L.RequiredLevel, "Warn")
@@ -104,8 +105,7 @@ local function buyLicense(player: Player, payload, s)
 	end
 	p.LicenseCredit = (p.LicenseCredit or 0) - credit
 	p.Licenses["B" .. i] = true
-	local b = Config.Biomes[i]
-	Core.Toast(player, ("%s training license! %s work/s"):format(b and b.Name or ("Biome " .. i), Format.Money(L.WorkPerSecond)), "Good")
+	Core.Toast(player, ("Treadmill Lv %d! %s work/s"):format(i, Format.Money(L.WorkPerSecond)), "Good")
 	Core.Effect("Purchase", { UserId = player.UserId })
 	Core.Fire("Upgraded", player, "License")
 	s.dirty = true
@@ -208,30 +208,73 @@ function Shop.ApplyStyles(player: Player)
 	local t = id and Trails.ById[id]
 	local ok = t and Trails.Owned(t, Shop.TrailCtx(s))
 	player:SetAttribute("Trail", ok and id or nil)
-	-- VIP: arany felirat a fej fölött
-	local head = char:FindFirstChild("Head")
-	local tag = head and head:FindFirstChild("VIPTag")
-	local vip = s.passes ~= nil and s.passes.VIPPass == true
-	if head and vip and not tag then
+	Shop.ApplyNameTag(player, s)
+end
+
+-- Név a fej fölött (szolid, kicsi), fölötte a rang: OWNER / ADMIN / TESTER, különben VIP (ha megvan a pass)
+local ROLE_STYLE = {
+	OWNER = { Color3.fromRGB(255, 80, 80), Color3.fromRGB(90, 0, 0) },
+	ADMIN = { Color3.fromRGB(255, 170, 60), Color3.fromRGB(90, 40, 0) },
+	TESTER = { Color3.fromRGB(90, 220, 255), Color3.fromRGB(0, 50, 90) },
+	VIP = { Color3.fromRGB(255, 210, 60), Color3.fromRGB(90, 50, 0) },
+}
+function Shop.ApplyNameTag(player: Player, s)
+	local char = player.Character
+	local head = char and char:FindFirstChild("Head")
+	local hum = char and char:FindFirstChildOfClass("Humanoid")
+	if not head then
+		return
+	end
+	if hum then
+		hum.DisplayDistanceType = Enum.HumanoidDisplayDistanceType.None -- a saját felirat váltja ki
+	end
+	local old = head:FindFirstChild("VIPTag")
+	if old then
+		old:Destroy()
+	end
+	local role = Testers.Role(player)
+	if not role and s and s.passes ~= nil and s.passes.VIPPass == true then
+		role = "VIP"
+	end
+	local tag = head:FindFirstChild("NameTag")
+	if not tag then
 		tag = Instance.new("BillboardGui")
-		tag.Name = "VIPTag"
-		tag.Size = UDim2.fromOffset(90, 34)
-		tag.StudsOffset = Vector3.new(0, 2.6, 0)
+		tag.Name = "NameTag"
+		tag.Size = UDim2.fromOffset(160, 44)
+		tag.StudsOffset = Vector3.new(0, 2.4, 0)
 		tag.AlwaysOnTop = false
-		tag.MaxDistance = 80
-		local l = Instance.new("TextLabel")
-		l.BackgroundTransparency = 1
-		l.Size = UDim2.fromScale(1, 1)
-		l.Font = Enum.Font.FredokaOne
-		l.TextScaled = true
-		l.Text = "VIP"
-		l.TextColor3 = Color3.fromRGB(255, 210, 60)
-		l.TextStrokeTransparency = 0
-		l.TextStrokeColor3 = Color3.fromRGB(90, 50, 0)
-		l.Parent = tag
+		tag.MaxDistance = 70
+		tag.LightInfluence = 0
+		local function lbl(name, y, h, font)
+			local l = Instance.new("TextLabel")
+			l.Name = name
+			l.BackgroundTransparency = 1
+			l.AnchorPoint = Vector2.new(0.5, 1)
+			l.Position = UDim2.new(0.5, 0, 0, y)
+			l.Size = UDim2.new(1, 0, 0, h)
+			l.Font = font
+			l.TextScaled = true
+			l.TextStrokeTransparency = 0.35
+			l.Parent = tag
+			return l
+		end
+		local n = lbl("PlayerName", 44, 20, Enum.Font.GothamBold)
+		n.TextColor3 = Color3.fromRGB(245, 248, 255)
+		n.TextTransparency = 0.1
+		n.TextStrokeColor3 = Color3.fromRGB(20, 25, 40)
+		n:SetAttribute("NoTranslate", true)
+		local r = lbl("Role", 24, 20, Enum.Font.FredokaOne)
+		r:SetAttribute("NoTranslate", true)
 		tag.Parent = head
-	elseif tag and not vip then
-		tag:Destroy()
+	end
+	tag.PlayerName.Text = player.DisplayName
+	local st = role and ROLE_STYLE[role]
+	tag.Role.Visible = st ~= nil
+	if st then
+		tag.Role.Text = role
+		tag.Role.TextColor3 = st[1]
+		tag.Role.TextStrokeColor3 = st[2]
+		tag.Role.TextStrokeTransparency = 0
 	end
 end
 
@@ -346,6 +389,8 @@ end
 -- a szerveren számolt aktuális ajánlat-értékek (a kliens kártyái ezt mutatják)
 function Shop.Quotes(s)
 	local p = s.profile
+	local buys = p.ProductBuys or {}
+	local mockBuys = s.mockBuys or {}
 	local biome = Config.HighestBiome(p.Speed, p.Rebirths)
 	local inc = s.income or 0
 	local out = {}
@@ -361,6 +406,10 @@ function Shop.Quotes(s)
 		if why then
 			q.Blocked = why
 		end
+		local n = (buys[e.Id] or 0) + (mockBuys[e.Id] or 0)
+		if n > 0 then
+			q.Bought = n
+		end
 		out[e.Id] = q
 	end
 	return out
@@ -373,6 +422,15 @@ local function grant(player: Player, entry, mock: boolean, quiet: boolean?)
 	end
 	local p = s.profile
 	local now = os.time()
+	-- ismételhető termékek számlálója (Studio-/tesztelő-próbavásárlás csak az ülésre)
+	if entry.Type == "DeveloperProduct" then
+		local t = mock and s.mockBuys or p.ProductBuys
+		if mock and not t then
+			s.mockBuys = {}
+			t = s.mockBuys
+		end
+		t[entry.Id] = (t[entry.Id] or 0) + 1
+	end
 	local function toast(msg)
 		if not quiet then
 			Core.Toast(player, msg, "Good")

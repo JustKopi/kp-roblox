@@ -40,7 +40,7 @@ function Profiles.Default()
 		Daily = { SpinDay = -1, PlayDay = 0, PlaySeconds = 0, Claimed = {} },
 		MusicOff = false,
 		Settings = { Music = 0.6, Sfx = 1, Lang = "en" }, -- beállítások menü (hangerők 0..1, nyelv)
-		Trail = "Snow",
+		Trail = "",
 		TrailPicked = false,
 		Quests = {},
 		Seals = { LastDay = -1, Step = 0, Open = false, TitleDone = false },
@@ -76,6 +76,7 @@ function Profiles.Default()
 		Overflow = {}, -- GUID -> { Kind = "Pet"|"Egg", Rec = ... }: hely nélkül maradt tárgyak, sosem törlődnek
 		-- Robux-katalógus
 		PaidSlots = 0, -- Extra Pen Slot termékkel vett helyek (0..PaidSlotsMax)
+		ProductBuys = {}, -- fejlesztői termékek: hányszor vette meg (a bolt "megvéve N×" jelzéséhez)
 		SecondChances = 0, -- tárolt Second Chance töltetek (elkapásnál automatikusan)
 		ShieldUntil = 0, -- Snow Shield vége (UTC): addig nem lehet a karámból lopni
 		HatchTokens = 0, -- Instant Hatch: a következő keltetés-tickben egy dísz azonnal kikel
@@ -147,9 +148,9 @@ local function reconcile(data)
 		end
 	end
 	data.SchemaVersion = P.SchemaVersion
-	-- régi profilok: aki még sosem választott trailt, megkapja az ingyenes alapot
-	if data.Trail == "" and not data.TrailPicked then
-		data.Trail = "Snow"
+	-- a régi ingyenes "Snow" trail megszűnt: aki azt viselte, trail nélkül folytatja
+	if data.Trail == "Snow" then
+		data.Trail = ""
 	end
 	-- fegyver sanity: ismeretlen / nem birtokolt felszerelés -> alap
 	local WB = Config.Weapons.ById

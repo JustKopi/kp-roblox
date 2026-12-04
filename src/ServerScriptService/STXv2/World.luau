@@ -109,6 +109,68 @@ local function lighting()
 	cc.Parent = Lighting
 end
 
+-- szorzós futópadok: az ingyenesek mellett, egy csoportban (tier 1 belül, tier 3 kívül), 11 stud közökkel
+function World.PaidPadOffset(tier: number): number
+	return 52 + (tier - 1) * 11
+end
+
+-- "TRAIN YOUR SPEED" kapu: két cukorbot-csíkos oszlop, fenyőzöld felső gerenda a felirattal, aranygömbök
+function World.TrainingGate(parent: Instance, center: Vector3, width: number)
+	local m = Instance.new("Model")
+	m.Name = "TrainingGate"
+	local function blk(size: Vector3, cf: CFrame, color: Color3, mat: Enum.Material?, shape: Enum.PartType?)
+		local p = Instance.new("Part")
+		p.Anchored = true
+		p.CanCollide = false
+		p.CanQuery = false
+		p.CanTouch = false
+		p.TopSurface = Enum.SurfaceType.Smooth
+		p.BottomSurface = Enum.SurfaceType.Smooth
+		p.Material = mat or Enum.Material.SmoothPlastic
+		if shape then
+			p.Shape = shape
+		end
+		p.Size = size
+		p.CFrame = cf
+		p.Color = color
+		p.Parent = m
+		return p
+	end
+	local H = 20
+	local red, white = Color3.fromRGB(220, 40, 50), Color3.fromRGB(250, 252, 255)
+	local gold = Color3.fromRGB(255, 200, 60)
+	for _, sx in ipairs({ -1, 1 }) do
+		local x = center.X + sx * width / 2
+		-- oszlop: fehér henger piros sávokkal, ütközővel
+		local post = blk(Vector3.new(H, 3, 3), CFrame.new(x, H / 2, center.Z) * CFrame.Angles(0, 0, math.rad(90)), white, nil, Enum.PartType.Cylinder)
+		post.CanCollide = true
+		post.CanQuery = true
+		for y = 2, H - 2, 3 do
+			blk(Vector3.new(1.2, 3.15, 3.15), CFrame.new(x, y, center.Z) * CFrame.Angles(0, 0, math.rad(90)), red, nil, Enum.PartType.Cylinder)
+		end
+		blk(Vector3.new(4.6, 1.2, 4.6), CFrame.new(x, 0.6, center.Z), Color3.fromRGB(120, 60, 36), Enum.Material.Wood)
+		local ball = blk(Vector3.new(3.4, 3.4, 3.4), CFrame.new(x, H + 2.6, center.Z), gold, Enum.Material.Neon, Enum.PartType.Ball)
+		local l = Instance.new("PointLight")
+		l.Color = gold
+		l.Range = 16
+		l.Brightness = 1.4
+		l.Parent = ball
+	end
+	-- felső gerenda: fenyőzöld, hóval a tetején, alatta fényfüzér-gömbök
+	blk(Vector3.new(width + 4, 2.4, 3.4), CFrame.new(center.X, H + 0.4, center.Z), PALETTE.Pine or Color3.fromRGB(30, 110, 60), Enum.Material.Wood)
+	blk(Vector3.new(width + 4.4, 0.7, 3.8), CFrame.new(center.X, H + 1.9, center.Z), white, Enum.Material.Snow)
+	local cols = { red, gold, Color3.fromRGB(80, 200, 120), Color3.fromRGB(90, 170, 255) }
+	local n = math.floor(width / 7)
+	for i = 0, n do
+		local x = center.X - width / 2 + i * width / n
+		blk(Vector3.new(0.9, 0.9, 0.9), CFrame.new(x, H - 1.2 + math.sin(i * 1.3) * 0.25, center.Z + 1.8), cols[i % #cols + 1], Enum.Material.Neon, Enum.PartType.Ball)
+	end
+	m.Parent = parent
+	-- a felirat a gerenda alatt, mindkét oldalról olvasható
+	sign(parent, CFrame.new(center.X, H - 4.6, center.Z), "TRAIN YOUR SPEED", Vector2.new(46, 6), PALETTE.Pine)
+	return m
+end
+
 local function prompt(parent: Instance, action: string, object: string, hold: number?, dist: number?)
 	local pp = Instance.new("ProximityPrompt")
 	pp.ActionText = action
@@ -453,7 +515,7 @@ function World.Build()
 	end)
 	for _, e in ipairs(paidTiers) do
 	local col = RB.RGB(e.Color or { 255, 200, 60 })
-	local off = 124 + (e.Tier - 1) * 24
+	local off = World.PaidPadOffset(e.Tier)
 	for _, x in ipairs({ -off, off }) do
 		local m = RB.Get("PaidTreadmill", Config.Models.PaidTreadmill, 7.5)
 		if not m:GetAttribute("AI") then
@@ -489,7 +551,8 @@ function World.Build()
 		table.insert(World.Pads, { Model = m, Paid = true, Product = e.Id })
 	end
 	end
-	sign(training, CFrame.new(0, 14, -456), "TRAIN YOUR SPEED", Vector2.new(46, 6), PALETTE.Pine)
+	-- bejárati kapu a felirattal (a hub felől, +Z oldalon); a terület díszítése: HubDecor.TrainingArea
+	World.TrainingGate(training, Vector3.new(0, 0, -419), 172)
 	for _, z in ipairs(M.TrainingZones) do
 		if z.Id:match("^PlotTraining") then
 			continue -- a területek előtti saját futópadok megszűntek (pajták lettek)
@@ -498,9 +561,9 @@ function World.Build()
 		table.insert(World.TrainingZones, { Id = z.Id, Part = part, Center = V3(z.Position), Size = V3(z.Size) })
 	end
 	for _, e in ipairs(paidTiers) do
-		local off = 124 + (e.Tier - 1) * 24
+		local off = World.PaidPadOffset(e.Tier)
 		for _, x in ipairs({ -off, off }) do
-			local part = zonePart("PaidTraining", { x, 6, -440 }, { 12, 12, 16 }, training)
+			local part = zonePart("PaidTraining", { x, 6, -440 }, { 10, 12, 16 }, training)
 			table.insert(World.TrainingZones, {
 				Id = "PaidTraining",
 				Part = part,

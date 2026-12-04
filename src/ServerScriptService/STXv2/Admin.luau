@@ -16,8 +16,8 @@ local Events = require(script.Parent.Events)
 local Profiles = require(script.Parent.Profiles)
 local Config, Data, RB = Core.Config, Core.Data, Core.RB
 
--- Ide írd be a további adminok UserId-jét (pl. { 12345678, 87654321 }).
-local ADMIN_IDS = {}
+-- A további adminok UserId-jét a Testers.luau ADMIN_IDS listájába írd (a fej fölötti ADMIN felirat is onnan jön).
+local ADMIN_IDS = require(script.Parent.Testers).AdminIds
 
 local Admin = {}
 local adminOf = {}
@@ -45,7 +45,7 @@ local function teleports()
 	local list = {
 		{ Id = "Plaza", Name = "Plaza / lodges", Pos = Vector3.new(0, 4, -200) },
 		{ Id = "Treadmills", Name = "Treadmills", Pos = Vector3.new(0, 4, -420) },
-		{ Id = "PaidTreadmills", Name = "x3 treadmills", Pos = Vector3.new(172, 4, -428) },
+		{ Id = "PaidTreadmills", Name = "x3 treadmills", Pos = Vector3.new(74, 4, -428) },
 		{ Id = "JingleLoop", Name = "Jingle Loop", Pos = Vector3.new(-423, 4, -480) },
 		{ Id = "Arena", Name = "Krampus Arena", Pos = RB.V3(Config.Map.ArenaEntrance) + Vector3.new(0, 2, 0) },
 	}

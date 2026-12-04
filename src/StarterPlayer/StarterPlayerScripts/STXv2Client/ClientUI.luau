@@ -221,14 +221,15 @@ local function sound(id: string, vol: number?)
 	local s = new("Sound", { SoundId = id, Volume = vol or 0.5, SoundGroup = sfxGroup, Parent = game:GetService("SoundService") })
 	return s
 end
-function UI.Click()
-	sounds.click = sounds.click or sound("rbxasset://sounds/electronicpingshort.wav", 0.35)
-	sounds.click:Play()
-end
+-- gombnyomásra nincs hang (a teszterek szerint a pittyenés zavaró)
+function UI.Click() end
+-- begyűjtés / fejlesztés: halk, lágy csilingelés (Pro Sound Effects, Roblox-licenc) a régi sípolás helyett
+local SOFT_CHIME = "rbxassetid://9116163448"
+local VOL = { Good = 0.18, Cash = 0.14 }
 function UI.PlaySound(name: string)
 	local map = {
-		Good = "rbxasset://sounds/electronicpingshort.wav",
-		Cash = "rbxasset://sounds/electronicpingshort.wav",
+		Good = SOFT_CHIME,
+		Cash = SOFT_CHIME,
 		Bad = "rbxasset://sounds/uuhhh.mp3",
 		Hit = "rbxasset://sounds/swordlunge.wav",
 		Level = "rbxasset://sounds/victory.wav",
@@ -238,7 +239,7 @@ function UI.PlaySound(name: string)
 	if not id then
 		return
 	end
-	sounds[name] = sounds[name] or sound(id, 0.5)
+	sounds[name] = sounds[name] or sound(id, VOL[name] or 0.5)
 	sounds[name]:Play()
 end
 
@@ -1014,11 +1015,11 @@ renderers.Shop = function(s)
 	clearBody()
 	local nxt = s.Next or {}
 	if shopTab == "Treadmill" then
-		-- V4: biomonkénti edzési licencek (a megvett futópadok csak kinézetet adnak)
+		-- futópad-szintek: sorban vehetők meg, nincsenek biomhoz kötve; mindig a legjobb megvett működik
 		local credit = s.LicenseCredit or 0
 		local own = s.Licenses or {}
 		local act = s.License or 1
-		local txt0 = ("Each biome has its own training license. Your best license up to the biome you reached is used.  Now: +%s Speed/s"):format(string.format("%.2f", s.TrainRate or 0))
+		local txt0 = ("Upgrade your treadmill to train faster. Your best level is always used.  Now: +%s Speed/s"):format(string.format("%.2f", s.TrainRate or 0))
 		if credit > 0 then
 			txt0 ..= ("  •  Old treadmill credit: $%s"):format(Format.Money(credit))
 		end
@@ -1026,14 +1027,13 @@ renderers.Shop = function(s)
 		info.TextWrapped = true
 		info.TextXAlignment = Enum.TextXAlignment.Center
 		for i, L in ipairs(Config.TrainingLicenses or {}) do
-			local b = Config.Biomes[i]
 			local owned = i == 1 or own["B" .. i] == true
-			local reached = (s.Biome or 1) >= i
-			local sub = ("%s work/s on pads  •  %s"):format(Format.Money(L.WorkPerSecond), b and b.Name or "?")
+			local reached = i <= 2 or own["B" .. (i - 1)] == true -- az előző szint megvan
+			local sub = ("%s work/s on pads"):format(Format.Money(L.WorkPerSecond))
 			if i == act then
 				sub ..= "  <font color='#9FE29F'>(active)</font>"
-			elseif owned and not reached then
-				sub ..= "  <font color='#FFB060'>(resting until you reach this biome)</font>"
+			elseif not owned and not reached then
+				sub ..= "  <font color='#FFB060'>(buy the previous level first)</font>"
 			end
 			local cost = math.max(0, L.Price - credit)
 			local txt, col
@@ -1045,12 +1045,12 @@ renderers.Shop = function(s)
 				txt = cost > 0 and ("$" .. Format.Money(cost)) or "Free (credit)"
 				col = s.Cash >= cost and C.Primary or Color3.fromRGB(90, 100, 120)
 			end
-			local f = card(i, (b and b.Name or ("Biome " .. i)) .. " License", sub, txt, col, function()
+			local f = card(i, ("Treadmill Lv %d"):format(i), sub, txt, col, function()
 				if not owned and reached then
 					send("BuyLicense", { Biome = i })
 				end
 			end, owned and C.Focus or nil)
-			thumb(f, { Kind = "Recipe", Recipe = treadmillRecipe(math.clamp(math.ceil(i * 6 / 15), 1, 6)), Title = (b and b.Name or "") .. " License", Sub = sub, Color = owned and C.Focus or nil })
+			thumb(f, { Kind = "Recipe", Recipe = treadmillRecipe(math.clamp(math.ceil(i * 6 / 15), 1, 6)), Title = ("Treadmill Lv %d"):format(i), Sub = sub, Color = owned and C.Focus or nil })
 		end
 	elseif shopTab == "Base" then
 		local o = 0
@@ -1248,7 +1248,7 @@ renderers.Pen = function(s)
 		o += 1
 		local egg = Data.Egg[e.EggId]
 		local status = e.Raided and "Being stolen!" or ("Hatching: " .. Format.Time(e.HatchRemaining))
-		local sub = status .. " • will hatch " .. Data.Pet[e.PetId].Name
+		local sub = status .. " • Mystery pet inside!"
 		local f = card(o, egg.Name, sub, nil, nil, nil, Data.RarityColor(egg.Rarity))
 		thumb(f, { Kind = "Egg", Def = egg, Title = egg.Name, Sub = egg.Rarity .. " • " .. sub, Color = Data.RarityColor(egg.Rarity) })
 	end
@@ -1472,7 +1472,7 @@ end
 local stylesTab = "Trails"
 local TrailsCfg = require(Shared:WaitForChild("TrailConfig"))
 local function renderTrails(s)
-	label({ Parent = modalBody, Text = "Trails follow you while you run. Faster = more sparkles!", Font = BODY, Color = C.Focus, Size = UDim2.new(1, 0, 0, 26), Z = 23, Order = 0 }).TextXAlignment = Enum.TextXAlignment.Center
+	label({ Parent = modalBody, Text = "Trails follow you while you run and make you faster!", Font = BODY, Color = C.Focus, Size = UDim2.new(1, 0, 0, 26), Z = 23, Order = 0 }).TextXAlignment = Enum.TextXAlignment.Center
 	local owned = s.TrailsOwned or {}
 	for i, t in ipairs(TrailsCfg.List) do
 		local have = owned[t.Id] == true
@@ -1499,10 +1499,11 @@ local function renderTrails(s)
 		else
 			btnText, btnColor = "Locked", Color3.fromRGB(70, 74, 90)
 		end
-		local f = card(i, t.Name, t.Desc .. "  <font color='#FFD45A'>" .. TrailsCfg.UnlockText(t) .. "</font>", btnText, btnColor, onClick, accent)
+		local bonus = "<font color='#85EBBF'>" .. TrailsCfg.BonusText(t) .. "</font>  "
+		local f = card(i, t.Name, bonus .. t.Desc .. "  <font color='#FFD45A'>" .. TrailsCfg.UnlockText(t) .. "</font>", btnText, btnColor, onClick, accent)
 		-- animált előnézet (rákattintva nagyít)
 		f.Size = UDim2.new(1, 0, 0, 92)
-		thumb(f, { Kind = "Trail", Id = t.Id, Title = t.Name, Sub = t.Desc .. "  <font color='#FFD45A'>" .. TrailsCfg.UnlockText(t) .. "</font>", Color = accent })
+		thumb(f, { Kind = "Trail", Id = t.Id, Title = t.Name, Sub = bonus .. t.Desc .. "  <font color='#FFD45A'>" .. TrailsCfg.UnlockText(t) .. "</font>", Color = accent })
 		if not have then
 			f.BackgroundTransparency = 0.35
 		end
@@ -1533,6 +1534,9 @@ robuxCard = function(order, e, q, s)
 	end
 	if e.Id == "PenSlot" then
 		extra(("(%d / %d bought)"):format(s.PaidSlots or 0, e.MaxBuys or 3))
+	elseif q.Bought and not owned then
+		-- ismételhető termék: jelezzük, hogy már megvette (újra megvehető)
+		extra(("(%dx bought)"):format(q.Bought))
 	end
 	local col = owned and Color3.fromRGB(80, 90, 110) or (q.Blocked and Color3.fromRGB(110, 115, 135) or Color3.fromRGB(40, 160, 90))
 	local f = card(order, e.Name, sub, owned and "Owned" or ("R$ " .. e.SuggestedRobux), col, function()
@@ -1791,7 +1795,7 @@ renderers.Calendar = function(s)
 end
 
 -- Beállítások: hangerők + nyelv (zászlókkal) ------------------------------------------------------------
-settingsLocal = settingsLocal or { Music = 0.6, Sfx = 1, Lang = "en" }
+settingsLocal = settingsLocal or { Music = 0.6, Sfx = 1, Lang = "en", Guide = true }
 local settingsSendAt = 0
 local function saveSettings()
 	settingsSendAt = os.clock()
@@ -1925,6 +1929,26 @@ renderers.Settings = function(s)
 		local nm = label({ Parent = b, Text = Lang.Names[code], Font = HEAD, Size = UDim2.new(1, -10, 0, 26), Position = UDim2.new(0, 5, 1, -36), AlignX = Enum.TextXAlignment.Center, Stroke = true, MaxText = 18, Z = 26 })
 		nm:SetAttribute("NoTranslate", true)
 	end
+	-- útmutató: a súgó-felirat és a sárga jelzőcsík ki/bekapcsolása, a tutorial újraindítása
+	head("Tutorial guide", 7)
+	local row = new("Frame", { Parent = modalBody, BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 56), LayoutOrder = 8, ZIndex = 23 })
+	new("UIListLayout", { Parent = row, FillDirection = Enum.FillDirection.Horizontal, HorizontalAlignment = Enum.HorizontalAlignment.Center, Padding = UDim.new(0, 12), SortOrder = Enum.SortOrder.LayoutOrder })
+	local on = settingsLocal.Guide ~= false
+	button({ Parent = row, Text = on and "Guide: ON" or "Guide: OFF", Color = on and Color3.fromRGB(40, 170, 90) or Color3.fromRGB(110, 115, 135), Size = UDim2.fromOffset(200, 52), Order = 1, Z = 24, OnClick = function()
+		settingsLocal.Guide = not (settingsLocal.Guide ~= false)
+		send("SetSettings", { Guide = settingsLocal.Guide })
+		modalSig = nil
+		UI.Refresh(true)
+	end })
+	button({ Parent = row, Text = "Show tutorial again", Color = C.Primary, Size = UDim2.fromOffset(240, 52), Order = 2, Z = 24, OnClick = function()
+		settingsLocal.Guide = true
+		send("SetSettings", { RestartGuide = true })
+		UI.Close()
+	end })
+end
+
+function UI.GuideOn(): boolean
+	return settingsLocal == nil or settingsLocal.Guide ~= false
 end
 
 function UI.SpinResult(d)
@@ -2032,7 +2056,7 @@ local function signature(s)
 		local qk = {}
 		for _, e in ipairs(Config.Monetization.Entries) do
 			local q = (s.Quotes or {})[e.Id] or {}
-			table.insert(qk, (q.Blocked or "") .. (q.Speed or "") .. (q.Cash and math.floor(math.log10(math.max(1, q.Cash)) * 40) or ""))
+			table.insert(qk, (q.Blocked or "") .. (q.Bought or "") .. (q.Speed or "") .. (q.Cash and math.floor(math.log10(math.max(1, q.Cash)) * 40) or ""))
 		end
 		return table.concat({ stylesTab, tostring(s.Pass), math.floor(s.BoostSeconds / 5), tostring(s.Trail), table.concat(owned, ","), table.concat(qk, ","), s.SecondChances or 0, s.PaidSlots or 0, math.floor((s.ShieldIn or 0) / 5) }, "|")
 	elseif modalOpen == "Wheel" then
@@ -2219,7 +2243,7 @@ function UI.SetState(s)
 	refs.GiftBadgeText.Text = tostring(D.Ready or 0)
 	if s.Settings and not refs.SettingsInit then
 		refs.SettingsInit = true
-		settingsLocal = { Music = s.Settings.Music, Sfx = s.Settings.Sfx, Lang = s.Settings.Lang }
+		settingsLocal = { Music = s.Settings.Music, Sfx = s.Settings.Sfx, Lang = s.Settings.Lang, Guide = s.Settings.Guide ~= false }
 		UI.SetVolumes(settingsLocal.Music, settingsLocal.Sfx)
 		Lang.Set(settingsLocal.Lang or "en")
 	end

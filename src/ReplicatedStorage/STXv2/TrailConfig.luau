@@ -1,5 +1,6 @@
 --!nonstrict
--- Steal The XMas v2 – húzható trailek (csak kinézet, nincs stat-bónusz).
+-- Steal The XMas v2 – húzható trailek. Minden trail futási szorzót ad (SpeedBonus: +x a WalkSpeedhez, Speed.ApplyWalk).
+-- Alapból nincs trail (a régi ingyenes "Snow" trail megszűnt).
 -- A kliens (ClientFX) rajzolja minden játékosra a "Trail" attribútum alapján: többrétegű izzó szalag,
 -- részecskék, fény; sebességgel nő a szélesség és a részecskeszám. Unlock: Level / Rebirth / BossKills / Robux (Style).
 -- Textúrák: csak beépített rbxasset részecskék (nem kell feltöltés).
@@ -23,20 +24,8 @@ T.Tex = {
 -- Colors: ColorSequence kulcspontok { idő, {r,g,b} }; Hue = true → folyamatosan szivárványosan forog
 T.List = {
 	{
-		-- ingyenes alap-trail: minden új (és még nem választott) profil ezzel indul
-		Id = "Snow",
-		Name = "Snowdrift Dash",
-		Desc = "A soft wake of powder and falling snow crystals.",
-		Orbit = { Count = 0, Radius = 0, Lift = 0, Speed = 0, Size = 0, Width = 0 },
-		Step = { Count = 0, Texture = "Spark", Lift = -4 },
-		Unlock = { Kind = "Level", Value = 1 },
-		Core = { { 0, { 255, 255, 255 } }, { 1, { 210, 235, 255 } } },
-		Glow = { { 0, { 230, 245, 255 } }, { 1, { 150, 200, 255 } } },
-		Particle = { Tex = SPARK, Color = { 240, 250, 255 }, Rate = 16, Size = 0.55, Life = 0.9 },
-		Light = { 200, 230, 255 },
-	},
-	{
 		Id = "Frost",
+		SpeedBonus = 0.03,
 		Name = "Frost Streak",
 		Desc = "Twin ice runners cut through a spray of blue crystals.",
 		Orbit = { Count = 2, Radius = 1.05, Lift = 0.08, Speed = 0, Size = 0.13, Width = 0.48 },
@@ -49,6 +38,7 @@ T.List = {
 	},
 	{
 		Id = "Candy",
+		SpeedBonus = 0.05,
 		Name = "Candy Cane Dash",
 		Desc = "Two peppermint beads braid a red and white candy rope.",
 		Orbit = { Count = 2, Radius = 0.76, Lift = 0.72, Speed = 4.5, Size = 0.28, Width = 0.34 },
@@ -61,6 +51,7 @@ T.List = {
 	},
 	{
 		Id = "Aurora",
+		SpeedBonus = 0.08,
 		Name = "Northern Aurora",
 		Desc = "Polar lanterns weave long curtains of shifting light.",
 		Orbit = { Count = 3, Radius = 1.1, Lift = 0.95, Speed = 1.8, Size = 0.22, Width = 0.85 },
@@ -75,6 +66,7 @@ T.List = {
 	},
 	{
 		Id = "Starlight",
+		SpeedBonus = 0.1,
 		Name = "Starlight Sleigh",
 		Desc = "Three shooting stars scatter golden constellations with every stride.",
 		Orbit = { Count = 3, Radius = 1.45, Lift = 0.42, Speed = 3.8, Size = 0.23, Width = 0.19 },
@@ -88,6 +80,7 @@ T.List = {
 	},
 	{
 		Id = "Inferno",
+		SpeedBonus = 0.1,
 		Name = "Krampus Inferno",
 		Desc = "Rising firebrands twist through soot and showers of hot cinders.",
 		Orbit = { Count = 2, Radius = 0.83, Lift = 0.94, Speed = 5.8, Size = 0.27, Width = 0.54 },
@@ -101,6 +94,7 @@ T.List = {
 	},
 	{
 		Id = "Gold",
+		SpeedBonus = 0.1,
 		Name = "Gilded Runner",
 		Desc = "Four gilded satellites spin rings of molten gold and bright sparks.",
 		Orbit = { Count = 4, Radius = 1.32, Lift = 0.27, Speed = 4.5, Size = 0.3, Width = 0.28 },
@@ -115,6 +109,7 @@ T.List = {
 	},
 	{
 		Id = "Starter",
+		SpeedBonus = 0.06,
 		Name = "Elf Sprinter",
 		Desc = "Three candy-green sparks twirl a ribbon of fresh snow and tiny gifts.",
 		Orbit = { Count = 3, Radius = 1.2, Lift = 0.3, Speed = 4, Size = 0.28, Width = 0.26 },
@@ -129,6 +124,7 @@ T.List = {
 	},
 	{
 		Id = "NorthPole",
+		SpeedBonus = 0.15,
 		Name = "North Pole Tycoon",
 		Desc = "Six royal crystals orbit in an icy crown of gold and aurora light.",
 		Orbit = { Count = 6, Radius = 1.5, Lift = 0.6, Speed = 3.6, Size = 0.33, Width = 0.34 },
@@ -144,6 +140,7 @@ T.List = {
 	},
 	{
 		Id = "Legend",
+		SpeedBonus = 0.08,
 		Name = "Holiday Legend",
 		Desc = "Five festive lanterns spin a garland through a rainbow of holiday stars.",
 		Orbit = { Count = 5, Radius = 1.45, Lift = 0.72, Speed = 3.3, Size = 0.32, Width = 0.32 },
@@ -160,6 +157,7 @@ T.List = {
 	-- A füstös csúcsdíszeknél a fő részecske adja a parazsat, így marad hely a lépésszikráknak.
 	{
 		Id = "PeppermintComet",
+		SpeedBonus = 0.1,
 		Name = "Peppermint Comet",
 		Desc = "Two mint-green sparks chase a cherry comet through a tail of crushed candy.",
 		Orbit = { Count = 2, Radius = 1.35, Lift = 0.4, Speed = 4.7, Size = 0.26, Width = 0.34 },
@@ -180,6 +178,7 @@ T.List = {
 	},
 	{
 		Id = "GingerbreadRocket",
+		SpeedBonus = 0.12,
 		Name = "Gingerbread Rocket",
 		Desc = "A vanilla flame burns through cinnamon smoke and kicks up crumbs of hot sugar.",
 		Orbit = { Count = 3, Radius = 1.18, Lift = 0.64, Speed = 5.1, Size = 0.29, Width = 0.36 },
@@ -202,6 +201,7 @@ T.List = {
 	},
 	{
 		Id = "BlizzardVortex",
+		SpeedBonus = 0.12,
 		Name = "Blizzard Vortex",
 		Desc = "Three blades of sleet sweep a tall spiral around a column of blue mist.",
 		Orbit = { Count = 3, Radius = 1.45, Lift = 1.26, Speed = 5.6, Size = 0.31, Width = 0.52 },
@@ -224,6 +224,7 @@ T.List = {
 	},
 	{
 		Id = "MistletoeMagic",
+		SpeedBonus = 0.14,
 		Name = "Mistletoe Magic",
 		Desc = "Four holly berries thread a green garland as golden pollen rises from each step.",
 		Orbit = { Count = 4, Radius = 1.6, Lift = 0.66, Speed = 6, Size = 0.34, Width = 0.45 },
@@ -247,6 +248,7 @@ T.List = {
 	},
 	{
 		Id = "IceDragon",
+		SpeedBonus = 0.16,
 		Name = "Ice Dragon",
 		Desc = "Five turquoise scales coil through glacial breath and shed shards of violet ice.",
 		Orbit = { Count = 5, Radius = 1.72, Lift = 1.18, Speed = 6.45, Size = 0.37, Width = 0.55 },
@@ -269,6 +271,7 @@ T.List = {
 	},
 	{
 		Id = "ToyFactorySparks",
+		SpeedBonus = 0.14,
 		Name = "Toy Factory Sparks",
 		Desc = "Copper flywheels spin through cobalt exhaust while brass filings fly from your heels.",
 		Orbit = { Count = 5, Radius = 1.78, Lift = 0.44, Speed = 6.8, Size = 0.38, Width = 0.53 },
@@ -291,6 +294,7 @@ T.List = {
 	},
 	{
 		Id = "CosmicReindeer",
+		SpeedBonus = 0.18,
 		Name = "Cosmic Reindeer",
 		Desc = "Six stars gallop in a violet halo, scattering rose-gold stardust with each hoofbeat.",
 		Orbit = { Count = 6, Radius = 1.88, Lift = 1.12, Speed = 7.15, Size = 0.41, Width = 0.62 },
@@ -313,6 +317,7 @@ T.List = {
 	},
 	{
 		Id = "EternalChristmas",
+		SpeedBonus = 0.2,
 		Name = "Eternal Christmas",
 		Desc = "Eight lanterns spin a rainbow wreath through silver smoke. Each footfall sends gold sparks skyward.",
 		Orbit = { Count = 8, Radius = 2.06, Lift = 1.38, Speed = 7.85, Size = 0.46, Width = 0.74 },
@@ -359,6 +364,11 @@ function T.Owned(t, p): boolean
 		return p.Titles ~= nil and p.Titles[u.Value] == true
 	end
 	return false
+end
+
+-- futási bónusz szövege a menükhöz (pl. "+10% run speed")
+function T.BonusText(t): string
+	return t.SpeedBonus and ("+%d%% run speed"):format(math.floor(t.SpeedBonus * 100 + 0.5)) or ""
 end
 
 function T.UnlockText(t): string
