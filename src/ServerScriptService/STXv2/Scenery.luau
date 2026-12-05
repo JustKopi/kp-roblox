@@ -319,7 +319,11 @@ local function mountainForest(parent)
 						elseif roll < 0.92 then
 							prop(f, "SnowyBoulder", rng:NextNumber(8, 16), pos, rng:NextNumber(0, 360))
 						else
-							prop(f, "SnowyLog", rng:NextNumber(7, 10), pos, rng:NextNumber(0, 360))
+							local h, yaw = rng:NextNumber(7, 10), rng:NextNumber(0, 360) -- az rng sorrendje maradjon
+							-- a petfarmok mögötti hegyoldalon belógott a képbe → ezt az egyet kihagyjuk
+							if Vector2.new(pos.X + 282, pos.Z + 285).Magnitude > 25 then
+								prop(f, "SnowyLog", h, pos, yaw)
+							end
 						end
 						n += 1
 					end
