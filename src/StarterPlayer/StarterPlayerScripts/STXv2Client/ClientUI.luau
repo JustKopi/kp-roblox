@@ -2871,6 +2871,15 @@ function UI.Init(sendFn)
 	end
 	rescale()
 	workspace.CurrentCamera:GetPropertyChangedSignal("ViewportSize"):Connect(rescale)
+	-- beépített játékoslista ki (a chat marad); a CoreGui induláskor még hibázhat, ezért pár próbálkozás
+	task.spawn(function()
+		for _ = 1, 10 do
+			if pcall(game:GetService("StarterGui").SetCoreGuiEnabled, game:GetService("StarterGui"), Enum.CoreGuiType.PlayerList, false) then
+				return
+			end
+			task.wait(1)
+		end
+	end)
 	buildHUD()
 	buildBanners()
 	buildActions()
