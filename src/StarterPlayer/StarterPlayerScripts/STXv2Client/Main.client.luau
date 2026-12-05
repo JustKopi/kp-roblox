@@ -643,3 +643,35 @@ task.spawn(function()
 		end
 	end
 end)
+
+-- falnak rohanva a fizika az égbe lőhet: túl a láthatatlan falakon (160 stud).
+-- Ugrás ~53, knockback max ~50 felfelé, ezért 80 fölötti emelkedés hiba; ha mégis felrepülsz, vissza az utolsó talajra.
+local MAX_UP, MAX_RISE = 80, 45
+local lastGround, prevPos = nil, nil
+RunService.Heartbeat:Connect(function(dt)
+	local c = player.Character
+	local root = c and c:FindFirstChild("HumanoidRootPart")
+	local h = c and c:FindFirstChildOfClass("Humanoid")
+	if not root or not h or h.PlatformStand or h.Sit or root.Anchored then
+		lastGround, prevPos = nil, nil -- admin repülés / ülés / horgonyzás: nem figyeljük
+		return
+	end
+	local pos = root.Position
+	-- teleport (portál, respawn): egy frame alatt messzebb kerültünk, mint amit a sebesség magyaráz
+	if prevPos and (pos - prevPos).Magnitude > root.AssemblyLinearVelocity.Magnitude * dt * 2 + 10 then
+		lastGround = nil
+	end
+	prevPos = pos
+	if h.FloorMaterial ~= Enum.Material.Air then
+		lastGround = pos
+		return
+	end
+	local v = root.AssemblyLinearVelocity
+	if v.Y > MAX_UP then
+		root.AssemblyLinearVelocity = Vector3.new(v.X, MAX_UP, v.Z)
+	end
+	if lastGround and pos.Y > lastGround.Y + MAX_RISE then
+		root.AssemblyLinearVelocity = Vector3.zero
+		root.CFrame = CFrame.new(lastGround) * root.CFrame.Rotation
+	end
+end)
