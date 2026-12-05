@@ -3434,7 +3434,7 @@ local Config = {
             {
                 ["Id"] = "StarterPackFixed", ["Type"] = "DeveloperProduct", ["Category"] = "Bundle", ["OneTime"] = "StarterPackBought",
                 ["FixedFor"] = "StarterPack",
-                ["Name"] = "Starter Pack", ["SuggestedRobux"] = 69, ["MarketplaceId"] = 0,
+                ["Name"] = "Starter Pack", ["SuggestedRobux"] = 69, ["MarketplaceId"] = 3739869352,
                 ["BoostSeconds"] = 1800, ["SpeedPercent"] = 0.3, ["MinSpeed"] = 500, ["IncomeMinutes"] = 45, ["MinCash"] = 4000,
                 ["Cosmetic"] = "StarterTrail", ["Title"] = "Early Elf",
                 ["Description"] = "30 min 2x training, +30% Speed, 45 minutes of income, Starter trail and title.",
@@ -3442,7 +3442,7 @@ local Config = {
             {
                 ["Id"] = "MegaPackFixed", ["Type"] = "DeveloperProduct", ["Category"] = "Bundle", ["OneTime"] = "MegaPackBought",
                 ["FixedFor"] = "MegaPack",
-                ["Name"] = "North Pole Mega Pack", ["SuggestedRobux"] = 549, ["MarketplaceId"] = 0,
+                ["Name"] = "North Pole Mega Pack", ["SuggestedRobux"] = 549, ["MarketplaceId"] = 3739869434,
                 ["BoostSeconds"] = 7200, ["ExtraSlots"] = 2, ["ShieldSeconds"] = 43200,
                 ["Cosmetic"] = "MegaTrail", ["Title"] = "North Pole Tycoon",
                 ["Description"] = "2 hours 2x training, +2 pen slots, 12 hour shield and an exclusive trail.",
