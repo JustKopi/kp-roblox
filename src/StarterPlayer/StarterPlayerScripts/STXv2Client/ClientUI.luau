@@ -703,15 +703,16 @@ end
 -- Toasts ---------------------------------------------------------------------------------------------------------
 local toastHolder
 local function buildToasts()
-	toastHolder = new("Frame", { Parent = gui, Name = "Toasts", BackgroundTransparency = 1, AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 120), Size = UDim2.fromOffset(380, 90) })
+	toastHolder = new("Frame", { Parent = gui, Name = "Toasts", BackgroundTransparency = 1, AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0.3, 0), Size = UDim2.fromOffset(380, 90) })
 	new("UIListLayout", { Parent = toastHolder, Padding = UDim.new(0, 5), HorizontalAlignment = Enum.HorizontalAlignment.Center, SortOrder = Enum.SortOrder.LayoutOrder })
 	-- kis hírfolyam bal felül: a nem sürgős üzenetek ide kerülnek, az új elem párszor felvillan
-	refs.Feed = new("Frame", { Parent = gui, Name = "Feed", BackgroundTransparency = 1, Position = UDim2.fromOffset(16, 64), Size = UDim2.fromOffset(300, 150) })
-	new("UIListLayout", { Parent = refs.Feed, Padding = UDim.new(0, 4), VerticalAlignment = Enum.VerticalAlignment.Top, SortOrder = Enum.SortOrder.LayoutOrder })
+	refs.Feed = new("Frame", { Parent = gui, Name = "Feed", BackgroundTransparency = 1, Position = UDim2.fromOffset(16, 8), Size = UDim2.fromOffset(280, 70) })
+	new("UIListLayout", { Parent = refs.Feed, Padding = UDim.new(0, 5), VerticalAlignment = Enum.VerticalAlignment.Top, SortOrder = Enum.SortOrder.LayoutOrder })
 end
 
 local feedOrder = 0
-local function feed(text: string, color: Color3)
+-- gombstílusú kis értesítő; a fontos (nem Info) üzenet aranykeretes villanást kap
+local function feed(text: string, color: Color3, important: boolean?)
 	feedOrder += 1
 	local items = {}
 	for _, c in ipairs(refs.Feed:GetChildren()) do
@@ -719,34 +720,51 @@ local function feed(text: string, color: Color3)
 			table.insert(items, c)
 		end
 	end
-	if #items >= 4 then
+	if #items >= 2 then -- több nem fér el a +Reward gomb fölött
 		table.sort(items, function(a, b)
 			return a.LayoutOrder < b.LayoutOrder
 		end)
 		items[1]:Destroy()
 	end
-	local f = new("Frame", { Parent = refs.Feed, BackgroundColor3 = Color3.fromRGB(20, 26, 44), BackgroundTransparency = 0.35, Size = UDim2.fromOffset(300, 0), AutomaticSize = Enum.AutomaticSize.Y, LayoutOrder = feedOrder }, { corner(8) })
-	new("Frame", { Parent = f, BackgroundColor3 = color, BorderSizePixel = 0, Size = UDim2.new(0, 4, 1, -8), Position = UDim2.fromOffset(4, 4) }, { corner(2) })
-	local l = new("TextLabel", { Parent = f, BackgroundTransparency = 1, Font = Enum.Font.GothamBold, TextSize = 13, TextColor3 = Color3.new(1, 1, 1), TextWrapped = true, TextXAlignment = Enum.TextXAlignment.Left, Text = text, Size = UDim2.new(1, -18, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, Position = UDim2.fromOffset(13, 0) }, { new("UIPadding", { PaddingTop = UDim.new(0, 4), PaddingBottom = UDim.new(0, 4) }) })
-	-- 3 rövid villanás
-	task.spawn(function()
-		for _ = 1, 3 do
-			if not f.Parent then
-				return
+	local st = stroke(OUTLINE, 3, 0)
+	local f = new("Frame", { Parent = refs.Feed, BackgroundColor3 = color, BackgroundTransparency = 0.08, Size = UDim2.fromOffset(280, 32), LayoutOrder = feedOrder }, { corner(10), st })
+	new("UIGradient", {
+		Color = ColorSequence.new({
+			ColorSequenceKeypoint.new(0, Color3.new(1, 1, 1)),
+			ColorSequenceKeypoint.new(0.5, Color3.fromRGB(235, 235, 235)),
+			ColorSequenceKeypoint.new(0.51, Color3.fromRGB(205, 205, 205)),
+			ColorSequenceKeypoint.new(1, Color3.fromRGB(175, 175, 175)),
+		}),
+		Rotation = 90,
+		Parent = f,
+	})
+	local l = label({ Parent = f, Text = text, Font = BODY, Size = UDim2.new(1, -16, 1, -6), Position = UDim2.fromOffset(8, 3), Stroke = true, MaxText = 15 })
+	-- becsúszás balról
+	local sc = new("UIScale", { Parent = f, Scale = 0.85 })
+	TweenService:Create(sc, TweenInfo.new(0.22, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = 1 }):Play()
+	if important then
+		local shine = new("Frame", { Parent = f, BackgroundColor3 = Color3.new(1, 1, 1), BackgroundTransparency = 0.35, Size = UDim2.fromScale(1, 1), ZIndex = 3 }, { corner(10) })
+		TweenService:Create(shine, TweenInfo.new(0.5), { BackgroundTransparency = 1 }):Play()
+		st.Color = C.Gold
+		st.Thickness = 4
+		TweenService:Create(st, TweenInfo.new(0.45, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, 3, true), { Thickness = 2 }):Play()
+		task.delay(3, function()
+			if st.Parent then
+				st.Color, st.Thickness = OUTLINE, 3
 			end
-			f.BackgroundColor3 = color
-			f.BackgroundTransparency = 0.1
-			task.wait(0.12)
-			f.BackgroundColor3 = Color3.fromRGB(20, 26, 44)
-			f.BackgroundTransparency = 0.35
-			task.wait(0.18)
-		end
-	end)
+		end)
+	end
 	task.delay(7, function()
 		if f.Parent then
-			TweenService:Create(f, TweenInfo.new(0.5), { BackgroundTransparency = 1 }):Play()
-			TweenService:Create(l, TweenInfo.new(0.5), { TextTransparency = 1 }):Play()
-			task.wait(0.55)
+			local fade = TweenInfo.new(0.4)
+			TweenService:Create(f, fade, { BackgroundTransparency = 1 }):Play()
+			TweenService:Create(st, fade, { Transparency = 1 }):Play()
+			TweenService:Create(l, fade, { TextTransparency = 1, TextStrokeTransparency = 1 }):Play()
+			local ls = l:FindFirstChildOfClass("UIStroke")
+			if ls then
+				TweenService:Create(ls, fade, { Transparency = 1 }):Play()
+			end
+			task.wait(0.45)
 			f:Destroy()
 		end
 	end)
@@ -845,7 +863,7 @@ end
 function UI.Toast(text: string, kind: string?, broadcast: boolean?)
 	-- középre csak a fontos, saját figyelmeztetés kerül; minden más a kis hírfolyamba
 	if broadcast or not (kind == "Warn" or kind == "Bad") then
-		feed(text, KIND[kind or "Info"] or KIND.Info)
+		feed(text, KIND[kind or "Info"] or KIND.Info, kind ~= nil and kind ~= "Info")
 		if kind == "Good" then
 			UI.PlaySound("Good")
 		end
@@ -1716,6 +1734,21 @@ function UI.BuildAdButton()
 	end })
 	adBtn.Visible = false
 	pcall(AdService.RegisterAdOpportunityAsync, AdService, adBtn)
+	-- 8 mp-enként egy kis ugrás + felvillanás, hogy észrevegyék (de ne zavarjon)
+	local home = adBtn.Position
+	local glint = new("Frame", { Parent = adBtn, BackgroundColor3 = Color3.new(1, 1, 1), BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), ZIndex = 3 }, { corner(12) })
+	task.spawn(function()
+		while adBtn.Parent do
+			task.wait(8)
+			if adBtn.Visible then
+				TweenService:Create(adBtn, TweenInfo.new(0.16, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Position = home + UDim2.fromOffset(0, -9) }):Play()
+				glint.BackgroundTransparency = 0.45
+				TweenService:Create(glint, TweenInfo.new(0.6), { BackgroundTransparency = 1 }):Play()
+				task.wait(0.16)
+				TweenService:Create(adBtn, TweenInfo.new(0.45, Enum.EasingStyle.Bounce, Enum.EasingDirection.Out), { Position = home }):Play()
+			end
+		end
+	end)
 	task.spawn(function()
 		while adBtn.Parent do
 			if not adReady then
@@ -2694,8 +2727,9 @@ local function buildBoss()
 	button({ Parent = card, Text = "X", Color = Color3.fromRGB(235, 60, 70), Size = UDim2.fromOffset(30, 30), AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(1, -6, 0, 6), Radius = 15, MaxText = 16, Z = 37, OnClick = bossClose })
 	boss.Card = card
 
-	-- miniboss beúszó értesítés (bal felül, nem takar)
-	local mini = panel({ Parent = gui, Name = "MiniCall", Size = UDim2.fromOffset(330, 66), Position = UDim2.fromOffset(-360, 74), Color = Color3.fromRGB(150, 40, 200), Z = 20 })
+	-- miniboss-értesítés: a felső középső sávok listájában (így nem takar semmit)
+	local mini = panel({ Parent = gui:FindFirstChild("Banners") or gui, Name = "MiniCall", Size = UDim2.fromOffset(330, 66), Color = Color3.fromRGB(150, 40, 200), Visible = false, Order = 4, Z = 20 })
+	new("UIScale", { Parent = mini })
 	icon(mini, ICON.Bonk, UDim2.fromOffset(50, 50), UDim2.fromOffset(8, 8), 21)
 	refs.MiniCallTitle = label({ Parent = mini, Text = "", Font = HEAD, Color = Color3.fromRGB(255, 220, 120), Size = UDim2.new(1, -72, 0, 30), Position = UDim2.fromOffset(64, 4), Stroke = true, Z = 21 })
 	refs.MiniCallBody = label({ Parent = mini, Text = "", Font = BODY, Size = UDim2.new(1, -72, 0, 24), Position = UDim2.fromOffset(64, 36), Stroke = true, Z = 21 })
@@ -2716,12 +2750,14 @@ function UI.MiniBossCall(d)
 	local my = miniSeq
 	refs.MiniCallTitle.Text = (d.Name or "Mini-boss"):upper() .. " AWAKENED!"
 	refs.MiniCallBody.Text = "Lurking in " .. (d.Where or "the wilds")
-	mini.Position = UDim2.fromOffset(-360, 74)
-	TweenService:Create(mini, TweenInfo.new(0.45, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Position = UDim2.fromOffset(14, 74) }):Play()
+	local sc = mini:FindFirstChildOfClass("UIScale")
+	sc.Scale = 0.6
+	mini.Visible = true
+	TweenService:Create(sc, TweenInfo.new(0.4, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = 1 }):Play()
 	UI.PlaySound("Hit")
 	task.delay(6, function()
 		if my == miniSeq then
-			TweenService:Create(mini, TweenInfo.new(0.35, Enum.EasingStyle.Quad, Enum.EasingDirection.In), { Position = UDim2.fromOffset(-360, 74) }):Play()
+			mini.Visible = false
 		end
 	end)
 end
