@@ -93,6 +93,10 @@ function Speed.ApplyWalk(player: Player, s)
 	if tdef and tdef.SpeedBonus and not s.inArena and not s.heistWalk then
 		ws *= 1 + tdef.SpeedBonus
 	end
+	-- Speed Boost termék / reklám-jutalom
+	if (s.runBoostUntil or 0) > t and not s.inArena and not s.heistWalk then
+		ws *= s.runBoostMult or 1
+	end
 	if s.adminWalk then
 		ws = s.adminWalk -- admin panel felülírás
 	end

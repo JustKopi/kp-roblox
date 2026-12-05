@@ -1623,7 +1623,7 @@ robuxCard = function(order, e, q, s)
 		spec.Kind, spec.Recipe = "Recipe", Config.Models.Lantern
 	else
 		local icon = ICON.Gift
-		if e.TrainingMultiplier or e.SpeedPercent then
+		if e.TrainingMultiplier or e.SpeedPercent or e.RunBoostSeconds then
 			icon = ICON.Speed
 		elseif e.IncomeMinutes or e.CashMultiplier or e.CashBonus then
 			icon = ICON.Cash
@@ -1653,6 +1653,79 @@ robuxCard = function(order, e, q, s)
 	return f
 end
 
+-- Jutalmazott videóreklám (csak ha a Roblox épp tud reklámot adni ennek a játékosnak) ---------------------------
+-- A gomb előtt mindig kiírjuk, mi a jutalom (Roblox-szabály); a reklámot csak a játékos indíthatja el.
+local AdService = game:GetService("AdService")
+local AD_REWARD = "RunBoost3" -- ugyanaz, mint a szerveren (Shop.AdReward)
+local AD_TITLE, AD_TEXT = "Free Speed Boost", "Watch a short video ad: +25% run speed for 3 minutes."
+local adReady, adChecked, adChecking = false, -1e9, false
+local adBtn
+
+local function checkAd(force)
+	if adChecking or (not force and os.clock() - adChecked < 30) then
+		return
+	end
+	adChecking = true
+	task.spawn(function()
+		local ok, r = pcall(AdService.GetAdAvailabilityNowAsync, AdService, Enum.AdFormat.RewardedVideo)
+		local now = ok and r ~= nil and r.AdAvailabilityResult == Enum.AdAvailabilityResult.IsAvailable
+		adChecked, adChecking = os.clock(), false
+		if adBtn then
+			adBtn.Visible = now
+		end
+		if now ~= adReady then
+			adReady = now
+			if modalOpen == "Styles" then
+				UI.Refresh(true)
+			end
+		end
+	end)
+end
+
+local function watchAd()
+	if not adReady then
+		return UI.Toast("No ad available right now. Try again later.", "Warn")
+	end
+	adReady, adChecked = false, os.clock()
+	if adBtn then
+		adBtn.Visible = false
+	end
+	send("WatchAd")
+	if modalOpen == "Styles" then
+		UI.Refresh(true)
+	end
+end
+
+local function adCard(s)
+	checkAd(false)
+	if not adReady or not Data.Product[AD_REWARD] then
+		return
+	end
+	local f = card(0, AD_TITLE, AD_TEXT, "Watch ad", C.Primary, watchAd, C.Gold)
+	thumb(f, { Kind = "Image", Image = ICON.Speed, Title = AD_TITLE, Sub = AD_TEXT, Color = C.Gold })
+	local b = f:FindFirstChild("Button")
+	if b then
+		pcall(AdService.RegisterAdOpportunityAsync, AdService, b)
+	end
+end
+
+-- kis "+Reward" gomb a Shop fölött; a megerősítő ablak írja le a jutalmat
+function UI.BuildAdButton()
+	adBtn = button({ Parent = gui, Name = "AdRewardBtn", Text = "+Reward", Color = Color3.fromRGB(225, 55, 150), Size = UDim2.fromOffset(130, 40), AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 14, 0.42, -118), Radius = 12, MaxText = 22, OnClick = function()
+		UI.ShowPopup(AD_TITLE, AD_TEXT, C.Gold, { { "Watch ad", C.Primary, watchAd }, { "Later", Color3.fromRGB(110, 115, 135) } })
+	end })
+	adBtn.Visible = false
+	pcall(AdService.RegisterAdOpportunityAsync, AdService, adBtn)
+	task.spawn(function()
+		while adBtn.Parent do
+			if not adReady then
+				checkAd(true)
+			end
+			task.wait(60)
+		end
+	end)
+end
+
 renderers.Styles = function(s)
 	modalTitle.Text = stylesTab == "Trails" and "Styles & Trails" or "Robux Shop"
 	setTabs({ { "Trails", "Trails" }, { "Robux", "Robux Shop" } }, stylesTab, function(id)
@@ -1667,6 +1740,7 @@ renderers.Styles = function(s)
 	local MON = Config.Monetization
 	local Q = s.Quotes or {}
 	local o = 0
+	adCard(s)
 	for _, cat in ipairs(MON.Categories) do
 		local any = false
 		for _, e in ipairs(MON.Entries) do
@@ -2767,6 +2841,7 @@ function UI.Init(sendFn)
 	buildHotbar()
 	buildNav()
 	buildFeedback()
+	UI.BuildAdButton()
 	buildBoss()
 	buildHint()
 	buildToasts()

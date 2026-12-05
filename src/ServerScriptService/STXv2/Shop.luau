@@ -4,6 +4,7 @@ local MarketplaceService = game:GetService("MarketplaceService")
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 local PolicyService = game:GetService("PolicyService")
+local AdService = game:GetService("AdService")
 
 local Core = require(script.Parent.Core)
 local Eggs = require(script.Parent.Eggs)
@@ -515,6 +516,14 @@ local function grant(player: Player, entry, mock: boolean, quiet: boolean?)
 	if entry.BoostSeconds then
 		p.BoostSeconds = (p.BoostSeconds or 0) + entry.BoostSeconds
 	end
+	-- futási sebesség-boost (csak erre a menetre, legfeljebb 15 perc halmozva)
+	if entry.RunBoostSeconds then
+		local t = os.clock()
+		s.runBoostUntil = math.min(t + 900, math.max(t, s.runBoostUntil or 0) + entry.RunBoostSeconds)
+		s.runBoostMult = entry.RunBoostMult or 1.25
+		player:SetAttribute("RunBoostUntil", workspace:GetServerTimeNow() + (s.runBoostUntil - t))
+		toast("Speed Boost: +25% run speed for 3 minutes!")
+	end
 	if entry.SpeedPercent then
 		local before = p.Speed or 0
 		p.Speed = math.min(Config.Speed.Cap, before + Config.SpeedProductAmount(entry.Id, before))
@@ -699,7 +708,33 @@ function Shop.CheckPasses(player: Player)
 	end
 end
 
+-- Jutalmazott reklám: a játékos önként megnéz egy videót, és megkapja ezt a (Robuxért is kapható) terméket.
+-- A jutalom a szokásos ProcessReceipt-úton érkezik meg, mint egy vásárlás.
+local AD_REWARD = "RunBoost3"
+local adBusy = {}
+local function watchAd(player: Player)
+	local e = Data.Product[AD_REWARD]
+	if adBusy[player] or not e or not e.MarketplaceId then
+		return
+	end
+	adBusy[player] = true
+	local ok, res = pcall(function()
+		return AdService:ShowRewardedVideoAdAsync(player, AdService:CreateAdRewardFromDevProductId(e.MarketplaceId))
+	end)
+	adBusy[player] = nil
+	if not ok then
+		Core.Toast(player, "No ad available right now. Try again later.", "Warn")
+	elseif res ~= Enum.ShowAdResult.ShowCompleted then
+		Core.Toast(player, "The ad was closed early, so there is no reward.", "Warn")
+	end
+end
+Shop.AdReward = AD_REWARD
+
 function Shop.Start()
+	Core.Handle("WatchAd", watchAd)
+	Players.PlayerRemoving:Connect(function(player)
+		adBusy[player] = nil
+	end)
 	Core.Handle("Buy", buy)
 	Core.Handle("Rebirth", rebirth)
 	Core.Handle("BuyLicense", buyLicense)
