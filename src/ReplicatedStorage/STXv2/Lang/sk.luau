@@ -822,6 +822,15 @@ return {
     ["Guide: OFF"] = "Návod: VYP",
     ["Show tutorial again"] = "Zobraziť návod znova",
 
+    -- ==== Feedback ====
+    ["Send feedback"] = "Poslať názor",
+    ["Send"] = "Poslať",
+    ["Tell us what you like, what to fix or add!"] = "Napíš nám, čo sa ti páči, čo opraviť alebo pridať!",
+    ["Feedback is too short."] = "Názor je príliš krátky.",
+    ["Please wait a few minutes before sending more feedback."] = "Počkaj pár minút, kým pošleš ďalší názor.",
+    ["Feedback could not be sent, try again later."] = "Názor sa nepodarilo poslať, skús to neskôr.",
+    ["Thanks for your feedback!"] = "Ďakujeme za tvoj názor!",
+
     _Names = {
         ["Instant Hatch"] = "Okamžité liahnutie",
         ["Snow Shield"] = "Snehový štít",

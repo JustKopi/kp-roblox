@@ -822,6 +822,15 @@ return {
     ["Guide: OFF"] = "Подсказки: ВЫКЛ",
     ["Show tutorial again"] = "Показать обучение снова",
 
+    -- ==== Feedback ====
+    ["Send feedback"] = "Отправить отзыв",
+    ["Send"] = "Отправить",
+    ["Tell us what you like, what to fix or add!"] = "Расскажи, что нравится, что исправить или добавить!",
+    ["Feedback is too short."] = "Отзыв слишком короткий.",
+    ["Please wait a few minutes before sending more feedback."] = "Подожди пару минут перед следующим отзывом.",
+    ["Feedback could not be sent, try again later."] = "Не удалось отправить отзыв, попробуй позже.",
+    ["Thanks for your feedback!"] = "Спасибо за отзыв!",
+
     _Names = {
         ["Instant Hatch"] = "Мгновенное вылупление",
         ["Snow Shield"] = "Снежный щит",

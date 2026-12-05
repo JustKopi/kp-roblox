@@ -34,6 +34,7 @@ local DeliveryJob = require(script.Parent.DeliveryJob)
 DeliveryJob.Start()
 require(script.Parent.Arsenal).Start()
 require(script.Parent.Admin).Start()
+require(script.Parent.Feedback).Start()
 
 -- Tutorial ------------------------------------------------------------------------------------------
 local TUT = Config.Tutorial
@@ -292,6 +293,10 @@ local function onPlayerAdded(player: Player)
 	local profile, err, noSave, session = Profiles.Load(player)
 	loading[player] = nil
 	if not player.Parent then
+		-- betöltés közben kilépett: a zárat fel kell oldani, különben 3 percig "foglalt" a profilja máshol
+		if profile and not noSave then
+			Profiles.Save(player, { profile = profile, session = session }, true)
+		end
 		return
 	end
 	if not profile then
@@ -365,6 +370,10 @@ local function onPlayerAdded(player: Player)
 	end
 end
 
+-- folyamatban lévő kilépési mentések: a BindToClose ezeket is megvárja
+-- (ha a Roblox előbb lépteti ki a játékosokat, a Core.S már üres, mire a BindToClose lefut)
+local pendingSaves = 0
+
 local function onPlayerRemoving(player: Player)
 	local s = Core.S[player]
 	if not s then
@@ -377,7 +386,9 @@ local function onPlayerRemoving(player: Player)
 		plot.Owner = nil
 		Eggs.ClearPlot(s.plotId)
 	end
+	pendingSaves += 1
 	Profiles.Save(player, s, true)
+	pendingSaves -= 1
 end
 
 Players.PlayerAdded:Connect(onPlayerAdded)
@@ -399,16 +410,15 @@ task.spawn(function()
 end)
 
 game:BindToClose(function()
-	local pending = 0
 	for player, s in pairs(Core.S) do
-		pending += 1
+		pendingSaves += 1
 		task.spawn(function()
 			Profiles.Save(player, s, true)
-			pending -= 1
+			pendingSaves -= 1
 		end)
 	end
 	local start = os.clock()
-	while pending > 0 and os.clock() - start < Config.Persistence.BindToCloseBudgetSeconds do
+	while pendingSaves > 0 and os.clock() - start < Config.Persistence.BindToCloseBudgetSeconds do
 		task.wait(0.2)
 	end
 end)

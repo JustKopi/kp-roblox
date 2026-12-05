@@ -61,8 +61,10 @@ local function grant(player: Player, s, r)
 	elseif r.Kind == "Boost" then
 		local p = s.profile
 		local carol = Data.Product and Data.Product.CarolBoost10
-		local cap = carol and carol.MaxBankedSeconds or 3600
-		p.BoostSeconds = math.min(cap, (p.BoostSeconds or 0) + r.Seconds)
+		local cap = carol and carol.MaxBankedSeconds or 14400
+		local cur = p.BoostSeconds or 0
+		-- ugyanaz a szabály, mint a boltban: a plafon fölött már meglévő (megvett) Boostot nem vágjuk le
+		p.BoostSeconds = math.min(math.max(cap, cur), cur + r.Seconds)
 		return ("x2 Boost +%d min"):format(r.Seconds // 60)
 	elseif r.Kind == "Egg" then
 		Eggs.GrantEgg(player, r.EggId)

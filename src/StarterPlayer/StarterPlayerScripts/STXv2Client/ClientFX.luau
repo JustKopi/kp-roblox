@@ -510,12 +510,13 @@ local function updateRope(st, dt, moving, show)
 	local pts = rope.Pts
 	pts[1] = head
 	-- minden pont a előzőtől legfeljebb Spacing távolságra (a kötél "húzódik" a játékos után)
+	-- állva minden pont egyszerre, közvetlenül a fej felé húzódik (~0,3 s); a lánc menti húzás a végén túl lassú volt
+	local pull = math.max(0, 1 - dt * 12)
 	for i = 2, n + 1 do
 		local d = pts[i] - pts[i - 1]
 		local len = d.Magnitude
 		if not moving then
-			-- állva összehúzódik
-			pts[i] = pts[i - 1] + d * math.max(0, 1 - dt * 6)
+			pts[i] = head + (pts[i] - head) * pull
 		elseif len > spec.Spacing then
 			pts[i] = pts[i - 1] + d.Unit * spec.Spacing
 		end

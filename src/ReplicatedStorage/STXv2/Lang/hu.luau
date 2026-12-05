@@ -856,6 +856,15 @@ return {
     ["Guide: OFF"] = "Útmutató: KI",
     ["Show tutorial again"] = "Tutorial újra",
 
+    -- ==== Feedback ====
+    ["Send feedback"] = "Vélemény küldése",
+    ["Send"] = "Küldés",
+    ["Tell us what you like, what to fix or add!"] = "Írd meg, mi tetszik, mit javítsunk vagy mivel bővítsük!",
+    ["Feedback is too short."] = "Túl rövid a vélemény.",
+    ["Please wait a few minutes before sending more feedback."] = "Várj pár percet, mielőtt újabb véleményt küldesz.",
+    ["Feedback could not be sent, try again later."] = "Nem sikerült elküldeni, próbáld újra később.",
+    ["Thanks for your feedback!"] = "Köszönjük a véleményed!",
+
     _Names = {
         ["Instant Hatch"] = "Azonnali keltetés",
         ["Snow Shield"] = "Hópajzs",

@@ -608,7 +608,9 @@ function World.Build()
 		glow.Parent = root2
 		local pp = prompt(root2, e.Name, "x" .. e.TrainingMultiplier .. " training", 0, 12)
 		pp:SetAttribute("Product", e.Id)
-		pp.KeyboardKeyCode = Enum.KeyCode.F -- az E a felszállásé (TreadmillLock)
+		-- E = felszállás (TreadmillLock), F = Bonk: a vásárlás R, és a felszállás-prompt fölé kerül, hogy ne fedjék egymást
+		pp.KeyboardKeyCode = Enum.KeyCode.R
+		pp.UIOffset = Vector2.new(0, -90)
 		pp.GamepadKeyCode = Enum.KeyCode.ButtonY
 		local tag = RB.Billboard(root2, 6, 220, 60, 90)
 		RB.Label(tag, "x" .. e.TrainingMultiplier .. " TREADMILL", col, 30)

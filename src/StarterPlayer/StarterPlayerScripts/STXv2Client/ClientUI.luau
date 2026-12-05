@@ -421,8 +421,11 @@ local function gearView(parent, def, size: UDim2, pos: UDim2, z: number)
 	cam.FieldOfView = 30
 	cam.Parent = vp
 	vp.CurrentCamera = cam
-	local model
-	if def and def.Parts then
+	-- Blender-modell (ReplicatedStorage.Models.<Id>, design/weapons_v3), ha van; különben a recept
+	local model = def and RBuild.AIModel(def.Id)
+	if model then
+		-- már kész
+	elseif def and def.Parts then
 		model = RBuild.Build(def.Parts, def.Id)
 	else
 		model = Instance.new("Model")
@@ -635,6 +638,56 @@ local function buildNav()
 	new("Frame", { Parent = g, BackgroundColor3 = Color3.fromRGB(235, 240, 250), AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(24, 24), ZIndex = 4 }, { corner(12), stroke(OUTLINE, 2, 0) })
 	new("Frame", { Parent = g, BackgroundColor3 = Color3.fromRGB(70, 90, 130), AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(10, 10), ZIndex = 5 }, { corner(5), stroke(OUTLINE, 2, 0) })
 	refs.Nav = nav
+end
+
+-- Vélemény: kis 💬 gomb a beállítások mellett + küldő ablak --------------------------------------------------
+local FEEDBACK_MAX = 300
+local function buildFeedback()
+	local fb = button({ Parent = gui, Name = "FeedbackBtn", Text = "💬", Color = Color3.fromRGB(70, 90, 130), Size = UDim2.fromOffset(40, 40), AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -76, 0, 14), Radius = 12, MaxText = 22 })
+	local win = panel({ Parent = gui, Name = "Feedback", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.45), Size = UDim2.fromOffset(420, 250), Color = C.Bg, Transparency = 0, StrokeTh = 4, Visible = false, Z = 30 })
+	label({ Parent = win, Text = "Send feedback", Font = HEAD, Color = C.Gold, Size = UDim2.new(1, -70, 0, 36), Position = UDim2.fromOffset(16, 10), Stroke = true, Z = 31 })
+	local box = new("TextBox", { Parent = win, BackgroundColor3 = Color3.fromRGB(255, 255, 255), TextColor3 = Color3.fromRGB(30, 36, 60), PlaceholderColor3 = Color3.fromRGB(130, 140, 160), Font = BODY2, TextSize = 17, Text = "", MultiLine = true, TextWrapped = true, ClearTextOnFocus = false, TextXAlignment = Enum.TextXAlignment.Left, TextYAlignment = Enum.TextYAlignment.Top, Size = UDim2.new(1, -32, 0, 130), Position = UDim2.fromOffset(16, 54), ZIndex = 31 }, { corner(10), stroke(OUTLINE, 3, 0), pad(8) })
+	local count = label({ Parent = win, Text = "0 / " .. FEEDBACK_MAX, Font = BODY2, Color = C.Muted, Size = UDim2.fromOffset(120, 20), Position = UDim2.new(0, 16, 1, -46), Z = 31 })
+	count:SetAttribute("NoTranslate", true)
+	box:GetPropertyChangedSignal("Text"):Connect(function()
+		if (utf8.len(box.Text) or 0) > FEEDBACK_MAX then
+			box.Text = box.Text:sub(1, utf8.offset(box.Text, FEEDBACK_MAX + 1) - 1)
+		end
+		count.Text = (utf8.len(box.Text) or 0) .. " / " .. FEEDBACK_MAX
+	end)
+	local function close()
+		win.Visible = false
+	end
+	button({ Parent = win, Text = "X", Color = C.Danger, Size = UDim2.fromOffset(42, 42), AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -10, 0, 8), Z = 32, OnClick = close })
+	button({ Parent = win, Text = "Send", Color = C.Primary, Size = UDim2.fromOffset(140, 46), AnchorPoint = Vector2.new(1, 1), Position = UDim2.new(1, -16, 1, -10), Z = 32, OnClick = function()
+		if #box.Text:gsub("%s", "") < 3 then
+			return UI.Toast("Feedback is too short.", "Warn")
+		end
+		send("Feedback", { Text = box.Text })
+		box.Text = ""
+		close()
+	end })
+	local opened = false
+	fb.Activated:Connect(function()
+		opened = true
+		UI.Click()
+		box.PlaceholderText = Lang.T("Tell us what you like, what to fix or add!") -- a TextBoxot a Lang nem fordítja
+		win.Visible = not win.Visible
+	end)
+	-- 5 perc játék után néhányszor felvillan, ha még nem nyitotta meg
+	task.delay(300, function()
+		for _ = 1, 8 do
+			if opened or not fb.Parent then
+				break
+			end
+			fb.BackgroundColor3 = C.Gold
+			fb.UIScale.Scale = 1.25
+			task.wait(0.35)
+			fb.BackgroundColor3 = Color3.fromRGB(70, 90, 130)
+			fb.UIScale.Scale = 1
+			task.wait(0.35)
+		end
+	end)
 end
 
 -- Tutorial / hint bar --------------------------------------------------------------------------------------------
@@ -2603,6 +2656,7 @@ function UI.Init(sendFn)
 	buildActions()
 	buildHotbar()
 	buildNav()
+	buildFeedback()
 	buildBoss()
 	buildHint()
 	buildToasts()

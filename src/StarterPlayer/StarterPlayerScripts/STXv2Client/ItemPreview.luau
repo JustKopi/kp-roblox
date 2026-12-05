@@ -77,6 +77,10 @@ local function eggModel(def): Model?
 end
 
 local function gearModel(def): Model
+	local ai = def and RB.AIModel(def.Id) -- Blender-modell (design/weapons_v3), ha be van importálva
+	if ai then
+		return ai
+	end
 	if def and def.Parts then
 		return RB.Build(def.Parts, def.Id)
 	end
@@ -152,7 +156,7 @@ local function modelView(parent: GuiObject, spec, z: number, big: boolean): View
 	local cam = new("Camera", { Parent = vp, FieldOfView = 32 })
 	vp.CurrentCamera = cam
 	local r = math.max(sz.X, sz.Y, sz.Z) * 0.62 + sz.Magnitude * 0.12
-	local dist = r / math.tan(math.rad(cam.FieldOfView / 2)) * (big and 1.02 or 0.92)
+	local dist = r / math.tan(math.rad(cam.FieldOfView / 2)) * (big and 1.02 or 0.92) * (spec.Kind == "Gear" and 0.8 or 1) -- a hosszú, vékony fegyverek amúgy kicsik lennének
 	-- a modellek eleje -Z felé néz: a kamera a -Z oldalról indul
 	local sp: Spin = { Cam = cam, Center = cf.Position, Dist = dist, Pitch = math.rad(18), Yaw = math.rad(spec.Yaw or 200), Speed = big and 0.55 or 0.8 }
 	spins[vp] = sp

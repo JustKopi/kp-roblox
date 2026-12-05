@@ -822,6 +822,15 @@ return {
     ["Guide: OFF"] = "Hilfe: AUS",
     ["Show tutorial again"] = "Tutorial erneut zeigen",
 
+    -- ==== Feedback ====
+    ["Send feedback"] = "Feedback senden",
+    ["Send"] = "Senden",
+    ["Tell us what you like, what to fix or add!"] = "Sag uns, was dir gefällt, was wir verbessern oder hinzufügen sollen!",
+    ["Feedback is too short."] = "Das Feedback ist zu kurz.",
+    ["Please wait a few minutes before sending more feedback."] = "Warte ein paar Minuten, bevor du weiteres Feedback sendest.",
+    ["Feedback could not be sent, try again later."] = "Feedback konnte nicht gesendet werden, versuche es später erneut.",
+    ["Thanks for your feedback!"] = "Danke für dein Feedback!",
+
     _Names = {
         ["Instant Hatch"] = "Sofort-Brüten",
         ["Snow Shield"] = "Schneeschild",

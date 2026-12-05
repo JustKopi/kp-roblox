@@ -121,7 +121,14 @@ local function showHeld(player: Player, id: string)
 	if not hand or not def then
 		return
 	end
-	local m = RB.Build(def.Parts, "Blaster_" .. id, 0.7)
+	-- Blender-modell (design/weapons_v3), ha be van importálva; különben a 0,7-es méretű recept
+	local m = RB.AIModel(id)
+	if m then
+		m:ScaleTo(0.7)
+		m.Name = "Blaster_" .. id
+	else
+		m = RB.Build(def.Parts, "Blaster_" .. id, 0.7)
+	end
 	for _, d in ipairs(m:GetDescendants()) do
 		if d:IsA("BasePart") then
 			d.CanCollide = false

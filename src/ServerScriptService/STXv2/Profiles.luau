@@ -207,6 +207,8 @@ local function reconcile(data)
 	return data
 end
 
+Profiles._Reconcile = reconcile -- csak a ProfilesTest használja
+
 local function key(player: Player)
 	return P.KeyPrefix .. player.UserId
 end

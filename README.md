@@ -55,13 +55,14 @@ The `ClientAnim.luau` workaround: the place uses `Workspace.AuthorityMode = Serv
 
 ## Admin panel
 
-Admins see an **ADMIN (P)** button at the top centre of the screen; pressing **P** also opens the panel. The panel has five tabs:
+Admins see an **ADMIN (P)** button at the top centre of the screen; pressing **P** also opens the panel. The panel has six tabs:
 
 - **Player**: Cash, Speed, Level/XP, Rebirths and Boost; a walk-speed override; god mode; ignore gates; fly and noclip (local only); heal and respawn; max upgrades; unlock all styles; save the profile; reset the profile.
 - **Items**: give any ornament (egg), hatch everything now, collect income, and test-grant any Robux product for this session.
 - **World**: start Krampus in 60 s or 10 s, start any event, toggle Double Cash or Train Party, set the time of day, and send an announcement to everyone.
 - **Teleport**: your lodge, the plaza, the treadmills, the Jingle Loop, the Krampus Arena, every biome, the Christmas Market village and the mini-bosses.
 - **Players**: choose which player the Player and Items tabs act on; go to, bring or kick that player.
+- **Feedback**: messages players sent with the 💬 button on the HUD (newest first, last 200 kept). Refresh reloads the list; Delete removes one.
 
 Who counts as an admin:
 

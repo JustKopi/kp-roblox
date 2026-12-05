@@ -304,11 +304,19 @@ CMD.Flag = function(_, _, _, a)
 		Core.Flags[a.Id] = a.On == true
 	end
 end
-CMD.Announce = function(_, _, _, a)
+CMD.Announce = function(admin, _, _, a)
 	local text = tostring(a.Text or ""):sub(1, 140)
-	if #text > 0 then
-		Core.ToastAll("📢 " .. text, "Event")
+	if #text == 0 then
+		return
 	end
+	-- Roblox-szabály: futás közben beírt szöveget (adminét is) szűrve mutatunk mindenkinek
+	local ok, clean = pcall(function()
+		return game:GetService("TextService"):FilterStringAsync(text, admin.UserId, Enum.TextFilterContext.PublicChat):GetNonChatStringForBroadcastAsync()
+	end)
+	if not ok then
+		return Core.Toast(admin, "Announcement could not be filtered, try again.", "Warn")
+	end
+	Core.ToastAll("📢 " .. clean, "Event")
 end
 CMD.Time = function(_, _, _, a)
 	Lighting.ClockTime = math.clamp(num(a.Value, 14), 0, 24)
@@ -316,8 +324,14 @@ end
 CMD.HeistReset = function()
 	require(script.Parent.Heist).Reset()
 end
+CMD.FeedbackList = function(admin)
+	Core.NotifyRemote:FireClient(admin, "AdminFeedback", require(script.Parent.Feedback).List())
+end
+CMD.FeedbackDelete = function(admin, _, _, a)
+	Core.NotifyRemote:FireClient(admin, "AdminFeedback", require(script.Parent.Feedback).Delete(tostring(a.Id or "")))
+end
 
-local GLOBAL = { Krampus = true, Event = true, Flag = true, Announce = true, Time = true, HeistReset = true }
+local GLOBAL = { Krampus = true, Event = true, Flag = true, Announce = true, Time = true, HeistReset = true, FeedbackList = true, FeedbackDelete = true }
 
 local function handle(player: Player, payload, s)
 	if not isAdmin(player) then
