@@ -121,6 +121,12 @@ local function tick()
 		if plot then
 			local locked = (s.lockUntil or 0) > t
 			plot.LockField.Transparency = locked and 0.55 or 1
+			if plot.LockBars and plot.LockBarsShown ~= locked then
+				plot.LockBarsShown = locked
+				for _, p in ipairs(plot.LockBars) do
+					p.Transparency = locked and 0 or 1
+				end
+			end
 			if locked then
 				plot.LockLabel.Text = "Locked: " .. Format.Time(s.lockUntil - t)
 				plot.LockLabel.TextColor3 = World.Palette.Mint

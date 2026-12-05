@@ -318,11 +318,44 @@ local function buildPlot(def, parent)
 	ff.CanTouch = false
 	ff.Material = Enum.Material.ForceField
 	ff.Color = PALETTE.Ice
-	ff.Size = Vector3.new(Config.Map.BaseSize[1], Config.Base.LockVolumeHeight, Config.Map.BaseSize[3])
+	-- körben 2 studdal nagyobb a pajtánál, különben a falak eltakarják (kívülről csillogó jégburok)
+	ff.Size = Vector3.new(Config.Map.BaseSize[1] + 4, Config.Base.LockVolumeHeight, Config.Map.BaseSize[3] + 4)
 	ff.CFrame = origin * CFrame.new(0, Config.Base.LockVolumeHeight / 2, 0)
 	ff.Transparency = 1
 	ff.Parent = f
 	plot.LockField = ff
+	-- lezárva: cukorpálca-rudak a kapu előtt + arany lakat (Barn.luau: kapu 26×15, a -Z falon, a fal külső síkja z = -45)
+	local bars = {}
+	local function lockPart(name, size, cf, color, mat, shape)
+		local p = Instance.new("Part")
+		p.Name = name
+		p.Shape = shape or Enum.PartType.Block
+		p.Size = size
+		p.CFrame = origin * cf
+		p.Color = color
+		p.Material = mat
+		p.Anchored, p.CanCollide, p.CanQuery, p.CanTouch, p.CastShadow = true, false, false, false, false
+		p.Transparency = 1
+		p.Parent = f
+		table.insert(bars, p)
+		return p
+	end
+	local SEG, N = 2.6, 10
+	for _, y in ipairs({ 3, 7.5, 12 }) do
+		for i = 1, N do
+			local x = -13 + SEG * (i - 0.5)
+			local col = i % 2 == 1 and Color3.fromRGB(220, 35, 50) or Color3.fromRGB(250, 248, 245)
+			lockPart("LockBar", Vector3.new(SEG, 1.3, 1.3), CFrame.new(x, y, -46.2), col, Enum.Material.SmoothPlastic, Enum.PartType.Cylinder)
+		end
+	end
+	local GOLD = Color3.fromRGB(255, 196, 60)
+	lockPart("Padlock", Vector3.new(4, 3.4, 1.4), CFrame.new(0, 7.5, -47.2), GOLD, Enum.Material.Metal)
+	lockPart("PadlockHole", Vector3.new(0.7, 1.4, 0.2), CFrame.new(0, 7.2, -48), Color3.fromRGB(40, 30, 20), Enum.Material.SmoothPlastic)
+	for _, sx in ipairs({ -1.3, 1.3 }) do
+		lockPart("PadlockShackle", Vector3.new(0.6, 2.4, 0.6), CFrame.new(sx, 10, -47.2), Color3.fromRGB(215, 220, 230), Enum.Material.Metal)
+	end
+	lockPart("PadlockShackle", Vector3.new(3.2, 0.6, 0.6), CFrame.new(0, 11.2, -47.2), Color3.fromRGB(215, 220, 230), Enum.Material.Metal)
+	plot.LockBars = bars
 	return plot
 end
 

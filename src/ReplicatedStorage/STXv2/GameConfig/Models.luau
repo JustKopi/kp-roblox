@@ -1489,17 +1489,6 @@ return {
             ["Transparency"] = 0,
             ["CanCollide"] = false,
         },
-        {
-            ["Name"] = "Sign",
-            ["Shape"] = "Block",
-            ["Size"] = { 16, 4, 1 },
-            ["RGB"] = { 24, 43, 62 },
-            ["Material"] = "SmoothPlastic",
-            ["Offset"] = { 0, 6, 8 },
-            ["Rotation"] = { 0, 0, 0 },
-            ["Transparency"] = 0,
-            ["CanCollide"] = false,
-        },
     },
     ["BonkMitten"] = {
         {
