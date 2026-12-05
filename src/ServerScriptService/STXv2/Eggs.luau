@@ -779,7 +779,8 @@ end
 function Eggs.CashMultiplier(s): number
 	local passes = s.passes or {}
 	local m = 1 + (Core.Flags.DoubleCash and 1 or 0) + (passes.DoubleCashPass and 1 or 0)
-	return m * (passes.VIPPass and 1.1 or 1)
+	-- Roblox-csoport tagság: +10% (Social.luau)
+	return m * (passes.VIPPass and 1.1 or 1) * (s.inGroup and 1.1 or 1)
 end
 
 -- keltetők száma (Twin Hatchers bérlet: +2)

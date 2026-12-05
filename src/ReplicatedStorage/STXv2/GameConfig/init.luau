@@ -3412,6 +3412,8 @@ local Config = {
             -- Csomagok (egyszer vehetők)
             {
                 ["Id"] = "StarterPack", ["Type"] = "DeveloperProduct", ["Category"] = "Bundle", ["OneTime"] = "StarterPackBought",
+                -- RandomItems: véletlen díszt ad → esély-kijelzés kötelező, és ahol tilos (PolicyService), ott a FixedAlt látszik helyette
+                ["RandomItems"] = true, ["FixedAlt"] = "StarterPackFixed",
                 ["Name"] = "Starter Pack", ["SuggestedRobux"] = 99, ["MarketplaceId"] = 3739571012, ["Badge"] = "WORTH ~450 R$",
                 ["BoostSeconds"] = 1800, ["SpeedPercent"] = 0.5, ["MinSpeed"] = 750, ["IncomeMinutes"] = 60, ["MinCash"] = 6000,
                 ["Eggs"] = { { ["Size"] = "Large", ["MinRarity"] = "Rare", ["Count"] = 1 } },
@@ -3420,11 +3422,30 @@ local Config = {
             },
             {
                 ["Id"] = "MegaPack", ["Type"] = "DeveloperProduct", ["Category"] = "Bundle", ["OneTime"] = "MegaPackBought",
+                ["RandomItems"] = true, ["FixedAlt"] = "MegaPackFixed",
                 ["Name"] = "North Pole Mega Pack", ["SuggestedRobux"] = 799, ["MarketplaceId"] = 3739571031,
                 ["BoostSeconds"] = 10800, ["ExtraSlots"] = 3, ["ShieldSeconds"] = 43200,
                 ["Eggs"] = { { ["Size"] = "Giant", ["MinRarity"] = "Rare", ["Count"] = 3 } },
                 ["Cosmetic"] = "MegaTrail", ["Title"] = "North Pole Tycoon",
                 ["Description"] = "3 hours 2x training, +3 pen slots, 3 Giant ornaments, 12 hour shield and an exclusive trail.",
+            },
+            -- Fix (véletlen nélküli) változatok azoknak az országoknak, ahol fizetős véletlen tárgy tilos.
+            -- Ugyanaz a OneTime jelző: a kettő közül csak egyet lehet megvenni. Olcsóbb, kevesebb benne.
+            {
+                ["Id"] = "StarterPackFixed", ["Type"] = "DeveloperProduct", ["Category"] = "Bundle", ["OneTime"] = "StarterPackBought",
+                ["FixedFor"] = "StarterPack",
+                ["Name"] = "Starter Pack", ["SuggestedRobux"] = 69, ["MarketplaceId"] = 0,
+                ["BoostSeconds"] = 1800, ["SpeedPercent"] = 0.3, ["MinSpeed"] = 500, ["IncomeMinutes"] = 45, ["MinCash"] = 4000,
+                ["Cosmetic"] = "StarterTrail", ["Title"] = "Early Elf",
+                ["Description"] = "30 min 2x training, +30% Speed, 45 minutes of income, Starter trail and title.",
+            },
+            {
+                ["Id"] = "MegaPackFixed", ["Type"] = "DeveloperProduct", ["Category"] = "Bundle", ["OneTime"] = "MegaPackBought",
+                ["FixedFor"] = "MegaPack",
+                ["Name"] = "North Pole Mega Pack", ["SuggestedRobux"] = 549, ["MarketplaceId"] = 0,
+                ["BoostSeconds"] = 7200, ["ExtraSlots"] = 2, ["ShieldSeconds"] = 43200,
+                ["Cosmetic"] = "MegaTrail", ["Title"] = "North Pole Tycoon",
+                ["Description"] = "2 hours 2x training, +2 pen slots, 12 hour shield and an exclusive trail.",
             },
             -- Edzés-bérletek: kicsi / közepes / nagy menü
             {

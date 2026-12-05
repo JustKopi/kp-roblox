@@ -831,6 +831,27 @@ return {
     ["Feedback could not be sent, try again later."] = "Názor sa nepodarilo poslať, skús to neskôr.",
     ["Thanks for your feedback!"] = "Ďakujeme za tvoj názor!",
 
+    -- ==== Odds, codes, invites ====
+    ["Buy  R$ {1}"] = "Kúpiť  R$ {1}",
+    ["Odds"] = "Šance",
+    ["Mutation chance"] = "Šanca na mutáciu",
+    ["Each ornament (1x, Large size) hatches into one of these pets:"] = "Každá ozdoba (1x, veľká) sa vyliahne na jedného z týchto miláčikov:",
+    ["Each ornament (3x, Giant size) hatches into one of these pets:"] = "Každá ozdoba (3x, obria) sa vyliahne na jedného z týchto miláčikov:",
+    ["Codes & Friends"] = "Kódy a priatelia",
+    ["Redeem"] = "Uplatniť",
+    ["Invite friends"] = "Pozvať priateľov",
+    ["Join group: +10% Cash"] = "Pridaj sa do skupiny: +10% peňazí",
+    ["Group bonus: +10% Cash"] = "Skupinový bonus: +10% peňazí",
+    ["Friends who join from your invite give you Cash and a 2x Boost!"] = "Priatelia, ktorí prídu na tvoje pozvanie, ti dajú peniaze a 2x boost!",
+    ["Invites are not available on this account."] = "Na tomto účte nie sú pozvánky dostupné.",
+    ["Enter a code."] = "Zadaj kód.",
+    ["Too many tries. Wait a minute."] = "Príliš veľa pokusov. Počkaj minútu.",
+    ["This code is not valid."] = "Tento kód nie je platný.",
+    ["You already used this code."] = "Tento kód si už použil.",
+    ["Not available in your region."] = "Vo tvojom regióne nie je dostupné.",
+    ["30 min 2x training, +30% Speed, 45 minutes of income, Starter trail and title."] = "30 min 2x tréning, +30% rýchlosti, 45 minút príjmu, štartovacia stopa a titul.",
+    ["2 hours 2x training, +2 pen slots, 12 hour shield and an exclusive trail."] = "2 hodiny 2x tréning, +2 miesta v ohrade, 12-hodinový štít a exkluzívna stopa.",
+
     _Names = {
         ["Instant Hatch"] = "Okamžité liahnutie",
         ["Snow Shield"] = "Snehový štít",

@@ -961,6 +961,7 @@ local function card(order, title, sub, btnText, btnColor, onClick, accent)
 end
 UI.Card = card
 local robuxCard
+local showOdds -- lent definiálva (a popup-segédek után)
 
 -- Előnézeti kép a kártya bal oldalán (rákattintva nagyít); a szövegek jobbra csúsznak
 local ItemPreview = require(script.Parent:WaitForChild("ItemPreview"))
@@ -1634,6 +1635,15 @@ robuxCard = function(order, e, q, s)
 		spec.Kind, spec.Image = "Image", icon
 	end
 	thumb(f, spec)
+	if q.Odds and not owned then
+		local buy = f:FindFirstChild("Button")
+		if buy then
+			buy.Position = UDim2.new(1, -12, 0.5, -14) -- hely az Odds gombnak alatta
+		end
+		button({ Parent = f, Text = "Odds", Color = Color3.fromRGB(70, 120, 190), Size = UDim2.fromOffset(160, 28), AnchorPoint = Vector2.new(1, 1), Position = UDim2.new(1, -12, 1, -6), MaxText = 16, Z = 26, OnClick = function()
+			showOdds(e)
+		end })
+	end
 	if e.Badge and not owned then
 		local bd = label({ Parent = f, Text = e.Badge, Font = HEAD, Color = Color3.new(1, 1, 1), Size = UDim2.fromOffset(150, 22), Position = UDim2.new(1, -162, 0, -6), AlignX = Enum.TextXAlignment.Center, Stroke = true, MaxText = 15, Z = 27 })
 		bd.BackgroundTransparency = 0
@@ -1668,7 +1678,7 @@ renderers.Styles = function(s)
 			o += 1
 			label({ Parent = modalBody, Text = cat.Name, Font = HEAD, Color = C.Gold, Size = UDim2.new(1, 0, 0, 36), Order = o, Z = 23, Stroke = true }).TextXAlignment = Enum.TextXAlignment.Left
 			for _, e in ipairs(MON.Entries) do
-				if e.Category == cat.Id then
+				if e.Category == cat.Id and not (Q[e.Id] or {}).Hidden then
 					o += 1
 					robuxCard(o, e, Q[e.Id] or {}, s)
 				end
@@ -1999,6 +2009,51 @@ renderers.Settings = function(s)
 		send("SetSettings", { RestartGuide = true })
 		UI.Close()
 	end })
+	-- kódok, barát-meghívás, Roblox-csoport (Social.luau)
+	head("Codes & Friends", 9)
+	local codeRow = new("Frame", { Parent = modalBody, BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 56), LayoutOrder = 10, ZIndex = 23 })
+	new("UIListLayout", { Parent = codeRow, FillDirection = Enum.FillDirection.Horizontal, HorizontalAlignment = Enum.HorizontalAlignment.Center, VerticalAlignment = Enum.VerticalAlignment.Center, Padding = UDim.new(0, 12), SortOrder = Enum.SortOrder.LayoutOrder })
+	local box = Instance.new("TextBox")
+	box:SetAttribute("NoTranslate", true)
+	box.BackgroundColor3 = C.Card
+	box.Size = UDim2.fromOffset(240, 48)
+	box.PlaceholderText = "Enter code"
+	box.Text = ""
+	box.Font = HEAD
+	box.TextScaled = true
+	box.TextColor3 = C.Text
+	box.ClearTextOnFocus = false
+	box.ZIndex = 24
+	box.LayoutOrder = 1
+	corner(12).Parent = box
+	stroke(OUTLINE, 3, 0).Parent = box
+	new("UITextSizeConstraint", { Parent = box, MaxTextSize = 22 })
+	new("UIPadding", { Parent = box, PaddingLeft = UDim.new(0, 10), PaddingRight = UDim.new(0, 10) })
+	box.Parent = codeRow
+	button({ Parent = codeRow, Text = "Redeem", Color = Color3.fromRGB(40, 170, 90), Size = UDim2.fromOffset(150, 52), Order = 2, Z = 24, OnClick = function()
+		send("RedeemCode", { Code = box.Text })
+		box.Text = ""
+	end })
+	local socRow = new("Frame", { Parent = modalBody, BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 56), LayoutOrder = 11, ZIndex = 23 })
+	new("UIListLayout", { Parent = socRow, FillDirection = Enum.FillDirection.Horizontal, HorizontalAlignment = Enum.HorizontalAlignment.Center, Padding = UDim.new(0, 12), SortOrder = Enum.SortOrder.LayoutOrder })
+	button({ Parent = socRow, Text = "Invite friends", Color = C.Primary, Size = UDim2.fromOffset(220, 52), Order = 1, Z = 24, OnClick = function()
+		local SocialService = game:GetService("SocialService")
+		local ok, can = pcall(SocialService.CanSendGameInviteAsync, SocialService, player)
+		if ok and can then
+			pcall(SocialService.PromptGameInvite, SocialService, player)
+		else
+			UI.Toast("Invites are not available on this account.", "Warn")
+		end
+	end })
+	local g = s.Group
+	if g and g.Id > 0 then
+		button({ Parent = socRow, Text = g.In and "Group bonus: +10% Cash" or "Join group: +10% Cash", Color = g.In and Color3.fromRGB(110, 115, 135) or C.Gold, Size = UDim2.fromOffset(240, 52), Order = 2, Z = 24, OnClick = function()
+			if not g.In then
+				pcall(game:GetService("GroupService").PromptJoinAsync, game:GetService("GroupService"), g.Id)
+			end
+		end })
+	end
+	label({ Parent = modalBody, Text = "Friends who join from your invite give you Cash and a 2x Boost!", Font = BODY2, Color = C.Muted, Size = UDim2.new(1, 0, 0, 24), Order = 12, Z = 23, AlignX = Enum.TextXAlignment.Center, MaxText = 16 })
 end
 
 function UI.GuideOn(): boolean
@@ -2180,6 +2235,55 @@ local function showPopup(title: string, body: string, color: Color3, buttons)
 	end
 end
 
+-- Fizetős véletlen tárgy esélyei (Roblox-szabály: vásárlás előtt látszódjon). A szerver számolja (Quotes[id].Odds).
+showOdds = function(e)
+	local q = state and state.Quotes and state.Quotes[e.Id]
+	local odds = q and q.Odds
+	if not odds then
+		return
+	end
+	local shade = new("Frame", { Parent = gui, BackgroundColor3 = Color3.new(0, 0, 0), BackgroundTransparency = 0.5, Size = UDim2.fromScale(1, 1), ZIndex = 50 })
+	local w, h = isSmall() and 360 or 460, isSmall() and 330 or 440
+	local f = panel({ Parent = shade, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(w, h), Color = C.Bg, StrokeColor = OUTLINE, StrokeTh = 4, Z = 51 })
+	label({ Parent = f, Text = e.Name .. " - Odds", Font = HEAD, Color = C.Gold, Size = UDim2.new(1, -24, 0, 40), Position = UDim2.fromOffset(12, 10), AlignX = Enum.TextXAlignment.Center, Stroke = true, Z = 52 })
+	local row = e.Eggs[1]
+	label({ Parent = f, Text = ("Each ornament (%dx, %s size) hatches into one of these pets:"):format(row.Count or 1, row.Size or "Regular"), Font = BODY2, Color = C.Muted, Size = UDim2.new(1, -24, 0, 22), Position = UDim2.fromOffset(12, 50), AlignX = Enum.TextXAlignment.Center, Z = 52, MaxText = 16 })
+	local list = new("ScrollingFrame", { Parent = f, BackgroundTransparency = 1, Position = UDim2.fromOffset(16, 78), Size = UDim2.new(1, -32, 1, -150), CanvasSize = UDim2.new(), AutomaticCanvasSize = Enum.AutomaticSize.Y, ScrollBarThickness = 6, ZIndex = 52, BorderSizePixel = 0 })
+	new("UIListLayout", { Parent = list, Padding = UDim.new(0, 2), SortOrder = Enum.SortOrder.LayoutOrder })
+	local function line(order, left, right, color)
+		local r = new("Frame", { Parent = list, BackgroundTransparency = 1, Size = UDim2.new(1, -8, 0, 24), LayoutOrder = order, ZIndex = 52 })
+		label({ Parent = r, Text = left, Font = BODY, Color = color or C.Text, Size = UDim2.new(0.72, 0, 1, 0), Z = 53, MaxText = 18, Rich = true })
+		label({ Parent = r, Text = right, Font = HEAD, Color = C.Text, Size = UDim2.new(0.28, 0, 1, 0), Position = UDim2.fromScale(0.72, 0), AlignX = Enum.TextXAlignment.Right, Z = 53, MaxText = 18 })
+	end
+	local function pct(x)
+		return x >= 1 and ("%.1f%%"):format(x) or ("%.2f%%"):format(x)
+	end
+	for i, o in ipairs(odds) do
+		local pet = Data.Pet[o.Pet]
+		line(i, pet and ("%s  <font size='13'>(%s)</font>"):format(pet.Name, pet.Rarity) or o.Pet, pct(o.Pct), pet and Data.RarityColor(pet.Rarity))
+	end
+	line(100, "<b>Mutation chance</b>", "", C.Gold)
+	local tot = 0
+	for _, m in ipairs(Config.Mutations) do
+		tot += m.Weight
+	end
+	for i, m in ipairs(Config.Mutations) do
+		line(100 + i, m.Name, pct(m.Weight / tot * 100))
+	end
+	local btns = new("Frame", { Parent = f, BackgroundTransparency = 1, AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -12), Size = UDim2.new(1, -24, 0, 52), ZIndex = 52 })
+	new("UIListLayout", { Parent = btns, FillDirection = Enum.FillDirection.Horizontal, HorizontalAlignment = Enum.HorizontalAlignment.Center, Padding = UDim.new(0, 10) })
+	if not q.Blocked then
+		button({ Parent = btns, Text = ("Buy  R$ %d"):format(e.SuggestedRobux), Color = Color3.fromRGB(40, 160, 90), Size = UDim2.fromOffset(170, 50), Z = 53, OnClick = function()
+			shade:Destroy()
+			send("Product", { Id = e.Id })
+		end })
+	end
+	button({ Parent = btns, Text = "Close", Color = Color3.fromRGB(90, 100, 130), Size = UDim2.fromOffset(170, 50), Z = 53, OnClick = function()
+		shade:Destroy()
+	end })
+end
+UI.ShowOdds = showOdds
+
 function UI.ShowPopup(title, body, color, buttons)
 	if popupBusy then
 		table.insert(popupQueue, { title, body, color, buttons })
@@ -2236,12 +2340,18 @@ function UI.Popup(d)
 	elseif k == "StarterOffer" then
 		local e = Data.Product[d.Id]
 		if e then
-			UI.ShowPopup(e.Name .. "  (" .. (e.Badge or "") .. ")", e.Description, C.Gold, {
+			local btns = {
 				{ ("Get it  R$ %d"):format(e.SuggestedRobux), Color3.fromRGB(40, 160, 90), function()
 					send("Product", { Id = d.Id })
 				end },
 				{ "Not now", Color3.fromRGB(90, 100, 130) },
-			})
+			}
+			if e.RandomItems then
+				table.insert(btns, 2, { "Odds", Color3.fromRGB(70, 120, 190), function()
+					showOdds(e)
+				end })
+			end
+			UI.ShowPopup(e.Name .. (e.Badge and ("  (" .. e.Badge .. ")") or ""), e.Description, C.Gold, btns)
 		end
 	elseif k == "CaughtOffer" then
 		local body = d.Gap > 0 and ("You were too slow with this ornament.\nAbout <b>+%s Speed</b> would outrun this guard."):format(Format.Money(d.Gap))

@@ -35,6 +35,8 @@ DeliveryJob.Start()
 require(script.Parent.Arsenal).Start()
 require(script.Parent.Admin).Start()
 require(script.Parent.Feedback).Start()
+local Social = require(script.Parent.Social)
+Social.Start()
 
 -- Tutorial ------------------------------------------------------------------------------------------
 local TUT = Config.Tutorial
@@ -48,6 +50,9 @@ local function starterOffer(player: Player)
 	end
 	local p = s.profile
 	local e = Data.Product[SO.Product]
+	if e and s.randomRestricted ~= false and e.FixedAlt then
+		e = Data.Product[e.FixedAlt] -- véletlen tárgy itt nem adható el: a fix kezdőcsomagot ajánljuk
+	end
 	if not e or p.StarterPackBought or (s.mockBought and s.mockBought[SO.Product]) or (p.Rebirths or 0) > 0 then
 		return
 	end
@@ -55,7 +60,7 @@ local function starterOffer(player: Player)
 		return
 	end
 	s.starterOffered = true
-	Core.Popup(player, { Kind = "StarterOffer", Id = SO.Product, Robux = e.SuggestedRobux })
+	Core.Popup(player, { Kind = "StarterOffer", Id = e.Id, Robux = e.SuggestedRobux })
 end
 local function tutAdvance(player: Player, fromStep: number)
 	local s = Core.S[player]
@@ -216,6 +221,7 @@ local function snapshot(player: Player, s)
 		Styles = p.Styles,
 		Deliveries = p.Deliveries,
 		Daily = Rewards.State(s),
+		Group = { Id = Social.GroupId(), In = s.inGroup == true },
 		MusicOff = p.MusicOff == true,
 		Settings = {
 			Music = (p.Settings and p.Settings.Music) or (p.MusicOff and 0 or 0.6),
@@ -343,6 +349,8 @@ local function onPlayerAdded(player: Player)
 	Core.S[player] = s
 	Eggs.RenderPlot(player)
 	task.spawn(Shop.CheckPasses, player)
+	task.spawn(Shop.CheckPolicy, player)
+	task.spawn(Social.OnJoin, player)
 	player.CharacterAdded:Connect(function()
 		placeCharacter(player, s)
 	end)

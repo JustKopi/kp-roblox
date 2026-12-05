@@ -3,6 +3,7 @@
 local MarketplaceService = game:GetService("MarketplaceService")
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
+local PolicyService = game:GetService("PolicyService")
 
 local Core = require(script.Parent.Core)
 local Eggs = require(script.Parent.Eggs)
@@ -326,7 +327,7 @@ for i, r in ipairs(Config.Rarities) do
 end
 
 -- csomag-dísz: a legmagasabb elért biom (ha ott nincs, lejjebb) legalább minRarity ritkaságú díszei közül
-local function packEggId(p, minRarity: string): string
+local function packEggList(p, minRarity: string): { string }
 	local need = RARITY_RANK[minRarity] or 1
 	for b = Config.HighestBiome(p.Speed, p.Rebirths), 1, -1 do
 		local list = {}
@@ -336,11 +337,45 @@ local function packEggId(p, minRarity: string): string
 			end
 		end
 		if #list > 0 then
-			return list[Core.Rng:NextInteger(1, #list)]
+			return list
 		end
 	end
-	return Config.Eggs[1].Id
+	return { Config.Eggs[1].Id }
 end
+local function packEggId(p, minRarity: string): string
+	local list = packEggList(p, minRarity)
+	return list[Core.Rng:NextInteger(1, #list)]
+end
+
+-- Fizetős véletlen tárgy esélyei (Roblox-szabály: vásárlás előtt mutatni kell).
+-- A dísz egyenletesen a packEggList-ből, a kikelő pet az egg PetPool súlyaiból: a kettő szorzata petenként.
+local function packOdds(p, minRarity: string)
+	local list = packEggList(p, minRarity)
+	local byPet, order = {}, {}
+	for _, id in ipairs(list) do
+		local pool = Data.Egg[id].PetPool
+		local total = 0
+		for _, r in ipairs(pool) do
+			total += r.Weight
+		end
+		for _, r in ipairs(pool) do
+			if not byPet[r.Pet] then
+				byPet[r.Pet] = 0
+				table.insert(order, r.Pet)
+			end
+			byPet[r.Pet] += r.Weight / total / #list
+		end
+	end
+	local rows = {}
+	for _, pet in ipairs(order) do
+		table.insert(rows, { Pet = pet, Pct = byPet[pet] * 100 })
+	end
+	table.sort(rows, function(a, b)
+		return a.Pct > b.Pct
+	end)
+	return rows
+end
+Shop._PackOdds = packOdds -- teszt
 
 local function penEggCount(p): number
 	local n = 0
@@ -360,6 +395,13 @@ end
 -- Miért nem vehető most (nil = vehető). A kliens a gombokhoz ugyanezt az állapotot kapja a snapshotban.
 function Shop.BlockReason(s, entry): string?
 	local p = s.profile
+	-- országonként tiltott fizetős véletlen tárgy (PolicyService): ott a fix változat jelenik meg helyette
+	if entry.RandomItems and s.randomRestricted ~= false then
+		return "Not available in your region."
+	end
+	if entry.FixedFor and s.randomRestricted == false then
+		return "Not available in your region."
+	end
 	if entry.Type == "GamePass" then
 		if (s.passes and s.passes[entry.Id]) or (entry.TrainingMultiplier and (s.passMult or 1) >= entry.TrainingMultiplier) then
 			return "Already owned."
@@ -405,6 +447,11 @@ function Shop.Quotes(s)
 		local why = Shop.BlockReason(s, e)
 		if why then
 			q.Blocked = why
+		end
+		if why == "Not available in your region." then
+			q.Hidden = true
+		elseif e.RandomItems and not why then
+			q.Odds = packOdds(p, e.Eggs[1].MinRarity or "Common")
 		end
 		local n = (buys[e.Id] or 0) + (mockBuys[e.Id] or 0)
 		if n > 0 then
@@ -627,6 +674,17 @@ local function setupMarketplace()
 			end
 		end
 	end)
+end
+
+-- Belépéskor: szabad-e fizetős véletlen tárgyat eladni ennek a játékosnak (pl. BE/NL-ben nem).
+-- Amíg nem tudjuk (nil) vagy hiba van, tiltottnak vesszük: inkább a fix csomag látszik.
+function Shop.CheckPolicy(player: Player)
+	local ok, info = pcall(PolicyService.GetPolicyInfoForPlayerAsync, PolicyService, player)
+	local s = Core.S[player]
+	if s and ok and info then
+		s.randomRestricted = info.ArePaidRandomItemsRestricted == true
+		s.dirty = true
+	end
 end
 
 -- Called when a session starts: real pass ownership.

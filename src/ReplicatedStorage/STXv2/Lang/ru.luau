@@ -831,6 +831,27 @@ return {
     ["Feedback could not be sent, try again later."] = "Не удалось отправить отзыв, попробуй позже.",
     ["Thanks for your feedback!"] = "Спасибо за отзыв!",
 
+    -- ==== Odds, codes, invites ====
+    ["Buy  R$ {1}"] = "Купить  R$ {1}",
+    ["Odds"] = "Шансы",
+    ["Mutation chance"] = "Шанс мутации",
+    ["Each ornament (1x, Large size) hatches into one of these pets:"] = "Каждое украшение (1x, большое) превращается в одного из этих питомцев:",
+    ["Each ornament (3x, Giant size) hatches into one of these pets:"] = "Каждое украшение (3x, гигантское) превращается в одного из этих питомцев:",
+    ["Codes & Friends"] = "Коды и друзья",
+    ["Redeem"] = "Активировать",
+    ["Invite friends"] = "Пригласить друзей",
+    ["Join group: +10% Cash"] = "Вступи в группу: +10% денег",
+    ["Group bonus: +10% Cash"] = "Бонус группы: +10% денег",
+    ["Friends who join from your invite give you Cash and a 2x Boost!"] = "Друзья, пришедшие по твоему приглашению, дают тебе деньги и 2x ускорение!",
+    ["Invites are not available on this account."] = "На этом аккаунте приглашения недоступны.",
+    ["Enter a code."] = "Введи код.",
+    ["Too many tries. Wait a minute."] = "Слишком много попыток. Подожди минуту.",
+    ["This code is not valid."] = "Этот код недействителен.",
+    ["You already used this code."] = "Ты уже использовал этот код.",
+    ["Not available in your region."] = "Недоступно в твоём регионе.",
+    ["30 min 2x training, +30% Speed, 45 minutes of income, Starter trail and title."] = "30 мин 2x тренировки, +30% скорости, 45 минут дохода, стартовый след и титул.",
+    ["2 hours 2x training, +2 pen slots, 12 hour shield and an exclusive trail."] = "2 часа 2x тренировки, +2 места в загоне, щит на 12 часов и эксклюзивный след.",
+
     _Names = {
         ["Instant Hatch"] = "Мгновенное вылупление",
         ["Snow Shield"] = "Снежный щит",

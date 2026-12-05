@@ -77,6 +77,8 @@ local function grant(player: Player, s, r)
 	return ""
 end
 
+Rewards.Grant = grant -- Social (kódok, meghívás)
+
 local function spin(player: Player, _payload, s)
 	local d = daily(s.profile)
 	if d.SpinDay == today() then

@@ -83,6 +83,9 @@ function Profiles.Default()
 		HatchAllTokens = 0, -- Hatch Everything: minden dísz azonnal kikel
 		StarterPackBought = false,
 		MegaPackBought = false,
+		RedeemedCodes = {}, -- beváltott kódok (Social.luau)
+		Invited = {}, -- akik a meghívásával jöttek (meghívottanként egyszer jár jutalom)
+		InvitedBonus = false, -- meghívóval érkezett új játékos kezdő boostja
 		FirstJoin = os.time(), -- kezdőcsomag-ajánlat ablaka (régi profil: az első ilyen betöltés ideje)
 	}
 end
@@ -245,6 +248,16 @@ function Profiles.RecordTransfer(ownerUserId: number, guid: string): boolean
 		task.wait(attempt)
 	end
 	return false
+end
+
+-- Adattörlési kérés (Right to Erasure): a játékos mentése és lopás-naplója. true = sikerült.
+function Profiles.Erase(userId: number): boolean
+	if not okStore or not store then
+		return false
+	end
+	local ok1 = pcall(store.RemoveAsync, store, P.KeyPrefix .. userId)
+	local ok2 = pcall(store.RemoveAsync, store, xferKey(userId))
+	return ok1 and ok2
 end
 
 -- betöltéskor: a sírkövezett díszek törlése (idempotens; a GUID soha nem kerül vissza ugyanígy)

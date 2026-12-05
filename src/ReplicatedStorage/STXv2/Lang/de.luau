@@ -831,6 +831,27 @@ return {
     ["Feedback could not be sent, try again later."] = "Feedback konnte nicht gesendet werden, versuche es später erneut.",
     ["Thanks for your feedback!"] = "Danke für dein Feedback!",
 
+    -- ==== Odds, codes, invites ====
+    ["Buy  R$ {1}"] = "Kaufen  R$ {1}",
+    ["Odds"] = "Chancen",
+    ["Mutation chance"] = "Mutationschance",
+    ["Each ornament (1x, Large size) hatches into one of these pets:"] = "Jedes Ornament (1x, Groß) schlüpft zu einem dieser Haustiere:",
+    ["Each ornament (3x, Giant size) hatches into one of these pets:"] = "Jedes Ornament (3x, Riesig) schlüpft zu einem dieser Haustiere:",
+    ["Codes & Friends"] = "Codes & Freunde",
+    ["Redeem"] = "Einlösen",
+    ["Invite friends"] = "Freunde einladen",
+    ["Join group: +10% Cash"] = "Gruppe beitreten: +10% Geld",
+    ["Group bonus: +10% Cash"] = "Gruppenbonus: +10% Geld",
+    ["Friends who join from your invite give you Cash and a 2x Boost!"] = "Freunde, die über deine Einladung kommen, geben dir Geld und einen 2x-Boost!",
+    ["Invites are not available on this account."] = "Einladungen sind auf diesem Konto nicht verfügbar.",
+    ["Enter a code."] = "Gib einen Code ein.",
+    ["Too many tries. Wait a minute."] = "Zu viele Versuche. Warte eine Minute.",
+    ["This code is not valid."] = "Dieser Code ist ungültig.",
+    ["You already used this code."] = "Diesen Code hast du schon benutzt.",
+    ["Not available in your region."] = "In deiner Region nicht verfügbar.",
+    ["30 min 2x training, +30% Speed, 45 minutes of income, Starter trail and title."] = "30 Min. 2x Training, +30% Tempo, 45 Minuten Einkommen, Starter-Spur und Titel.",
+    ["2 hours 2x training, +2 pen slots, 12 hour shield and an exclusive trail."] = "2 Stunden 2x Training, +2 Gehegeplätze, 12 Stunden Schild und eine exklusive Spur.",
+
     _Names = {
         ["Instant Hatch"] = "Sofort-Brüten",
         ["Snow Shield"] = "Schneeschild",

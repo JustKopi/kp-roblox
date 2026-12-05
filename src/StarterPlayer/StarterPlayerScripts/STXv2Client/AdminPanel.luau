@@ -368,6 +368,30 @@ local function renderWorld()
 		send("Announce", { Text = box.Text })
 		box.Text = ""
 	end)
+	s = section("Erase player data (Right to Erasure request)")
+	local idBox = new("TextBox", { Parent = s, BackgroundColor3 = C.Bg, Text = "", PlaceholderText = "UserId", TextColor3 = C.Text, Font = FONT2, TextSize = 14, ClearTextOnFocus = false }, { corner(8), outline(2) })
+	local armed = false
+	local eraseBtn
+	eraseBtn = button(s, "Erase", C.Bad, function()
+		-- két kattintás: véletlen törlés ellen
+		local lbl = eraseBtn and (eraseBtn:FindFirstChildWhichIsA("TextLabel") or eraseBtn)
+		if not armed then
+			armed = true
+			if lbl then
+				lbl.Text = "Sure? Click again"
+			end
+			task.delay(4, function()
+				armed = false
+				if lbl and lbl.Parent then
+					lbl.Text = "Erase"
+				end
+			end)
+			return
+		end
+		armed = false
+		send("EraseUser", { Value = idBox.Text })
+		idBox.Text = ""
+	end)
 end
 
 local function renderTeleport()

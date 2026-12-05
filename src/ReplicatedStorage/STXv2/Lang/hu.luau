@@ -865,6 +865,27 @@ return {
     ["Feedback could not be sent, try again later."] = "Nem sikerült elküldeni, próbáld újra később.",
     ["Thanks for your feedback!"] = "Köszönjük a véleményed!",
 
+    -- ==== Odds, codes, invites ====
+    ["Buy  R$ {1}"] = "Megveszem  R$ {1}",
+    ["Odds"] = "Esélyek",
+    ["Mutation chance"] = "Mutáció esélye",
+    ["Each ornament (1x, Large size) hatches into one of these pets:"] = "Minden dísz (1x, Nagy méret) ezek egyikévé kel ki:",
+    ["Each ornament (3x, Giant size) hatches into one of these pets:"] = "Minden dísz (3x, Óriás méret) ezek egyikévé kel ki:",
+    ["Codes & Friends"] = "Kódok és barátok",
+    ["Redeem"] = "Beváltás",
+    ["Invite friends"] = "Barátok meghívása",
+    ["Join group: +10% Cash"] = "Lépj be a csoportba: +10% pénz",
+    ["Group bonus: +10% Cash"] = "Csoport-bónusz: +10% pénz",
+    ["Friends who join from your invite give you Cash and a 2x Boost!"] = "Ha egy barátod a meghívásodra jön, pénzt és 2x lendületet kapsz!",
+    ["Invites are not available on this account."] = "Ezen a fiókon nem lehet meghívót küldeni.",
+    ["Enter a code."] = "Írj be egy kódot.",
+    ["Too many tries. Wait a minute."] = "Túl sok próbálkozás. Várj egy percet.",
+    ["This code is not valid."] = "Ez a kód nem érvényes.",
+    ["You already used this code."] = "Ezt a kódot már beváltottad.",
+    ["Not available in your region."] = "A te régiódban nem elérhető.",
+    ["30 min 2x training, +30% Speed, 45 minutes of income, Starter trail and title."] = "30 perc 2x edzés, +30% sebesség, 45 percnyi bevétel, kezdő csík és cím.",
+    ["2 hours 2x training, +2 pen slots, 12 hour shield and an exclusive trail."] = "2 óra 2x edzés, +2 karámhely, 12 órás pajzs és egy exkluzív csík.",
+
     _Names = {
         ["Instant Hatch"] = "Azonnali keltetés",
         ["Snow Shield"] = "Hópajzs",

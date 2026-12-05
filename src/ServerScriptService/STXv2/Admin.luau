@@ -331,7 +331,22 @@ CMD.FeedbackDelete = function(admin, _, _, a)
 	Core.NotifyRemote:FireClient(admin, "AdminFeedback", require(script.Parent.Feedback).Delete(tostring(a.Id or "")))
 end
 
-local GLOBAL = { Krampus = true, Event = true, Flag = true, Announce = true, Time = true, HeistReset = true, FeedbackList = true, FeedbackDelete = true }
+-- Right to Erasure: a Roblox e-mailben/webhookon küldi a UserId-t, ezzel töröljük minden adatát
+CMD.EraseUser = function(admin, _, _, a)
+	local id = math.floor(tonumber(a.Value) or 0)
+	if id <= 0 then
+		return Core.Toast(admin, "Enter a valid UserId.", "Warn")
+	end
+	if Players:GetPlayerByUserId(id) then
+		-- online: kilépéskor újra mentené a profilt, ezért előbb ki kell rúgni
+		return Core.Toast(admin, "That player is online here. Kick them first, then erase.", "Warn")
+	end
+	local okP = Profiles.Erase(id)
+	local okF = require(script.Parent.Feedback).EraseUser(id)
+	Core.Toast(admin, (okP and okF) and ("Data of UserId " .. id .. " erased.") or "Erase failed, try again.", (okP and okF) and "Good" or "Warn")
+end
+
+local GLOBAL = { Krampus = true, Event = true, Flag = true, Announce = true, Time = true, HeistReset = true, FeedbackList = true, FeedbackDelete = true, EraseUser = true }
 
 local function handle(player: Player, payload, s)
 	if not isAdmin(player) then

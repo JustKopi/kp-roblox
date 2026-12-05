@@ -79,6 +79,19 @@ function Feedback.Delete(id: string): { any }
 	return ok and type(list) == "table" and list or Feedback.List()
 end
 
+-- Adattörlési kérés: a játékos összes véleménye. true = sikerült.
+function Feedback.EraseUser(userId: number): boolean
+	return (pcall(store.UpdateAsync, store, KEY, function(list)
+		list = type(list) == "table" and list or {}
+		for i = #list, 1, -1 do
+			if list[i].U == userId then
+				table.remove(list, i)
+			end
+		end
+		return list
+	end))
+end
+
 function Feedback.Start()
 	Core.Handle("Feedback", submit)
 end
