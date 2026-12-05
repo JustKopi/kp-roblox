@@ -43,7 +43,7 @@ RC.Quests = {
 	{ Id = "Deliver", Text = "Bring %d ornaments home", Signal = "Delivered", Target = 2, Reward = { Kind = "Cash", Minutes = 5, Min = 300 } },
 	{ Id = "Hatch", Text = "Hatch %d pet", Signal = "Hatched", Target = 1, Reward = { Kind = "Boost", Seconds = 300 } },
 	{ Id = "Train", Text = "Train on a treadmill for %d min", Signal = "Trained", Target = 180, Unit = 60, Reward = { Kind = "Cash", Minutes = 3, Min = 200 } },
-	{ Id = "Coins", Text = "Grab %d candy coins on the track", Signal = "TrackCoin", Target = 10, Reward = { Kind = "Boost", Seconds = 180 } },
+	{ Id = "Coins", Text = "Grab %d gold coins in the biomes", Signal = "TrackCoin", Target = 10, Reward = { Kind = "Boost", Seconds = 180 } },
 	{ Id = "Pick", Text = "Pick up %d ornaments from nests", Signal = "EggPicked", Target = 3, Reward = { Kind = "Egg", EggId = "E02" } },
 	{ Id = "Collect", Text = "Collect cash from your pen %d times", Signal = "Collected", Target = 3, Reward = { Kind = "Cash", Minutes = 4, Min = 250 } },
 }

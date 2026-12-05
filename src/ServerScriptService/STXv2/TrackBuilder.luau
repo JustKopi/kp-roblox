@@ -2,7 +2,8 @@
 -- Steal The XMas v2 – a futópálya változatos szakaszai (shared/TrackConfig.luau adataiból, terv: design/TRACK_VARIETY.md).
 -- Statikus díszek + viselkedések:
 --   Boost  (szerver): rövid sebesség-szorzó a padon (Speed.ApplyWalk olvassa: s.boostUntil / s.boostMult)
---   Coin   (szerver): játékosonkénti cukorka-érme, percenkénti Cash-plafonnal; a kliens elrejti a felvett érmét
+--   Coin   (szerver): a biomokban szétszórt érmék (scatterCoins). A szerver csak a helyüket teszi közzé
+--          (Public "CoinSpots"), a kliens rajzolja/forgatja/rejti őket; a felvételt a szerver ellenőrzi.
 --   Hazard (szerver mozgatja a hógolyót): találatkor a kliens kap egy kis lökést (nincs sebzés, nem ejt tojást)
 --   Bounce / Spin (kliens, ClientAnim): attribútumok a modelleken
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -16,7 +17,15 @@ local Track = {}
 local SHAPE = { Block = Enum.PartType.Block, Ball = Enum.PartType.Ball, Cylinder = Enum.PartType.Cylinder }
 
 local boosts = {} -- { Part, Def }
-local coins = {} -- { Id, Pos, Def, Taken = {player -> unix} }
+local coins = {} -- { Id, Pos, Taken = {player -> unix} }
+local COIN = {
+	PerBiome = 14, -- ennyi érme biomonként
+	Radius = 5, -- felvételi sugár (stud)
+	RespawnSeconds = 90, -- játékosonként ennyi idő múlva jön vissza
+	IncomeSeconds = 20, -- érték: ennyi másodpercnyi jövedelem…
+	MinCash = 25, -- …de legalább ennyi
+	MaxPerMinute = 20, -- farmolás ellen
+}
 local hazards = {} -- { Model, Def, Parts, Base }
 
 local function v3(t)
@@ -57,6 +66,9 @@ local function groundY(z: number, params): number
 end
 
 local function buildPiece(piece, parent: Instance, params)
+	if piece.Behaviour and piece.Behaviour.Coin then
+		return -- a régi középső érmesorok helyett szétszórt érmék vannak (scatterCoins)
+	end
 	local zs = {}
 	local spacing = piece.Spacing or 0
 	if spacing <= 0 then
@@ -153,11 +165,6 @@ local function buildPiece(piece, parent: Instance, params)
 			p:SetAttribute("BounceUp", math.min(B.Bounce.MaxUpVelocity or 28, B.Bounce.UpVelocity or 24))
 			p:SetAttribute("BounceCooldown", B.Bounce.CooldownSeconds or 3)
 		end
-		if B.Coin and byName[B.Coin.Part] then
-			local id = m.Name
-			m:SetAttribute("CoinId", id)
-			table.insert(coins, { Id = id, Pos = byName[B.Coin.Part].Position, Def = B.Coin, Taken = {} })
-		end
 		if B.Hazard and byName[B.Hazard.ProjectilePart] then
 			local ball = byName[B.Hazard.ProjectilePart]
 			local tele = byName[B.Hazard.TelegraphPart]
@@ -179,28 +186,69 @@ end
 
 local function coinTick(player: Player, s, pos: Vector3, now: number)
 	for _, c in ipairs(coins) do
-		local d = c.Def
-		if (c.Pos - pos).Magnitude <= (d.Radius or 4) + 2 then
+		if math.abs(c.Pos.Z - pos.Z) <= COIN.Radius and (c.Pos - pos).Magnitude <= COIN.Radius then
 			local last = c.Taken[player]
-			if not last or now - last >= (d.RespawnSeconds or 60) then
-				-- percenkénti plafon
+			if not last or now - last >= COIN.RespawnSeconds then
+				c.Taken[player] = now
 				local minute = math.floor(now / 60)
 				if s.coinMinute ~= minute then
-					s.coinMinute, s.coinCash = minute, 0
+					s.coinMinute, s.coinCount = minute, 0
 				end
-				local cap = TC.BehaviourDefaults.CoinCashPerMinuteCap or 60
-				local amt = math.min(d.Amount or 3, cap - (s.coinCash or 0))
-				c.Taken[player] = now
-				if amt > 0 then
-					s.coinCash = (s.coinCash or 0) + amt
+				local amt = 0
+				if (s.coinCount or 0) < COIN.MaxPerMinute then
+					s.coinCount = (s.coinCount or 0) + 1
+					amt = math.max(COIN.MinCash, math.floor((s.income or 0) * COIN.IncomeSeconds))
 					Core.AddCash(player, amt, "TrackCoin")
 					Core.Fire("TrackCoin", player)
 				end
-				Core.NotifyRemote:FireClient(player, "Effect", { Kind = "TrackCoin", Data = { Id = c.Id, Amount = amt, Respawn = d.RespawnSeconds or 60, Pos = c.Pos } })
+				Core.NotifyRemote:FireClient(player, "Effect", { Kind = "TrackCoin", Data = { Id = c.Id, Amount = amt, Respawn = COIN.RespawnSeconds, Pos = c.Pos } })
 			end
 		end
 	end
 end
+
+-- Érmék a biomokban: rögzített seed (minden szerveren ugyanott), sík talajon, akadálytól távol.
+local function scatterCoins(world: Instance)
+	local rng = Random.new(20261205)
+	local ray = RaycastParams.new()
+	ray.FilterType = Enum.RaycastFilterType.Exclude
+	ray.FilterDescendantsInstances = { world:FindFirstChild("Plots"), world:FindFirstChild("Eggs"), world:FindFirstChild("Nests") }
+	local over = OverlapParams.new()
+	over.FilterType = Enum.RaycastFilterType.Exclude
+	over.FilterDescendantsInstances = { workspace.Terrain }
+	local spots = {}
+	for _, b in ipairs(Core.Config.Biomes) do
+		local halfX = math.min(200, (b.Size and b.Size[1] or 400) / 2 - 30)
+		local placed, tries = 0, 0
+		while placed < COIN.PerBiome and tries < COIN.PerBiome * 6 do
+			tries += 1
+			local x = rng:NextNumber(-halfX, halfX)
+			local z = rng:NextNumber(b.ZMin + 25, b.ZMax - 25)
+			local hit = workspace:Raycast(Vector3.new(x, 250, z), Vector3.new(0, -500, 0), ray)
+			if hit and hit.Normal.Y > 0.85 and hit.Position.Y < 40 then
+				local p = hit.Position + Vector3.new(0, 3, 0)
+				local ok = #workspace:GetPartBoundsInBox(CFrame.new(p), Vector3.new(5, 4, 5), over) == 0
+				for _, q in ipairs(spots) do
+					if ok and (q - p).Magnitude < 25 then
+						ok = false
+					end
+				end
+				if ok then
+					table.insert(spots, p)
+					table.insert(coins, { Id = #coins + 1, Pos = p, Taken = {} })
+					placed += 1
+				end
+			end
+		end
+	end
+	local enc = {}
+	for _, p in ipairs(spots) do
+		table.insert(enc, { math.floor(p.X * 10) / 10, math.floor(p.Y * 10) / 10, math.floor(p.Z * 10) / 10 })
+	end
+	Core.Public:SetAttribute("CoinSpots", game:GetService("HttpService"):JSONEncode(enc))
+	return #spots
+end
+Track._ScatterCoins = scatterCoins -- teszt
 
 local function hazardTick(h, now: number)
 	local d = h.Def
@@ -288,6 +336,7 @@ function Track.Start()
 		Track.Build()
 		-- a világ ekkorra kész: a díszek fizikai/lekérdezési terhének csökkentése (Perf)
 		task.delay(2, function()
+			print("[STXv2] coins:", scatterCoins(workspace.STXv2World)) -- a biom-díszek után, hogy kikerülje őket
 			local Perf = require(script.Parent.Perf)
 			local n = Perf.TuneWorld()
 			local m = Perf.SetupStreaming()

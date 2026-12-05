@@ -391,23 +391,8 @@ function FX.Handle(kind: string, d, UI)
 			burst(root.Position, Color3.fromRGB(180, 155, 242), 50, 1)
 		end
 	elseif kind == "TrackCoin" then
-		-- felvett cukorka-érme: helyben eltűnik, amíg újra nem jár
-		local deco = workspace:FindFirstChild("STXv2World") and workspace.STXv2World:FindFirstChild("TrackDecor")
-		local m = deco and deco:FindFirstChild(d.Id)
-		if m then
-			for _, p in ipairs(m:GetDescendants()) do
-				if p:IsA("BasePart") then
-					p.LocalTransparencyModifier = 1
-				end
-			end
-			task.delay(d.Respawn or 60, function()
-				for _, p in ipairs(m:GetDescendants()) do
-					if p:IsA("BasePart") then
-						p.LocalTransparencyModifier = 0
-					end
-				end
-			end)
-		end
+		-- felvett érme: nálunk eltűnik, amíg újra nem jár (a többi játékosnál látszik tovább)
+		FX.HideCoin(d.Id, d.Respawn or 90)
 		if (d.Amount or 0) > 0 then
 			floatText(d.Pos + Vector3.new(0, 2, 0), "+$" .. Format.Money(d.Amount), Color3.fromRGB(255, 210, 90))
 			UI.PlaySound("Cash")
@@ -901,6 +886,71 @@ task.spawn(function()
 			end
 		end
 		task.wait(0.45)
+	end
+end)
+
+-- Biom-érmék: a szerver a helyüket teszi közzé (Public "CoinSpots"), itt helyben készülnek és forognak.
+local coinFolder = Instance.new("Folder")
+coinFolder.Name = "STXv2_Coins"
+coinFolder.Parent = workspace
+local coinList = {} -- [id] = { Pos, Body, Face, Hidden }
+local COIN_GOLD, COIN_FACE = Color3.fromRGB(255, 196, 45), Color3.fromRGB(255, 236, 140)
+
+local function buildCoins(json: string?)
+	coinFolder:ClearAllChildren()
+	table.clear(coinList)
+	local ok, list = pcall(game:GetService("HttpService").JSONDecode, game:GetService("HttpService"), json or "[]")
+	if not ok then
+		return
+	end
+	for i, t in ipairs(list) do
+		local pos = Vector3.new(t[1], t[2], t[3])
+		local body = part({ Name = "Coin", Shape = Enum.PartType.Cylinder, Size = Vector3.new(0.7, 3.6, 3.6), Color = COIN_GOLD, Material = Enum.Material.SmoothPlastic, CFrame = CFrame.new(pos), Parent = coinFolder })
+		local face = part({ Name = "Face", Shape = Enum.PartType.Cylinder, Size = Vector3.new(0.85, 2.5, 2.5), Color = COIN_FACE, Material = Enum.Material.Neon, CFrame = CFrame.new(pos), Parent = coinFolder })
+		coinList[i] = { Pos = pos, Body = body, Face = face }
+	end
+end
+
+function FX.HideCoin(id, seconds: number)
+	local c = coinList[id]
+	if not c then
+		return
+	end
+	c.Hidden = true
+	c.Body.Parent, c.Face.Parent = nil, nil
+	task.delay(seconds, function()
+		if coinList[id] == c then
+			c.Hidden = false
+			c.Body.Parent, c.Face.Parent = coinFolder, coinFolder
+		end
+	end)
+end
+
+local Public = Shared:WaitForChild("Public")
+buildCoins(Public:GetAttribute("CoinSpots"))
+Public:GetAttributeChangedSignal("CoinSpots"):Connect(function()
+	buildCoins(Public:GetAttribute("CoinSpots"))
+end)
+
+-- forgatás + lebegés, csak a kamera közelében (BulkMoveTo: egy hívás a látható érmékre)
+RunService.RenderStepped:Connect(function()
+	local cam = workspace.CurrentCamera
+	if not cam or next(coinList) == nil then
+		return
+	end
+	local cp, t = cam.CFrame.Position, os.clock()
+	local parts, cfs = {}, {}
+	for i, c in pairs(coinList) do
+		if not c.Hidden and math.abs(c.Pos.Z - cp.Z) < 350 then
+			local cf = CFrame.new(c.Pos + Vector3.new(0, math.sin(t * 2 + i) * 0.4, 0)) * CFrame.Angles(0, t * 2.5 + i, 0)
+			table.insert(parts, c.Body)
+			table.insert(cfs, cf)
+			table.insert(parts, c.Face)
+			table.insert(cfs, cf)
+		end
+	end
+	if #parts > 0 then
+		workspace:BulkMoveTo(parts, cfs, Enum.BulkMoveMode.FireCFrameChanged)
 	end
 end)
 
