@@ -20,6 +20,16 @@ local function setBanner(def, ends)
 	pub:SetAttribute("EventEnds", ends)
 end
 
+-- esemény-jutalom: a játékos pet-bevételének `seconds` másodperce, legalább `min`
+local function incomeCash(player: Player, seconds: number?, min: number): number
+	local s = Core.S[player]
+	if not s or not seconds then
+		return min
+	end
+	return math.max(min, math.floor(Eggs.IncomePerSecond(s) * seconds))
+end
+Events.IncomeCash = incomeCash
+
 local function count()
 	local n = 0
 	for _ in pairs(Core.S) do
@@ -84,13 +94,14 @@ runners.Rivalry = function(def)
 		local scoreB = sb and sb.rival and sb.rival.Score or 0
 		local function win(w, l)
 			if Core.S[w] then
-				Core.AddCash(w, def.WinnerCash)
+				local cash = incomeCash(w, def.WinnerIncomeSeconds, def.WinnerCash)
+				Core.AddCash(w, cash)
 				Eggs.GrantEgg(w, def.WinnerEgg, { PetId = def.WinnerPet })
-				Core.Popup(w, { Kind = "RivalryEnd", Result = "Win", Cash = def.WinnerCash })
+				Core.Popup(w, { Kind = "RivalryEnd", Result = "Win", Cash = cash })
 			end
 			if Core.S[l] then
 				local ls = Core.S[l].rival
-				local cash = (ls and ls.Score >= def.ParticipationMinScore) and def.ParticipationCash or 0
+				local cash = (ls and ls.Score >= def.ParticipationMinScore) and incomeCash(l, def.ParticipationIncomeSeconds, def.ParticipationCash) or 0
 				if cash > 0 then
 					Core.AddCash(l, cash)
 				end
@@ -104,7 +115,7 @@ runners.Rivalry = function(def)
 		else
 			for _, pl in ipairs({ a, b }) do
 				if Core.S[pl] then
-					local cash = (scoreA > 0) and def.TieCash or 0
+					local cash = (scoreA > 0) and incomeCash(pl, def.TieIncomeSeconds, def.TieCash) or 0
 					if cash > 0 then
 						Core.AddCash(pl, cash)
 					end
@@ -131,8 +142,9 @@ runners.Snowstorm = function(def)
 	Events.OnDelivered = function(player, E)
 		if E.InStorm and not done[player] then
 			done[player] = true
-			Core.AddCash(player, def.CompletionCash)
-			Core.Toast(player, "Snowstorm bonus! +$" .. def.CompletionCash, "Good")
+			local cash = incomeCash(player, def.CompletionIncomeSeconds, def.CompletionCash)
+			Core.AddCash(player, cash)
+			Core.Toast(player, "Snowstorm bonus! +$" .. Format.Money(cash), "Good")
 		end
 	end
 	task.wait(def.DurationSeconds)
@@ -155,7 +167,8 @@ runners.GoldRain = function(def)
 			if #live < def.MaxLiveDrops then
 				local x = def.XChoices[Core.Rng:NextInteger(1, #def.XChoices)] + Core.Rng:NextNumber(-10, 10)
 				local z = Core.Rng:NextNumber(def.ZMin, def.ZMax)
-				local info = Eggs.Roll(def.Egg, { PetId = def.Pet, MutationId = def.Mutation, SizeId = def.Size })
+				local info = def.EggPool and Eggs.Roll(def.EggPool[Core.Rng:NextInteger(1, #def.EggPool)])
+					or Eggs.Roll(def.Egg, { PetId = def.Pet, MutationId = def.Mutation, SizeId = def.Size })
 				Core.Effect("GoldDrop", { Pos = Vector3.new(x, 0, z), Time = def.FallSeconds })
 				task.delay(def.FallSeconds, function()
 					Eggs.SpawnLoose(info, Vector3.new(x, 0, z), "Gold", def.DropTTLSeconds)
@@ -222,8 +235,9 @@ runners.Stampede = function(def)
 					armed[player] = true
 				elseif armed[player] and r.Position.Z <= def.SurvivalCrossingToZ then
 					rewarded[player] = true
-					Core.AddCash(player, def.RewardCash)
-					Core.Toast(player, "Dash complete! +$" .. def.RewardCash, "Good")
+					local cash = incomeCash(player, def.RewardIncomeSeconds, def.RewardCash)
+					Core.AddCash(player, cash)
+					Core.Toast(player, "Dash complete! +$" .. Format.Money(cash), "Good")
 				end
 			end
 		end
@@ -251,6 +265,112 @@ runners.TrainParty = function(def)
 	Events.OnTrained = nil
 	return true
 end
+
+-- ==== Admin abuse események (csak az admin panelről) ====
+-- időtartamra bekapcsol valamit, a végén mindig visszaállít (pcall-on kívül is: finally-szerűen)
+local function timed(def, on, off)
+	setBanner(def, Core.Unix() + def.DurationSeconds)
+	local ok, err = pcall(on)
+	if ok then
+		task.wait(def.DurationSeconds)
+	else
+		warn("[STXv2] admin event", def.Id, err)
+	end
+	off()
+	return ok
+end
+
+runners.MoonGravity = function(def)
+	local g = workspace.Gravity
+	return timed(def, function()
+		workspace.Gravity = def.Gravity
+	end, function()
+		workspace.Gravity = g
+	end)
+end
+
+runners.GiantMode = function(def)
+	local scaled = {}
+	local function grow(player)
+		local ch = player.Character
+		if ch and ch.Parent and not scaled[ch] then
+			scaled[ch] = true
+			ch:ScaleTo(def.Scale)
+		end
+	end
+	local conn
+	return timed(def, function()
+		for _, pl in ipairs(Players:GetPlayers()) do
+			grow(pl)
+		end
+		conn = Players.PlayerAdded:Connect(function(pl)
+			pl.CharacterAdded:Wait()
+			task.wait(1)
+			if Events.Active == def then
+				grow(pl)
+			end
+		end)
+	end, function()
+		if conn then
+			conn:Disconnect()
+		end
+		for ch in pairs(scaled) do
+			if ch.Parent then
+				ch:ScaleTo(1)
+			end
+		end
+	end)
+end
+
+runners.TurboFrenzy = function(def)
+	return timed(def, function()
+		local t = os.clock()
+		for player, s in pairs(Core.S) do
+			s.runBoostUntil = t + def.DurationSeconds
+			s.runBoostMult = def.RunMultiplier
+			player:SetAttribute("RunBoostUntil", workspace:GetServerTimeNow() + def.DurationSeconds)
+		end
+	end, function() end)
+end
+
+runners.SleepyGuards = function(def)
+	return timed(def, function()
+		Core.Flags.SleepyGuards = true
+	end, function()
+		Core.Flags.SleepyGuards = false
+	end)
+end
+
+runners.HatchFrenzy = function(def)
+	return timed(def, function()
+		Core.Flags.HatchMult = def.HatchMultiplier
+	end, function()
+		Core.Flags.HatchMult = nil
+	end)
+end
+
+runners.CashTsunami = function(def)
+	local running = true
+	return timed(def, function()
+		Core.Flags.IncomeMult = def.IncomeMultiplier
+		task.spawn(function()
+			while running do
+				for player in pairs(Core.S) do
+					local cash = incomeCash(player, def.WaveIncomeSeconds, 100)
+					Core.AddCash(player, cash)
+					Core.Effect("Collect", { UserId = player.UserId, Amount = cash })
+					Core.Toast(player, "Cash wave! +$" .. Format.Money(cash), "Good")
+				end
+				task.wait(def.WaveEverySeconds)
+			end
+		end)
+	end, function()
+		running = false
+		Core.Flags.IncomeMult = nil
+	end)
+end
+
+runners.OrnamentMeteor = runners.GoldRain
 
 local function pick()
 	local rows = {}
@@ -339,6 +459,7 @@ function Events.Start()
 			end
 		end
 	end)
+	Events.Runners = runners
 	-- dev helper (Studio only): Action "DevEvent" {Id=...}
 	Core.Handle("DevEvent", function(player, payload)
 		if RunService:IsStudio() and Data.Event[payload.Id or ""] and runners[payload.Id] then

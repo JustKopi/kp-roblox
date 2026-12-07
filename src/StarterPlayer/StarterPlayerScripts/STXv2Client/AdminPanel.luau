@@ -343,9 +343,19 @@ local function renderWorld()
 	end)
 	s = section("Start event")
 	for _, e in ipairs(Config.Events) do
-		button(s, e.Name or e.Id, nil, function()
-			send("Event", { Id = e.Id })
-		end)
+		if not e.Admin and not e.NoRunner then
+			button(s, e.Name or e.Id, nil, function()
+				send("Event", { Id = e.Id })
+			end)
+		end
+	end
+	s = section("Admin abuse events")
+	for _, e in ipairs(Config.Events) do
+		if e.Admin then
+			button(s, e.Name or e.Id, C.Bad, function()
+				send("Event", { Id = e.Id })
+			end)
+		end
 	end
 	s = section("Server flags")
 	toggle(s, "DoubleCash", "Double Cash", function(on)

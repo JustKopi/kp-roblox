@@ -1,6 +1,29 @@
 --!nonstrict
 -- Player text and names; preserve English keys and numeric placeholders.
 return {
+    -- ==== 2026-12-07 admin abuse events ====
+    ["Moon Gravity"] = "Лунная гравитация",
+    ["Gravity is broken! Jump to the sky!"] = "Гравитация сломалась! Прыгай до неба!",
+    ["Gravity is back."] = "Гравитация вернулась.",
+    ["Giant Invasion"] = "Нашествие великанов",
+    ["Everyone is a GIANT!"] = "Все стали ВЕЛИКАНАМИ!",
+    ["Everyone shrank back."] = "Все снова обычного роста.",
+    ["Turbo Frenzy"] = "Турбо-безумие",
+    ["Everyone runs at double speed!"] = "Все бегают в два раза быстрее!",
+    ["Turbo is over."] = "Турбо закончилось.",
+    ["Sleepy Guards"] = "Сонные стражи",
+    ["All guards fell asleep! Steal everything!"] = "Все стражи уснули! Кради всё!",
+    ["The guards woke up!"] = "Стражи проснулись!",
+    ["Hatch Frenzy"] = "Лихорадка вылупления",
+    ["Ornaments hatch super fast!"] = "Украшения вылупляются супербыстро!",
+    ["Hatching is back to normal."] = "Вылупление снова обычное.",
+    ["Cash Tsunami"] = "Денежное цунами",
+    ["Mega pet income and cash waves for everyone!"] = "Мега-доход питомцев и денежные волны для всех!",
+    ["The cash wave is over."] = "Денежная волна прошла.",
+    ["Ornament Meteor Shower"] = "Метеоритный дождь украшений",
+    ["Rare ornaments are falling from the sky!"] = "С неба падают редкие украшения!",
+    ["The meteor shower is over."] = "Метеоритный дождь закончился.",
+    ["Cash wave! +{1}"] = "Денежная волна! +{1}",
     -- ==== 2026-12-07 pet stealing + pet shield ====
     ["Always safe"] = "Всегда в безопасности",
     ["This pet is always safe in its slot."] = "Этот питомец на своём месте всегда в безопасности.",

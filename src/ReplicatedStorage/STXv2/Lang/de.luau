@@ -1,6 +1,29 @@
 --!nonstrict
 -- Player text and names; preserve English keys and numeric placeholders.
 return {
+    -- ==== 2026-12-07 admin abuse events ====
+    ["Moon Gravity"] = "Mondschwerkraft",
+    ["Gravity is broken! Jump to the sky!"] = "Die Schwerkraft ist kaputt! Spring in den Himmel!",
+    ["Gravity is back."] = "Die Schwerkraft ist zurück.",
+    ["Giant Invasion"] = "Riesen-Invasion",
+    ["Everyone is a GIANT!"] = "Alle sind RIESEN!",
+    ["Everyone shrank back."] = "Alle sind wieder normal groß.",
+    ["Turbo Frenzy"] = "Turbo-Rausch",
+    ["Everyone runs at double speed!"] = "Alle laufen doppelt so schnell!",
+    ["Turbo is over."] = "Der Turbo ist vorbei.",
+    ["Sleepy Guards"] = "Schläfrige Wachen",
+    ["All guards fell asleep! Steal everything!"] = "Alle Wachen schlafen! Stiehl alles!",
+    ["The guards woke up!"] = "Die Wachen sind aufgewacht!",
+    ["Hatch Frenzy"] = "Brut-Rausch",
+    ["Ornaments hatch super fast!"] = "Kugeln schlüpfen super schnell!",
+    ["Hatching is back to normal."] = "Das Schlüpfen ist wieder normal.",
+    ["Cash Tsunami"] = "Geld-Tsunami",
+    ["Mega pet income and cash waves for everyone!"] = "Mega-Tiereinkommen und Geldwellen für alle!",
+    ["The cash wave is over."] = "Die Geldwelle ist vorbei.",
+    ["Ornament Meteor Shower"] = "Kugel-Meteorschauer",
+    ["Rare ornaments are falling from the sky!"] = "Seltene Kugeln fallen vom Himmel!",
+    ["The meteor shower is over."] = "Der Meteorschauer ist vorbei.",
+    ["Cash wave! +{1}"] = "Geldwelle! +{1}",
     -- ==== 2026-12-07 pet stealing + pet shield ====
     ["Always safe"] = "Immer sicher",
     ["This pet is always safe in its slot."] = "Dieses Tier ist auf seinem Platz immer sicher.",

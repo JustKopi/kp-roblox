@@ -278,6 +278,9 @@ CMD.Event = function(admin, _, _, a)
 	if Events.Active then
 		return Core.Toast(admin, "Another event is running: " .. Events.Active.Id, "Warn")
 	end
+	if not Events.Runners[def.Id] then
+		return Core.Toast(admin, def.Id .. " can't be started as an event.", "Warn")
+	end
 	task.spawn(Events.Run, def)
 end
 CMD.Flag = function(_, _, _, a)

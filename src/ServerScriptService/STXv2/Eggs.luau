@@ -904,7 +904,7 @@ end
 -- pénz-szorzó: Double Cash esemény +1, Double Cash bérlet +1 (együtt x3), VIP +10%
 function Eggs.CashMultiplier(s): number
 	local passes = s.passes or {}
-	local m = 1 + (Core.Flags.DoubleCash and 1 or 0) + (passes.DoubleCashPass and 1 or 0)
+	local m = (1 + (Core.Flags.DoubleCash and 1 or 0) + (passes.DoubleCashPass and 1 or 0)) * (Core.Flags.IncomeMult or 1)
 	-- Roblox-csoport tagság: +10% (Social.luau)
 	return m * (passes.VIPPass and 1.1 or 1) * (s.inGroup and 1.1 or 1)
 end
@@ -1080,7 +1080,7 @@ local function secondTick()
 		local queue = hatchQueue(p)
 		local hatched = false
 		local hatchers = Eggs.HatcherCount(s)
-		local step = (s.passes and s.passes.FastHatchPass) and 2 or 1
+		local step = ((s.passes and s.passes.FastHatchPass) and 2 or 1) * (Core.Flags.HatchMult or 1)
 		-- Robux: Hatch Everything / Instant Hatch (a leghosszabb hátralévő idejű dísz)
 		if #queue > 0 and (p.HatchAllTokens or 0) > 0 then
 			p.HatchAllTokens -= 1

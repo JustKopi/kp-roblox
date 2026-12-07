@@ -1,6 +1,29 @@
 --!nonstrict
 -- Player text and names; preserve English keys and numeric placeholders.
 return {
+    -- ==== 2026-12-07 admin abuse events ====
+    ["Moon Gravity"] = "Mesačná gravitácia",
+    ["Gravity is broken! Jump to the sky!"] = "Gravitácia sa pokazila! Skoč až do neba!",
+    ["Gravity is back."] = "Gravitácia je späť.",
+    ["Giant Invasion"] = "Invázia obrov",
+    ["Everyone is a GIANT!"] = "Všetci sú OBRI!",
+    ["Everyone shrank back."] = "Všetci sa zmenšili späť.",
+    ["Turbo Frenzy"] = "Turbo šialenstvo",
+    ["Everyone runs at double speed!"] = "Všetci bežia dvojnásobnou rýchlosťou!",
+    ["Turbo is over."] = "Turbo skončilo.",
+    ["Sleepy Guards"] = "Ospalé stráže",
+    ["All guards fell asleep! Steal everything!"] = "Všetky stráže zaspali! Ukradni všetko!",
+    ["The guards woke up!"] = "Stráže sa zobudili!",
+    ["Hatch Frenzy"] = "Liahnuca horúčka",
+    ["Ornaments hatch super fast!"] = "Ozdoby sa liahnu superrýchlo!",
+    ["Hatching is back to normal."] = "Liahnutie je opäť normálne.",
+    ["Cash Tsunami"] = "Peňažné cunami",
+    ["Mega pet income and cash waves for everyone!"] = "Mega príjem zvieratiek a peňažné vlny pre všetkých!",
+    ["The cash wave is over."] = "Peňažná vlna prešla.",
+    ["Ornament Meteor Shower"] = "Meteorický dážď ozdôb",
+    ["Rare ornaments are falling from the sky!"] = "Z neba padajú vzácne ozdoby!",
+    ["The meteor shower is over."] = "Meteorický dážď skončil.",
+    ["Cash wave! +{1}"] = "Peňažná vlna! +{1}",
     -- ==== 2026-12-07 pet stealing + pet shield ====
     ["Always safe"] = "Vždy v bezpečí",
     ["This pet is always safe in its slot."] = "Toto zvieratko je na svojom mieste vždy v bezpečí.",

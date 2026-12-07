@@ -290,7 +290,11 @@ function Guardians.Start()
 	task.spawn(function()
 		while true do
 			local dt = task.wait(AI.TickSeconds)
-			local ok, err = pcall(tick, dt)
+			-- Sleepy Guards (admin event): az őrök egy helyben alszanak
+			local ok, err = true, nil
+			if not Core.Flags.SleepyGuards then
+				ok, err = pcall(tick, dt)
+			end
 			if not ok then
 				warn("[STXv2] guardian tick", err)
 			end

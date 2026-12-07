@@ -8,6 +8,29 @@
 -- Mentés után a Rojo szinkronizálja a fájlt a Studióval. A módosítás a következő Play
 -- indításakor látszik; az éles játékban közzététel után, új szerveren jelenik meg.
 return {
+    -- ==== 2026-12-07 admin abuse events ====
+    ["Moon Gravity"] = "Holdgravitáció",
+    ["Gravity is broken! Jump to the sky!"] = "Elromlott a gravitáció! Ugorj az égig!",
+    ["Gravity is back."] = "Visszatért a gravitáció.",
+    ["Giant Invasion"] = "Óriások inváziója",
+    ["Everyone is a GIANT!"] = "Mindenki ÓRIÁS!",
+    ["Everyone shrank back."] = "Mindenki visszament.",
+    ["Turbo Frenzy"] = "Turbóőrület",
+    ["Everyone runs at double speed!"] = "Mindenki dupla sebességgel fut!",
+    ["Turbo is over."] = "Vége a turbónak.",
+    ["Sleepy Guards"] = "Álmos őrök",
+    ["All guards fell asleep! Steal everything!"] = "Minden őr elaludt! Lopj el mindent!",
+    ["The guards woke up!"] = "Felébredtek az őrök!",
+    ["Hatch Frenzy"] = "Keltetőláz",
+    ["Ornaments hatch super fast!"] = "A díszek szupergyorsan kelnek ki!",
+    ["Hatching is back to normal."] = "A keltetés visszaállt.",
+    ["Cash Tsunami"] = "Pénzcunami",
+    ["Mega pet income and cash waves for everyone!"] = "Mega pet-bevétel és pénzhullámok mindenkinek!",
+    ["The cash wave is over."] = "Elvonult a pénzhullám.",
+    ["Ornament Meteor Shower"] = "Díszmeteor-zápor",
+    ["Rare ornaments are falling from the sky!"] = "Ritka díszek hullanak az égből!",
+    ["The meteor shower is over."] = "Véget ért a meteorzápor.",
+    ["Cash wave! +{1}"] = "Pénzhullám! +{1}",
     -- ==== 2026-12-07 pet stealing + pet shield ====
     ["Always safe"] = "Mindig biztonságban",
     ["This pet is always safe in its slot."] = "Ez a pet a helyén mindig biztonságban van.",
