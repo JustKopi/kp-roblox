@@ -1,6 +1,22 @@
 --!nonstrict
 -- Player text and names; preserve English keys and numeric placeholders.
 return {
+    -- ==== 2026-12-07 secret ornament + index rewards ====
+    ["A Secret Ornament appeared in"] = "Eine geheime Kugel ist erschienen in",
+    ["A MEGA Secret Ornament appeared in"] = "Eine MEGA geheime Kugel ist erschienen in",
+    ["SECRET ORNAMENT"] = "GEHEIME KUGEL",
+    ["MEGA SECRET"] = "MEGA GEHEIM",
+    ["Collect every pet of this biome first!"] = "Sammle zuerst alle Tiere dieses Bioms!",
+    ["Collection complete!"] = "Sammlung komplett!",
+    [" fully collected!"] = " komplett gesammelt!",
+    ["Reward: a Giant Aurora ornament"] = "Belohnung: eine Giant-Aurora-Kugel",
+    ["Pet income bonus: "] = "Tiereinkommen-Bonus: ",
+    [" forever"] = " für immer",
+    ["Awesome!"] = "Super!",
+    ["Claimed: +{1} pet income forever"] = "Abgeholt: +{1} Tiereinkommen für immer",
+    ["{1} / {2} collected • Reward: Giant Aurora ornament + {3} pet income forever"] = "{1} / {2} gesammelt • Belohnung: Giant-Aurora-Kugel + {3} Tiereinkommen für immer",
+    ["CLAIM!"] = "ABHOLEN!",
+    ["Claimed"] = "Abgeholt",
     -- ==== 2026-12-07 lock rework ====
     ["Stronger Lock +{1}s"] = "Stärkeres Schloss +{1}s",
     ["Lock lasts {1}s. Each rebirth adds +{2}s, and you can buy +{3}s once per rebirth"] = "Das Schloss hält {1}s. Jede Wiedergeburt gibt +{2}s, und pro Wiedergeburt kannst du einmal +{3}s kaufen",

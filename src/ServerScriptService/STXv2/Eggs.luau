@@ -94,6 +94,51 @@ function Eggs.SizeScale(info): number
 	return size and (size.OrnamentScale or size.ModelScale) or 1
 end
 
+-- Titkos dísz: sötét lila "árnyék", füst, és (a pályán) messziről látható fényoszlop + felirat
+function Eggs.SecretStyle(m: Model, mega: boolean, loose: boolean)
+	local root = m.PrimaryPart
+	local hl = Instance.new("Highlight")
+	hl.FillColor = Color3.fromRGB(35, 0, 60)
+	hl.FillTransparency = 0.25
+	hl.OutlineColor = mega and Color3.fromRGB(255, 80, 220) or Color3.fromRGB(170, 70, 255)
+	hl.DepthMode = loose and Enum.HighlightDepthMode.AlwaysOnTop or Enum.HighlightDepthMode.Occluded
+	hl.Parent = m
+	local light = Instance.new("PointLight")
+	light.Color = Color3.fromRGB(150, 60, 255)
+	light.Range = mega and 24 or 16
+	light.Brightness = 3
+	light.Parent = root
+	local pe = Instance.new("ParticleEmitter")
+	pe.Texture = "rbxasset://textures/particles/smoke_main.dds"
+	pe.Color = ColorSequence.new(Color3.fromRGB(25, 0, 40), Color3.fromRGB(120, 40, 200))
+	pe.Size = NumberSequence.new(2, 5)
+	pe.Transparency = NumberSequence.new(0.4, 1)
+	pe.Lifetime = NumberRange.new(1.2, 2)
+	pe.Rate = mega and 18 or 10
+	pe.Speed = NumberRange.new(1, 3)
+	pe.Parent = root
+	if not loose then
+		return
+	end
+	m:SetAttribute("Secret", mega and "Mega" or "Secret") -- a kliens ettől sötétíti a képet a közelében
+	local pillar = Instance.new("Part")
+	pillar.Name = "SecretPillar"
+	pillar.Shape = Enum.PartType.Cylinder
+	pillar.Size = Vector3.new(160, mega and 5 or 3, mega and 5 or 3)
+	pillar.CFrame = root.CFrame * CFrame.new(0, 80, 0) * CFrame.Angles(0, 0, math.pi / 2)
+	pillar.Material = Enum.Material.Neon
+	pillar.Color = mega and Color3.fromRGB(200, 60, 255) or Color3.fromRGB(110, 40, 200)
+	pillar.Transparency = 0.55
+	pillar.CanCollide, pillar.CanQuery, pillar.CanTouch, pillar.Massless = false, false, false, true
+	pillar.CastShadow = false
+	pillar.Anchored = true
+	pillar.Parent = m
+	local bb = RB.Billboard(root, 12, 260, 40, 2000)
+	bb.Name = "SecretTag"
+	bb.AlwaysOnTop = true
+	RB.Label(bb, mega and "MEGA SECRET" or "SECRET ORNAMENT", mega and Color3.fromRGB(255, 110, 230) or Color3.fromRGB(190, 120, 255), 28, 0)
+end
+
 function Eggs.MakeEggModel(info, scale: number?, withTag: boolean?)
 	local egg = Data.Egg[info.EggId]
 	local s = scale or 1
@@ -102,6 +147,9 @@ function Eggs.MakeEggModel(info, scale: number?, withTag: boolean?)
 	m.Name = "Egg"
 	m:SetAttribute("Anim", "Egg")
 	mutationStyle(m, info.MutationId)
+	if info.Secret then
+		Eggs.SecretStyle(m, info.Secret == "Mega", withTag ~= false)
+	end
 	if withTag ~= false then
 		-- a kikelő lény titok marad a kikelésig (nincs előre elárulva)
 		local bb = RB.Billboard(m.PrimaryPart, 7.5 * s + 1, 200, 44, 70)
@@ -213,7 +261,7 @@ function Eggs.SpawnLoose(info, pos: Vector3, source: string, ttl: number?)
 	E.DropExpire = now() + (ttl or ER.DropLifetimeSeconds)
 	local sc = Eggs.SizeScale(info)
 	E.Model = Eggs.MakeEggModel(info, sc)
-	E.Model:PivotTo(CFrame.new(pos.X, 1.2 * sc, pos.Z))
+	E.Model:PivotTo(CFrame.new(pos.X, pos.Y + 1.2 * sc, pos.Z))
 	E.Model.Parent = World.EggsFolder
 	attachPrompt(E, "Take Ornament", 0.3)
 	Eggs.Live[E.GUID] = E
@@ -517,6 +565,7 @@ function Eggs.Deposit(player: Player)
 		Slot = slot,
 		PlacedAt = os.time(),
 		ProtectedUntil = os.time() + ER.PlacedEggProtectedSeconds,
+		Secret = E.Secret,
 	}
 	end
 	s.dirty = true
@@ -664,6 +713,7 @@ local function tryRaid(thief: Player, owner: Player, guid: string, kind: string?
 		PetId = rec.PetId,
 		MutationId = rec.MutationId,
 		SizeId = rec.SizeId,
+		Secret = rec.Secret,
 		Source = "Raid",
 		Kind = kind,
 		OriginalOwner = owner.UserId,
@@ -904,9 +954,29 @@ end
 -- pénz-szorzó: Double Cash esemény +1, Double Cash bérlet +1 (együtt x3), VIP +10%
 function Eggs.CashMultiplier(s): number
 	local passes = s.passes or {}
-	local m = (1 + (Core.Flags.DoubleCash and 1 or 0) + (passes.DoubleCashPass and 1 or 0)) * (Core.Flags.IncomeMult or 1)
+	local m = (1 + (Core.Flags.DoubleCash and 1 or 0) + (passes.DoubleCashPass and 1 or 0)) * (Core.Flags.IncomeMult or 1) * Eggs.IndexBonus(s.profile)
 	-- Roblox-csoport tagság: +10% (Social.luau)
 	return m * (passes.VIPPass and 1.1 or 1) * (s.inGroup and 1.1 or 1)
+end
+
+-- Index biom-jutalom: minden teljes biom-gyűjtemény +5% pet-bevétel, örökre
+function Eggs.IndexBonus(p): number
+	local n = 0
+	for _ in pairs(p.IndexClaims or {}) do
+		n += 1
+	end
+	return 1 + n * Config.IndexReward.IncomeBonus
+end
+
+-- egy biom petjei (eredet-biom szerint)
+function Eggs.BiomePets(bi: number)
+	local out = {}
+	for _, pet in ipairs(Config.Pets) do
+		if Config.PetOriginBiome(pet.Id) == bi then
+			table.insert(out, pet.Id)
+		end
+	end
+	return out
 end
 
 -- keltetők száma (Twin Hatchers bérlet: +2)
@@ -1220,6 +1290,27 @@ function Eggs.Start()
 			s.sellQuote = nil
 		end
 		s.dirty = true
+	end)
+	Core.Handle("ClaimIndex", function(player, payload, s)
+		local p = s.profile
+		local bi = math.floor(tonumber(payload.Biome) or 0)
+		local list = Eggs.BiomePets(bi)
+		if #list == 0 or p.IndexClaims[tostring(bi)] then
+			return
+		end
+		for _, id in ipairs(list) do
+			if not p.Collection[id] then
+				return Core.Toast(player, "Collect every pet of this biome first!", "Warn")
+			end
+		end
+		p.IndexClaims[tostring(bi)] = true
+		s.dirty = true
+		local egg = require(script.Parent.SecretOrnament).RarestEgg(bi)
+		if egg then
+			Eggs.GrantEgg(player, egg.Id, { SizeId = Config.IndexReward.EggSize, MutationId = Config.IndexReward.EggMutation })
+		end
+		Core.Popup(player, { Kind = "IndexReward", Biome = bi, Bonus = math.floor((Eggs.IndexBonus(p) - 1) * 100 + 0.5) })
+		Core.Effect("Purchase", { UserId = player.UserId })
 	end)
 	Core.Handle("PetShield", function(player, payload, s)
 		local p = s.profile

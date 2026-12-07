@@ -1,6 +1,22 @@
 --!nonstrict
 -- Player text and names; preserve English keys and numeric placeholders.
 return {
+    -- ==== 2026-12-07 secret ornament + index rewards ====
+    ["A Secret Ornament appeared in"] = "Секретное украшение появилось в локации",
+    ["A MEGA Secret Ornament appeared in"] = "МЕГА секретное украшение появилось в локации",
+    ["SECRET ORNAMENT"] = "СЕКРЕТНОЕ УКРАШЕНИЕ",
+    ["MEGA SECRET"] = "МЕГА СЕКРЕТ",
+    ["Collect every pet of this biome first!"] = "Сначала собери всех питомцев этого биома!",
+    ["Collection complete!"] = "Коллекция собрана!",
+    [" fully collected!"] = " собрана полностью!",
+    ["Reward: a Giant Aurora ornament"] = "Награда: украшение Giant Aurora",
+    ["Pet income bonus: "] = "Бонус дохода питомцев: ",
+    [" forever"] = " навсегда",
+    ["Awesome!"] = "Отлично!",
+    ["Claimed: +{1} pet income forever"] = "Получено: +{1} к доходу питомцев навсегда",
+    ["{1} / {2} collected • Reward: Giant Aurora ornament + {3} pet income forever"] = "{1} / {2} собрано • Награда: украшение Giant Aurora + {3} к доходу питомцев навсегда",
+    ["CLAIM!"] = "ЗАБРАТЬ!",
+    ["Claimed"] = "Получено",
     -- ==== 2026-12-07 lock rework ====
     ["Stronger Lock +{1}s"] = "Крепкий замок +{1}с",
     ["Lock lasts {1}s. Each rebirth adds +{2}s, and you can buy +{3}s once per rebirth"] = "Замок держится {1}с. Каждое перерождение даёт +{2}с, и за каждое перерождение можно один раз купить +{3}с",

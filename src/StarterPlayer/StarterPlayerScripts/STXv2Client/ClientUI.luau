@@ -1372,9 +1372,45 @@ renderers.Index = function(s)
 	modalTitle.Text = ("Pet Collection  %d / %d"):format(#s.Collection, #Config.Pets)
 	setTabs(nil)
 	clearBody()
-	local grid = new("Frame", { Parent = modalBody, BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, ZIndex = 23 })
-	new("UIGridLayout", { Parent = grid, CellSize = UDim2.fromOffset(150, 172), CellPadding = UDim2.fromOffset(8, 8), SortOrder = Enum.SortOrder.LayoutOrder })
-	for i, pet in ipairs(Config.Pets) do
+	local claimed = {}
+	for _, b in ipairs(s.IndexClaims or {}) do
+		claimed[b] = true
+	end
+	-- biomonként: fejléc (haladás + jutalom) és a biom petjeinek rácsa
+	local byBiome = {}
+	for _, pet in ipairs(Config.Pets) do
+		local bi = Config.PetOriginBiome(pet.Id) or 1
+		byBiome[bi] = byBiome[bi] or {}
+		table.insert(byBiome[bi], pet)
+	end
+	local order = 0
+	for bi, biome in ipairs(Config.Biomes) do
+		local pets = byBiome[bi]
+		if pets then
+			local got = 0
+			for _, pet in ipairs(pets) do
+				if have[pet.Id] then
+					got += 1
+				end
+			end
+			local done = got == #pets
+			order += 1
+			local sub = claimed[bi] and "Claimed: +5% pet income forever" or ("%d / %d collected • Reward: Giant Aurora ornament + 5%% pet income forever"):format(got, #pets)
+			card(order, biome.Name, sub, claimed[bi] and "Claimed" or (done and "CLAIM!" or "Locked"), claimed[bi] and Color3.fromRGB(80, 90, 110) or (done and C.Gold or Color3.fromRGB(60, 66, 80)), function()
+				if done and not claimed[bi] then
+					send("ClaimIndex", { Biome = bi })
+				end
+			end, done and C.Gold or nil)
+			order += 1
+			local grid = new("Frame", { Parent = modalBody, BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, LayoutOrder = order, ZIndex = 23 })
+			new("UIGridLayout", { Parent = grid, CellSize = UDim2.fromOffset(150, 172), CellPadding = UDim2.fromOffset(8, 8), SortOrder = Enum.SortOrder.LayoutOrder })
+			UI.IndexGrid(grid, pets, have)
+		end
+	end
+end
+
+function UI.IndexGrid(grid, list, have)
+	for i, pet in ipairs(list) do
 		local known = have[pet.Id]
 		local f = panel({ Parent = grid, Size = UDim2.fromOffset(150, 172), Color = known and C.Card or Color3.fromRGB(20, 30, 44), Order = i, Z = 23 })
 		-- előnézet: ismert pet színesben, ismeretlen sötét sziluettként
@@ -2251,7 +2287,7 @@ local function signature(s)
 		end
 		return table.concat(parts, "|")
 	elseif modalOpen == "Index" then
-		return tostring(#s.Collection)
+		return tostring(#s.Collection) .. "|" .. #(s.IndexClaims or {})
 	elseif modalOpen == "Rebirth" then
 		local q = s.RebirthReq
 		return table.concat({ s.Rebirths, q and tostring(q.Ok) or "", q and q.PetGUID or "", q and math.floor(q.Have.Cash / 1000) or 0 }, "|")
@@ -2421,6 +2457,9 @@ function UI.Popup(d)
 	elseif k == "RivalryEnd" then
 		local t = d.Result == "Win" and "You won the Rivalry!" or (d.Result == "Tie" and "It's a tie!" or "Rival won this time")
 		UI.ShowPopup(t, d.Result == "Win" and ("+$%d and a bonus ornament!"):format(d.Cash) or (d.Cash > 0 and ("+$%d for joining in!"):format(d.Cash) or "Better luck next time!"), C.Gold)
+	elseif k == "IndexReward" then
+		local b = Config.Biomes[d.Biome]
+		UI.ShowPopup("Collection complete!", ("<b>%s</b> fully collected!\n\nReward: a Giant Aurora ornament\nPet income bonus: <b>+%d%%</b> forever"):format(b and b.Name or "", d.Bonus or 0), C.Gold, { { "Awesome!", C.Primary } })
 	elseif k == "Wipe" then
 		local body = "Everyone starts fresh with a new, tougher economy: pets earn more, treadmills give more Speed, guards run faster."
 		if d.Cash > 0 then

@@ -8,6 +8,22 @@
 -- Mentés után a Rojo szinkronizálja a fájlt a Studióval. A módosítás a következő Play
 -- indításakor látszik; az éles játékban közzététel után, új szerveren jelenik meg.
 return {
+    -- ==== 2026-12-07 secret ornament + index rewards ====
+    ["A Secret Ornament appeared in"] = "Titkos dísz jelent meg itt:",
+    ["A MEGA Secret Ornament appeared in"] = "MEGA titkos dísz jelent meg itt:",
+    ["SECRET ORNAMENT"] = "TITKOS DÍSZ",
+    ["MEGA SECRET"] = "MEGA TITOK",
+    ["Collect every pet of this biome first!"] = "Előbb gyűjtsd össze a biom összes petjét!",
+    ["Collection complete!"] = "Gyűjtemény kész!",
+    [" fully collected!"] = " teljesen összegyűjtve!",
+    ["Reward: a Giant Aurora ornament"] = "Jutalom: egy Giant Aurora dísz",
+    ["Pet income bonus: "] = "Pet-bevétel bónusz: ",
+    [" forever"] = " örökre",
+    ["Awesome!"] = "Szuper!",
+    ["Claimed: +{1} pet income forever"] = "Begyűjtve: +{1} pet-bevétel örökre",
+    ["{1} / {2} collected • Reward: Giant Aurora ornament + {3} pet income forever"] = "{1} / {2} összegyűjtve • Jutalom: Giant Aurora dísz + {3} pet-bevétel örökre",
+    ["CLAIM!"] = "BEGYŰJT!",
+    ["Claimed"] = "Begyűjtve",
     -- ==== 2026-12-07 lock rework ====
     ["Stronger Lock +{1}s"] = "Erősebb zár +{1}mp",
     ["Lock lasts {1}s. Each rebirth adds +{2}s, and you can buy +{3}s once per rebirth"] = "A zár {1}mp-ig tart. Minden újjászületés +{2}mp, és újjászületésenként egyszer vehetsz +{3}mp-et",

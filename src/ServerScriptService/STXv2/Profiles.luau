@@ -31,6 +31,7 @@ function Profiles.Default()
 		Pets = {},
 		Eggs = {},
 		Collection = {},
+		IndexClaims = {}, -- ["<biom>"] = true: begyűjtött Index biom-jutalom
 		Titles = {},
 		Styles = {},
 		TutorialStep = st.TutorialStep,

@@ -27,7 +27,8 @@ task.spawn(require(script.Parent:WaitForChild("Ambient")).Init) -- sebesség-ér
 task.spawn(require(script.Parent:WaitForChild("TreadmillLock")).Init) -- szorzós futópadon nem lehet átfutni
 task.spawn(require(script.Parent:WaitForChild("AdminPanel")).Init) -- csak adminoknak (Studio-ban mindenkinek)
 task.spawn(require(script.Parent:WaitForChild("HeistHUD")).Init) -- Great Tree Heist kijelző
-task.spawn(require(script.Parent:WaitForChild("BarnView")).Init) -- pajta-tető elhalványítása, ha bent vagy
+task.spawn(require(script.Parent:WaitForChild("BarnView")).Init)
+task.spawn(require(script.Parent:WaitForChild("SecretFX")).Init) -- titkos dísz közelében sötét kép -- pajta-tető elhalványítása, ha bent vagy
 task.spawn(require(script.Parent:WaitForChild("BiomeLighting")).Start) -- V4: B6–B15 saját fény/köd hangulata
 
 UI.ShakeFn = FX.Shake

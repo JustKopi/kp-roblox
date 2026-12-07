@@ -1,6 +1,22 @@
 --!nonstrict
 -- Player text and names; preserve English keys and numeric placeholders.
 return {
+    -- ==== 2026-12-07 secret ornament + index rewards ====
+    ["A Secret Ornament appeared in"] = "Tajná ozdoba sa objavila v lokalite",
+    ["A MEGA Secret Ornament appeared in"] = "MEGA tajná ozdoba sa objavila v lokalite",
+    ["SECRET ORNAMENT"] = "TAJNÁ OZDOBA",
+    ["MEGA SECRET"] = "MEGA TAJOMSTVO",
+    ["Collect every pet of this biome first!"] = "Najprv zbieraj všetky zvieratká tohto biómu!",
+    ["Collection complete!"] = "Zbierka hotová!",
+    [" fully collected!"] = " úplne zozbierané!",
+    ["Reward: a Giant Aurora ornament"] = "Odmena: ozdoba Giant Aurora",
+    ["Pet income bonus: "] = "Bonus príjmu zvieratiek: ",
+    [" forever"] = " navždy",
+    ["Awesome!"] = "Super!",
+    ["Claimed: +{1} pet income forever"] = "Vyzdvihnuté: +{1} príjem zvieratiek navždy",
+    ["{1} / {2} collected • Reward: Giant Aurora ornament + {3} pet income forever"] = "{1} / {2} zozbierané • Odmena: ozdoba Giant Aurora + {3} príjem zvieratiek navždy",
+    ["CLAIM!"] = "VYZDVIHNÚŤ!",
+    ["Claimed"] = "Vyzdvihnuté",
     -- ==== 2026-12-07 lock rework ====
     ["Stronger Lock +{1}s"] = "Silnejší zámok +{1}s",
     ["Lock lasts {1}s. Each rebirth adds +{2}s, and you can buy +{3}s once per rebirth"] = "Zámok vydrží {1}s. Každé znovuzrodenie pridá +{2}s a za každé znovuzrodenie si môžeš raz kúpiť +{3}s",

@@ -33,6 +33,7 @@ require(script.Parent.Heist).Start()
 local DeliveryJob = require(script.Parent.DeliveryJob)
 DeliveryJob.Start()
 require(script.Parent.Arsenal).Start()
+require(script.Parent.SecretOrnament).Start()
 require(script.Parent.Admin).Start()
 require(script.Parent.Feedback).Start()
 local Social = require(script.Parent.Social)
@@ -212,6 +213,13 @@ local function snapshot(player: Player, s)
 		ShieldIn = math.max(0, (p.ShieldUntil or 0) - os.time()),
 		PaidSlots = p.PaidSlots or 0,
 		Collection = collection,
+		IndexClaims = (function()
+			local out = {}
+			for k in pairs(p.IndexClaims) do
+				table.insert(out, tonumber(k))
+			end
+			return out
+		end)(),
 		Titles = titles,
 		PlotId = s.plotId,
 		Styles = p.Styles,

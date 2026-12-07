@@ -270,6 +270,9 @@ end
 CMD.Krampus = function(_, _, _, a)
 	Combat.ForceBossIn(num(a.Value, 60))
 end
+CMD.SecretOrnament = function(_, _, _, a)
+	require(script.Parent.SecretOrnament).Spawn(a.On == true)
+end
 CMD.Event = function(admin, _, _, a)
 	local def = Data.Event[a.Id or ""]
 	if not def then
@@ -332,7 +335,7 @@ CMD.EraseUser = function(admin, _, _, a)
 	Core.Toast(admin, (okP and okF) and ("Data of UserId " .. id .. " erased.") or "Erase failed, try again.", (okP and okF) and "Good" or "Warn")
 end
 
-local GLOBAL = { Krampus = true, Event = true, Flag = true, Announce = true, Time = true, HeistReset = true, FeedbackList = true, FeedbackDelete = true, EraseUser = true }
+local GLOBAL = { SecretOrnament = true, Krampus = true, Event = true, Flag = true, Announce = true, Time = true, HeistReset = true, FeedbackList = true, FeedbackDelete = true, EraseUser = true }
 
 local function handle(player: Player, payload, s)
 	if not isAdmin(player) then

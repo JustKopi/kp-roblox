@@ -4323,6 +4323,22 @@ do
     end
 end
 
+-- 2026-12-07: Secret Ornament (10 percenként, xx:30-kor MEGA) és Index biom-jutalom
+Config.SecretOrnament = {
+    EverySeconds = 600,
+    FirstSeconds = 180,
+    TTLSeconds = 300,
+    MegaMinuteOfHour = 30,
+    MegaTTLSeconds = 480,
+    BiomeDecay = 0.8, -- a k. biom súlya 0.8^(k-1): a pálya vége felé ritkább, de ott a legritkább dísz esik
+    MutationWeights = { 0, 50, 35, 15 }, -- Plain soha
+    Size = "Large",
+    MegaSize = "Giant",
+    MegaMutation = "Aurora",
+    OffsetStuds = { 6, 14 },
+}
+Config.IndexReward = { IncomeBonus = 0.05, EggSize = "Giant", EggMutation = "Aurora" }
+
 -- 2026-12-07 economy pass (playtest): pets earn 2x. Scaled once here so every reader
 -- (income, sell price, Index, popups, cash products) stays consistent with the per-pet files.
 do
