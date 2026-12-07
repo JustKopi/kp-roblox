@@ -99,8 +99,9 @@ local WIPE_KEEP = {
 -- tier by old wealth: 1 = reached B3 or paid for something, 2 = B5 or a rebirth, 3 = 3+ rebirths
 local WIPE_GIFTS = {
 	{ Cash = 5000, BoostSeconds = 1800, Eggs = { "E05" } },
-	{ Cash = 50000, BoostSeconds = 3600, Eggs = { "E09", "E10" }, Title = "Pioneer" },
-	{ Cash = 250000, BoostSeconds = 7200, Eggs = { "E14", "E15" }, Title = "Pioneer" },
+	-- cash stays under Rebirth 1 ($40K) so the gift is a head start, not a free rebirth
+	{ Cash = 15000, BoostSeconds = 3600, Eggs = { "E07", "E09" }, Title = "Pioneer" },
+	{ Cash = 25000, BoostSeconds = 7200, Eggs = { "E09", "E14" }, Title = "Pioneer" },
 }
 
 Profiles.WipeGifts = WIPE_GIFTS
