@@ -535,28 +535,6 @@ local function grant(player: Player, entry, mock: boolean, quiet: boolean?)
 		player:SetAttribute("ShieldUntil", p.ShieldUntil)
 		toast(("Snow Shield: your pen is safe for %s!"):format(Format.Time(p.ShieldUntil - now)))
 	end
-	if entry.PetShieldSeconds then
-		-- a kiválasztott pet; ha közben eltűnt, a legjobban kereső, még védhető pet kapja
-		local pet = s.petShieldTarget and p.Pets[s.petShieldTarget]
-		if not pet or Eggs.PetShieldBlock(p, pet) then
-			pet = nil
-			local best = -1
-			for _, cand in pairs(p.Pets) do
-				local inc = Eggs.PetShieldPrice(p, cand)
-				if inc > best and not Eggs.PetShieldBlock(p, cand) then
-					pet, best = cand, inc
-				end
-			end
-		end
-		if pet then
-			Eggs.ShieldPet(player, pet, entry.PetShieldSeconds)
-		else
-			-- nincs védhető pet: a teljes karám kapja (Snow Shield), hogy ne vesszen el a vásárlás
-			p.ShieldUntil = math.min(now + MON.ShieldMaxSeconds, math.max(now, p.ShieldUntil or 0) + entry.PetShieldSeconds)
-			player:SetAttribute("ShieldUntil", p.ShieldUntil)
-			toast(("Snow Shield: your pen is safe for %s!"):format(Format.Time(p.ShieldUntil - now)))
-		end
-	end
 	if entry.Id == "SecondChance" then
 		p.SecondChances = math.min(entry.MaxStored or 10, (p.SecondChances or 0) + 1)
 		toast(("Second Chance ready! (%d stored)"):format(p.SecondChances))
@@ -623,11 +601,6 @@ local function product(player: Player, payload, s)
 		return
 	end
 	local why = Shop.BlockReason(s, entry)
-	if entry.PetShieldSeconds then
-		local pet = type(payload.GUID) == "string" and s.profile.Pets[payload.GUID]
-		why = why or Eggs.PetShieldBlock(s.profile, pet)
-		s.petShieldTarget = pet and pet.GUID or nil
-	end
 	if why then
 		return Core.Toast(player, why, "Warn")
 	end

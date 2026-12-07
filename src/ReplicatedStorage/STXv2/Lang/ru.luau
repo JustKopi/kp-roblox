@@ -33,7 +33,7 @@ return {
     ["Shielded: "] = "Под защитой: ",
     ["Being stolen! Bonk the thief!"] = "Его крадут! Бонкни вора!",
     ["Shield {1}"] = "Щит {1}",
-    ["Shielded pets: {1} / {2}  •  Shield: {3} min for Cash, {4} hours for Robux"] = "Питомцы под щитом: {1} / {2}  •  Щит: {3} мин за деньги, {4} ч за Robux",
+    ["Shielded pets: {1} / {2}  •  Shield: {3} min for Cash"] = "Питомцы под щитом: {1} / {2}  •  Щит: {3} мин за деньги",
     ["Pet recovered!"] = "Питомец возвращён!",
     ["Pet stolen!"] = "Питомец украден!",
     ["Your pet came back home!"] = "Твой питомец вернулся домой!",
@@ -44,8 +44,6 @@ return {
     ["This pet's shield is already at maximum."] = "Щит этого питомца уже на максимуме.",
     ["Shield limit reached – buy more pen slots to shield more pets."] = "Лимит щитов – купи больше мест в загоне, чтобы защитить больше питомцев.",
     ["Pet Shield active for {1}!"] = "Щит питомца активен: {1}!",
-    ["Pet Shield - {1} hours"] = "Щит питомца – {1} ч",
-    ["One pet can't be stolen for {1} hours."] = "Одного питомца нельзя украсть {1} ч.",
     -- ==== 2026-12-07 rebirth / no levels ====
     ["Uses:"] = "Будет отдан:",
     ["Star a pet to protect it."] = "Отметь питомца звёздочкой, чтобы защитить его.",

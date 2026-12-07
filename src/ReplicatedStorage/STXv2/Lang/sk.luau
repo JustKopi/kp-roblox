@@ -33,7 +33,7 @@ return {
     ["Shielded: "] = "Chránené: ",
     ["Being stolen! Bonk the thief!"] = "Kradnú ho! Bonkni zlodeja!",
     ["Shield {1}"] = "Štít {1}",
-    ["Shielded pets: {1} / {2}  •  Shield: {3} min for Cash, {4} hours for Robux"] = "Chránené zvieratká: {1} / {2}  •  Štít: {3} min za peniaze, {4} h za Robux",
+    ["Shielded pets: {1} / {2}  •  Shield: {3} min for Cash"] = "Chránené zvieratká: {1} / {2}  •  Štít: {3} min za peniaze",
     ["Pet recovered!"] = "Zvieratko získané späť!",
     ["Pet stolen!"] = "Zvieratko ukradnuté!",
     ["Your pet came back home!"] = "Tvoje zvieratko sa vrátilo domov!",
@@ -44,8 +44,6 @@ return {
     ["This pet's shield is already at maximum."] = "Štít tohto zvieratka je už na maxime.",
     ["Shield limit reached – buy more pen slots to shield more pets."] = "Limit štítov – kúp viac miest v ohrade, aby si chránil viac zvieratiek.",
     ["Pet Shield active for {1}!"] = "Štít zvieratka aktívny: {1}!",
-    ["Pet Shield - {1} hours"] = "Štít zvieratka – {1} h",
-    ["One pet can't be stolen for {1} hours."] = "Jedno zvieratko sa nedá ukradnúť {1} h.",
     -- ==== 2026-12-07 rebirth / no levels ====
     ["Uses:"] = "Odovzdáš:",
     ["Star a pet to protect it."] = "Označ zvieratko hviezdičkou, aby si ho ochránil.",

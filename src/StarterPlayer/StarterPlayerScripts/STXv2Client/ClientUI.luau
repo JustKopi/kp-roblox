@@ -1305,7 +1305,7 @@ renderers.Pen = function(s)
 	end
 	if #list > 0 then
 		o += 1
-		local sl = label({ Parent = modalBody, Text = ("Shielded pets: %d / %d  •  Shield: 30 min for Cash, 2 hours for Robux"):format(shielded, s.PetShieldMax or 0), Font = BODY2, Color = Color3.fromRGB(110, 200, 255), Size = UDim2.new(1, 0, 0, 24), Order = o, Z = 23 })
+		local sl = label({ Parent = modalBody, Text = ("Shielded pets: %d / %d  •  Shield: 30 min for Cash"):format(shielded, s.PetShieldMax or 0), Font = BODY2, Color = Color3.fromRGB(110, 200, 255), Size = UDim2.new(1, 0, 0, 24), Order = o, Z = 23 })
 		sl.TextXAlignment = Enum.TextXAlignment.Center
 	end
 	if #s.Eggs > 0 then
@@ -1339,7 +1339,7 @@ renderers.Pen = function(s)
 		elseif (pet.ShieldLeft or 0) > 0 then
 			sub = ("<font color='#6EC8FF'>Shielded: %s</font> • %s"):format(Format.Time(pet.ShieldLeft), sub)
 		end
-		-- Pet Shield: cash (30 perc) a kártya gombja, Robux (2 óra) a kis gomb mellette
+		-- Pet Shield: 30 perc pénzért (a kártya gombja)
 		local safe = table.find(Config.Base.ProtectedSlots, pet.Slot) ~= nil
 		local full = (pet.ShieldLeft or 0) <= 0 and shielded >= (s.PetShieldMax or 0)
 		local canCash = not full and s.Cash >= (pet.ShieldPrice or math.huge)
@@ -1349,13 +1349,7 @@ renderers.Pen = function(s)
 		local f = card(o, name, sub, not safe and ("Shield $" .. Format.Money(pet.ShieldPrice or 0)) or nil, canCash and Color3.fromRGB(60, 140, 220) or Color3.fromRGB(90, 100, 120), function()
 			send("PetShield", { GUID = pet.GUID })
 		end, Data.RarityColor(def.Rarity))
-		thumb(f, { Kind = "Pet", Def = def, Title = name, Sub = sub, Color = Data.RarityColor(def.Rarity) }, 70)
-		local rp = Data.Product.PetShield
-		if rp and not safe then
-			button({ Parent = f, Text = "R$ " .. rp.SuggestedRobux, Color = full and Color3.fromRGB(90, 100, 120) or Color3.fromRGB(40, 160, 90), Size = UDim2.fromOffset(64, 50), AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -182, 0.5, 0), MaxText = 18, Z = 24, OnClick = function()
-				send("Product", { Id = "PetShield", GUID = pet.GUID })
-			end })
-		end
+		thumb(f, { Kind = "Pet", Def = def, Title = name, Sub = sub, Color = Data.RarityColor(def.Rarity) })
 	end
 	if #list > 0 then
 		o += 1

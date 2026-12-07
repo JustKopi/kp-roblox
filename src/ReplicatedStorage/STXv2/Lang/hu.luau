@@ -40,7 +40,7 @@ return {
     ["Shielded: "] = "Védett: ",
     ["Being stolen! Bonk the thief!"] = "Épp lopják! Püföld meg a tolvajt!",
     ["Shield {1}"] = "Pajzs {1}",
-    ["Shielded pets: {1} / {2}  •  Shield: {3} min for Cash, {4} hours for Robux"] = "Védett petek: {1} / {2}  •  Pajzs: {3} perc pénzért, {4} óra Robuxért",
+    ["Shielded pets: {1} / {2}  •  Shield: {3} min for Cash"] = "Védett petek: {1} / {2}  •  Pajzs: {3} perc pénzért",
     ["Pet recovered!"] = "Pet visszaszerezve!",
     ["Pet stolen!"] = "Pet ellopva!",
     ["Your pet came back home!"] = "A peted hazatért!",
@@ -51,8 +51,6 @@ return {
     ["This pet's shield is already at maximum."] = "Ennek a petnek már maximális a pajzsa.",
     ["Shield limit reached – buy more pen slots to shield more pets."] = "Elérted a pajzs-korlátot – vegyél több karámhelyet, hogy több petet védhess.",
     ["Pet Shield active for {1}!"] = "Pet-pajzs aktív: {1}!",
-    ["Pet Shield - {1} hours"] = "Pet-pajzs – {1} óra",
-    ["One pet can't be stolen for {1} hours."] = "Egy petet {1} óráig nem lehet ellopni.",
     -- ==== 2026-12-07 rebirth / no levels ====
     ["Uses:"] = "Ezt adod:",
     ["Star a pet to protect it."] = "Csillagozz meg egy petet, hogy megvédd.",

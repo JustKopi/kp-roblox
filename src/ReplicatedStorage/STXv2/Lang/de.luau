@@ -33,7 +33,7 @@ return {
     ["Shielded: "] = "Geschützt: ",
     ["Being stolen! Bonk the thief!"] = "Wird gestohlen! Bonk den Dieb!",
     ["Shield {1}"] = "Schild {1}",
-    ["Shielded pets: {1} / {2}  •  Shield: {3} min for Cash, {4} hours for Robux"] = "Geschützte Tiere: {1} / {2}  •  Schild: {3} Min. für Geld, {4} Std. für Robux",
+    ["Shielded pets: {1} / {2}  •  Shield: {3} min for Cash"] = "Geschützte Tiere: {1} / {2}  •  Schild: {3} Min. für Geld",
     ["Pet recovered!"] = "Tier zurückgeholt!",
     ["Pet stolen!"] = "Tier gestohlen!",
     ["Your pet came back home!"] = "Dein Tier ist wieder zu Hause!",
@@ -44,8 +44,6 @@ return {
     ["This pet's shield is already at maximum."] = "Der Schild dieses Tiers ist schon auf Maximum.",
     ["Shield limit reached – buy more pen slots to shield more pets."] = "Schild-Limit erreicht – kauf mehr Gehegeplätze, um mehr Tiere zu schützen.",
     ["Pet Shield active for {1}!"] = "Tierschild aktiv für {1}!",
-    ["Pet Shield - {1} hours"] = "Tierschild – {1} Stunden",
-    ["One pet can't be stolen for {1} hours."] = "Ein Tier kann {1} Stunden lang nicht gestohlen werden.",
     -- ==== 2026-12-07 rebirth / no levels ====
     ["Uses:"] = "Abgegeben wird:",
     ["Star a pet to protect it."] = "Markiere ein Tier mit Stern, um es zu schützen.",
