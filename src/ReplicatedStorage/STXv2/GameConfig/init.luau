@@ -4323,6 +4323,12 @@ do
     end
 end
 
+-- 2026-12-07 (playtest): a keltetés marad, de a leghosszabb is legfeljebb 5 perc
+Config.MaxHatchSeconds = 300
+for _, egg in ipairs(Config.Eggs) do
+    egg.HatchSeconds = math.min(egg.HatchSeconds, Config.MaxHatchSeconds)
+end
+
 -- 2026-12-07: Secret Ornament (10 percenként, xx:30-kor MEGA) és Index biom-jutalom
 Config.SecretOrnament = {
     EverySeconds = 600,

@@ -322,6 +322,7 @@ local function onPlayerAdded(player: Player)
 	end
 	for _, e in pairs(profile.Eggs) do
 		e.Raided = nil
+		e.HatchRemaining = math.min(tonumber(e.HatchRemaining) or 0, Config.MaxHatchSeconds) -- régi, hosszabb kelések
 	end
 	for _, pet in pairs(profile.Pets) do
 		pet.Raided = nil
