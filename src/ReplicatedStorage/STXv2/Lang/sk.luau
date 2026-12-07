@@ -1,6 +1,12 @@
 --!nonstrict
 -- Player text and names; preserve English keys and numeric placeholders.
 return {
+    -- ==== 2026-12-07 lock rework ====
+    ["Stronger Lock +{1}s"] = "Silnejší zámok +{1}s",
+    ["Lock lasts {1}s. Each rebirth adds +{2}s, and you can buy +{3}s once per rebirth"] = "Zámok vydrží {1}s. Každé znovuzrodenie pridá +{2}s a za každé znovuzrodenie si môžeš raz kúpiť +{3}s",
+    ["Lock lasts {1}s. Each rebirth adds +{2}s, and you can buy +{3}s once per rebirth  <font color='#FFB{4}'>• needs Rebirth {5}</font>"] = "Zámok vydrží {1}s. Každé znovuzrodenie pridá +{2}s a za každé znovuzrodenie si môžeš raz kúpiť +{3}s  <font color='#FFB{4}'>• potrebné znovuzrodenie {5}</font>",
+    ["Stronger lock! Your lodge now locks for {1}s."] = "Silnejší zámok! Tvoja chatka sa teraz zamyká na {1}s.",
+    ["Reach Rebirth {1} to buy this."] = "Dosiahni znovuzrodenie {1}, aby si to mohol kúpiť.",
     -- ==== 2026-12-07 admin abuse events ====
     ["Moon Gravity"] = "Mesačná gravitácia",
     ["Gravity is broken! Jump to the sky!"] = "Gravitácia sa pokazila! Skoč až do neba!",

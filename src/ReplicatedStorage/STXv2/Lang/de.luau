@@ -1,6 +1,12 @@
 --!nonstrict
 -- Player text and names; preserve English keys and numeric placeholders.
 return {
+    -- ==== 2026-12-07 lock rework ====
+    ["Stronger Lock +{1}s"] = "Stärkeres Schloss +{1}s",
+    ["Lock lasts {1}s. Each rebirth adds +{2}s, and you can buy +{3}s once per rebirth"] = "Das Schloss hält {1}s. Jede Wiedergeburt gibt +{2}s, und pro Wiedergeburt kannst du einmal +{3}s kaufen",
+    ["Lock lasts {1}s. Each rebirth adds +{2}s, and you can buy +{3}s once per rebirth  <font color='#FFB{4}'>• needs Rebirth {5}</font>"] = "Das Schloss hält {1}s. Jede Wiedergeburt gibt +{2}s, und pro Wiedergeburt kannst du einmal +{3}s kaufen  <font color='#FFB{4}'>• braucht Wiedergeburt {5}</font>",
+    ["Stronger lock! Your lodge now locks for {1}s."] = "Stärkeres Schloss! Deine Hütte ist jetzt {1}s verschlossen.",
+    ["Reach Rebirth {1} to buy this."] = "Erreiche Wiedergeburt {1}, um das zu kaufen.",
     -- ==== 2026-12-07 admin abuse events ====
     ["Moon Gravity"] = "Mondschwerkraft",
     ["Gravity is broken! Jump to the sky!"] = "Die Schwerkraft ist kaputt! Spring in den Himmel!",

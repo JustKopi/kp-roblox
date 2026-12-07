@@ -36,6 +36,10 @@ function Shop.Next(p)
 	out.Hatcher = hatch and { Price = hatch.Price, Hatchers = hatch.Hatchers } or nil
 	local house = findRow(BASE.HouseUpgrades, "Tier", p.HouseTier + 1)
 	out.House = house and { Price = house.Price, Name = house.Name, Tier = house.Tier, Mult = house.IncomeMultiplier } or nil
+	-- zár-bővítés: rebirthönként egy, ára az adott rebirth pénzköltsége
+	local k = (p.LockBuys or 0) + 1
+	local step = Config.Rebirth.Steps[k]
+	out.Lock = step and { Price = step.RequiredCash, Buy = k, NeedRebirth = k > (p.Rebirths or 0) and k or nil } or nil
 	return out
 end
 
@@ -49,6 +53,9 @@ local function buy(player: Player, payload, s)
 	if nxt.Biome and Config.HighestBiome(p.Speed, p.Rebirths) < nxt.Biome then
 		local b = Config.Biomes[nxt.Biome]
 		return Core.Toast(player, ("Unlock %s first (%s Speed)."):format(b.Name, Format.Money(b.RequiredSpeed)), "Warn")
+	end
+	if nxt.NeedRebirth then
+		return Core.Toast(player, ("Reach Rebirth %d to buy this."):format(nxt.NeedRebirth), "Warn")
 	end
 	if p.Cash < nxt.Price then
 		return Core.Toast(player, "Not enough Cash! Need $" .. Format.Money(nxt.Price), "Warn")
@@ -67,6 +74,9 @@ local function buy(player: Player, payload, s)
 	elseif cat == "House" then
 		p.HouseTier = nxt.Tier
 		Core.Toast(player, nxt.Name .. " built! Pet income x" .. nxt.Mult, "Good")
+	elseif cat == "Lock" then
+		p.LockBuys = nxt.Buy
+		Core.Toast(player, ("Stronger lock! Your lodge now locks for %ds."):format(Config.LockSeconds(p)), "Good")
 	end
 	Core.Effect("Purchase", { UserId = player.UserId })
 	Core.Fire("Upgraded", player, cat)

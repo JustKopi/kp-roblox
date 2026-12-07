@@ -71,6 +71,7 @@ function Profiles.Default()
 		-- V4 pajta: Slots = kapacitás (Config.BarnCapacity), ebből számolva
 		BarnVersion = 1,
 		PurchasedSlots = 0, -- megvett extra helyek száma (0..14)
+		LockBuys = 0, -- megvett +5 mp zár-bővítések (legfeljebb a rebirthök száma)
 		LegacyExtraSlots = 0, -- régi fizetős/egyedi extra helyek
 		Overflow = {}, -- GUID -> { Kind = "Pet"|"Egg", Rec = ... }: hely nélkül maradt tárgyak, sosem törlődnek
 		-- Robux-katalógus

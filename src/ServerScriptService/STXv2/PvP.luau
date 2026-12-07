@@ -104,12 +104,9 @@ local function lock(player: Player, s)
 	if (s.lockUntil or 0) > t then
 		return
 	end
-	if (s.lockReadyAt or 0) > t then
-		return Core.Toast(player, "Lock ready in " .. Format.Time(s.lockReadyAt - t), "Warn")
-	end
-	s.lockUntil = t + BASE.LockDurationSeconds
-	s.lockReadyAt = s.lockUntil + BASE.LockCooldownAfterEndSeconds
-	Core.Toast(player, "Lodge locked for " .. BASE.LockDurationSeconds .. "s!", "Good")
+	local secs = Config.LockSeconds(s.profile)
+	s.lockUntil = t + secs
+	Core.Toast(player, "Lodge locked for " .. secs .. "s!", "Good")
 	Core.Effect("Lock", { Plot = plot.Id })
 	s.dirty = true
 end
@@ -141,9 +138,6 @@ local function tick()
 						end
 					end
 				end
-			elseif (s.lockReadyAt or 0) > t then
-				plot.LockLabel.Text = "Lock ready in " .. Format.Time(s.lockReadyAt - t)
-				plot.LockLabel.TextColor3 = Color3.fromRGB(200, 210, 230)
 			else
 				plot.LockLabel.Text = "Lock Base"
 				plot.LockLabel.TextColor3 = World.Palette.Snow

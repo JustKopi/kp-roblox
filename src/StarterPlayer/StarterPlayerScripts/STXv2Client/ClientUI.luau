@@ -1123,11 +1123,13 @@ renderers.Shop = function(s)
 		end
 	elseif shopTab == "Base" then
 		local o = 0
-		local RECIPE = { Slot = "PenSlot", Hatcher = "Hatchery", House = "Base" }
+		local RECIPE = { Slot = "PenSlot", Hatcher = "Hatchery", House = "Base", Lock = "Base" }
 		local function row(title, sub, info, cat)
 			o += 1
 			local f
-			if info and info.Biome and (s.Biome or 1) < info.Biome then
+			if info and info.NeedRebirth then
+				f = card(o, title, sub .. ("  <font color='#FFB060'>• needs Rebirth %d</font>"):format(info.NeedRebirth), "Locked", Color3.fromRGB(60, 66, 80), function() end)
+			elseif info and info.Biome and (s.Biome or 1) < info.Biome then
 				f = card(o, title, sub .. "  <font color='#FFB060'>• needs " .. Config.Biomes[info.Biome].Name .. "</font>", "Locked", Color3.fromRGB(60, 66, 80), function() end)
 			elseif info then
 				f = card(o, title, sub, "$" .. Format.Money(info.Price), s.Cash >= info.Price and C.Primary or Color3.fromRGB(90, 100, 120), function()
@@ -1142,6 +1144,7 @@ renderers.Shop = function(s)
 		row("Hatcher " .. (nxt.Hatcher and nxt.Hatcher.Hatchers or s.Hatchers), ("Hatch %d / %d ornaments at the same time"):format(s.Hatchers, Config.Base.MaxHatchers), nxt.Hatcher, "Hatcher")
 		local house = Config.Base.HouseUpgrades[s.HouseTier]
 		row(nxt.House and nxt.House.Name or house.Name, ("Pet income x%s"):format(nxt.House and nxt.House.Mult or house.IncomeMultiplier), nxt.House, "House")
+		row("Stronger Lock +5s", ("Lock lasts %ds. Each rebirth adds +5s, and you can buy +5s once per rebirth"):format(s.LockSeconds or 30), nxt.Lock, "Lock")
 	end
 end
 
@@ -2543,8 +2546,6 @@ function UI.SetState(s)
 	-- lock
 	if s.LockIn > 0 then
 		refs.LockBtn.Caption.Text = "Lock " .. math.ceil(s.LockIn) .. "s"
-	elseif s.LockReadyIn > 0 then
-		refs.LockBtn.Caption.Text = "⏳ " .. math.ceil(s.LockReadyIn) .. "s"
 	else
 		refs.LockBtn.Caption.Text = UserInputService.KeyboardEnabled and "Lock [L]" or "Lock"
 	end

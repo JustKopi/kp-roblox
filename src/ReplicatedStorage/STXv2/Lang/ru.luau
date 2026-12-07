@@ -1,6 +1,12 @@
 --!nonstrict
 -- Player text and names; preserve English keys and numeric placeholders.
 return {
+    -- ==== 2026-12-07 lock rework ====
+    ["Stronger Lock +{1}s"] = "Крепкий замок +{1}с",
+    ["Lock lasts {1}s. Each rebirth adds +{2}s, and you can buy +{3}s once per rebirth"] = "Замок держится {1}с. Каждое перерождение даёт +{2}с, и за каждое перерождение можно один раз купить +{3}с",
+    ["Lock lasts {1}s. Each rebirth adds +{2}s, and you can buy +{3}s once per rebirth  <font color='#FFB{4}'>• needs Rebirth {5}</font>"] = "Замок держится {1}с. Каждое перерождение даёт +{2}с, и за каждое перерождение можно один раз купить +{3}с  <font color='#FFB{4}'>• нужно перерождение {5}</font>",
+    ["Stronger lock! Your lodge now locks for {1}s."] = "Замок крепче! Теперь домик закрывается на {1}с.",
+    ["Reach Rebirth {1} to buy this."] = "Достигни перерождения {1}, чтобы купить это.",
     -- ==== 2026-12-07 admin abuse events ====
     ["Moon Gravity"] = "Лунная гравитация",
     ["Gravity is broken! Jump to the sky!"] = "Гравитация сломалась! Прыгай до неба!",

@@ -195,7 +195,7 @@ local function snapshot(player: Player, s)
 		Carrying = E and { EggId = E.EggId, PetId = E.Kind == "Pet" and E.PetId or nil, MutationId = E.MutationId, Source = E.Source } or nil,
 		PetShieldMax = Eggs.PetShieldMax(p),
 		LockIn = math.max(0, (s.lockUntil or 0) - t),
-		LockReadyIn = math.max(0, (s.lockReadyAt or 0) - t),
+		LockSeconds = Config.LockSeconds(p),
 		BonkIn = math.max(0, (s.bonkReady or 0) - t),
 		Next = Shop.Next(p),
 		Tutorial = s.guideStep or p.TutorialStep,

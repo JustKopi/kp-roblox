@@ -3002,8 +3002,10 @@ local Config = {
         ["StartingHatchers"] = 2,
         ["MaxHatchers"] = 6,
         ["ProtectedSlots"] = { 1 },
-        ["LockDurationSeconds"] = 45,
-        ["LockCooldownAfterEndSeconds"] = 60,
+        -- 2026-12-07: nincs újrazárási várakozás; idő = 30 mp + 5 mp/rebirth + 5 mp/megvett bővítés
+        ["LockBaseSeconds"] = 30,
+        ["LockPerRebirthSeconds"] = 5,
+        ["LockBuySeconds"] = 5, -- rebirthönként egy vehető; ára = az adott rebirth pénzköltsége
         ["LockActivationHoldSeconds"] = 0.5,
         ["LockActivationRequiresInside"] = true,
         ["LockHasRobuxUpgrade"] = false,
@@ -4179,6 +4181,11 @@ end
 -- V4 szunnyadó pet: ha az eredet-biome magasabb a most elérhetőnél (Speed ÉS rebirth), nem termel és nem adható el.
 -- LegacyActive: a migráláskor már termelő pet a következő önkéntes rebirth-ig aktív marad.
 -- V4 pajta: 6 kezdő + megvett (max 14) + rebirthenként 1 + régi extra + Robux-hely (max 3), összesen legfeljebb 40
+function Config.LockSeconds(profile): number
+    local B = Config.Base
+    return B.LockBaseSeconds + B.LockPerRebirthSeconds * (profile.Rebirths or 0) + B.LockBuySeconds * (profile.LockBuys or 0)
+end
+
 function Config.BarnCapacity(profile): number
 	local B = Config.Base
 	local bought = math.clamp(math.floor(tonumber(profile.PurchasedSlots) or 0), 0, B.PurchasableSlots)

@@ -8,6 +8,12 @@
 -- Mentés után a Rojo szinkronizálja a fájlt a Studióval. A módosítás a következő Play
 -- indításakor látszik; az éles játékban közzététel után, új szerveren jelenik meg.
 return {
+    -- ==== 2026-12-07 lock rework ====
+    ["Stronger Lock +{1}s"] = "Erősebb zár +{1}mp",
+    ["Lock lasts {1}s. Each rebirth adds +{2}s, and you can buy +{3}s once per rebirth"] = "A zár {1}mp-ig tart. Minden újjászületés +{2}mp, és újjászületésenként egyszer vehetsz +{3}mp-et",
+    ["Lock lasts {1}s. Each rebirth adds +{2}s, and you can buy +{3}s once per rebirth  <font color='#FFB{4}'>• needs Rebirth {5}</font>"] = "A zár {1}mp-ig tart. Minden újjászületés +{2}mp, és újjászületésenként egyszer vehetsz +{3}mp-et  <font color='#FFB{4}'>• kell: {5}. újjászületés</font>",
+    ["Stronger lock! Your lodge now locks for {1}s."] = "Erősebb zár! A kunyhód most {1}mp-re zár.",
+    ["Reach Rebirth {1} to buy this."] = "Érd el a(z) {1}. újjászületést, hogy megvehesd.",
     -- ==== 2026-12-07 admin abuse events ====
     ["Moon Gravity"] = "Holdgravitáció",
     ["Gravity is broken! Jump to the sky!"] = "Elromlott a gravitáció! Ugorj az égig!",
