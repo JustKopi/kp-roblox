@@ -1,6 +1,28 @@
 --!nonstrict
 -- Player text and names; preserve English keys and numeric placeholders.
 return {
+    -- ==== 2026-12-07 pet stealing + pet shield ====
+    ["Always safe"] = "Immer sicher",
+    ["This pet is always safe in its slot."] = "Dieses Tier ist auf seinem Platz immer sicher.",
+    ["Take Pet"] = "Tier nehmen",
+    ["Steal Pet"] = "Tier stehlen",
+    ["Shielded"] = "Geschützt",
+    ["Shielded: "] = "Geschützt: ",
+    ["Being stolen! Bonk the thief!"] = "Wird gestohlen! Bonk den Dieb!",
+    ["Shield {1}"] = "Schild {1}",
+    ["Shielded pets: {1} / {2}  •  Shield: {3} min for Cash, {4} hours for Robux"] = "Geschützte Tiere: {1} / {2}  •  Schild: {3} Min. für Geld, {4} Std. für Robux",
+    ["Pet recovered!"] = "Tier zurückgeholt!",
+    ["Pet stolen!"] = "Tier gestohlen!",
+    ["Your pet came back home!"] = "Dein Tier ist wieder zu Hause!",
+    ["Someone is taking your pet! Bonk them!"] = "Jemand stiehlt dein Tier! Bonk ihn!",
+    ["This pet has a Pet Shield!"] = "Dieses Tier hat einen Tierschild!",
+    ["This pet is protected."] = "Dieses Tier ist geschützt.",
+    ["Someone is stealing this pet right now!"] = "Jemand stiehlt gerade dieses Tier!",
+    ["This pet's shield is already at maximum."] = "Der Schild dieses Tiers ist schon auf Maximum.",
+    ["Shield limit reached – buy more pen slots to shield more pets."] = "Schild-Limit erreicht – kauf mehr Gehegeplätze, um mehr Tiere zu schützen.",
+    ["Pet Shield active for {1}!"] = "Tierschild aktiv für {1}!",
+    ["Pet Shield - {1} hours"] = "Tierschild – {1} Stunden",
+    ["One pet can't be stolen for {1} hours."] = "Ein Tier kann {1} Stunden lang nicht gestohlen werden.",
     -- ==== 2026-12-07 rebirth / no levels ====
     ["Uses:"] = "Abgegeben wird:",
     ["Star a pet to protect it."] = "Markiere ein Tier mit Stern, um es zu schützen.",

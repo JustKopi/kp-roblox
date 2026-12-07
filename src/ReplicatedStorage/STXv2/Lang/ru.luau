@@ -1,6 +1,28 @@
 --!nonstrict
 -- Player text and names; preserve English keys and numeric placeholders.
 return {
+    -- ==== 2026-12-07 pet stealing + pet shield ====
+    ["Always safe"] = "Всегда в безопасности",
+    ["This pet is always safe in its slot."] = "Этот питомец на своём месте всегда в безопасности.",
+    ["Take Pet"] = "Взять питомца",
+    ["Steal Pet"] = "Украсть питомца",
+    ["Shielded"] = "Под защитой",
+    ["Shielded: "] = "Под защитой: ",
+    ["Being stolen! Bonk the thief!"] = "Его крадут! Бонкни вора!",
+    ["Shield {1}"] = "Щит {1}",
+    ["Shielded pets: {1} / {2}  •  Shield: {3} min for Cash, {4} hours for Robux"] = "Питомцы под щитом: {1} / {2}  •  Щит: {3} мин за деньги, {4} ч за Robux",
+    ["Pet recovered!"] = "Питомец возвращён!",
+    ["Pet stolen!"] = "Питомец украден!",
+    ["Your pet came back home!"] = "Твой питомец вернулся домой!",
+    ["Someone is taking your pet! Bonk them!"] = "Кто-то крадёт твоего питомца! Бонкни его!",
+    ["This pet has a Pet Shield!"] = "У этого питомца есть щит!",
+    ["This pet is protected."] = "Этот питомец защищён.",
+    ["Someone is stealing this pet right now!"] = "Кто-то прямо сейчас крадёт этого питомца!",
+    ["This pet's shield is already at maximum."] = "Щит этого питомца уже на максимуме.",
+    ["Shield limit reached – buy more pen slots to shield more pets."] = "Лимит щитов – купи больше мест в загоне, чтобы защитить больше питомцев.",
+    ["Pet Shield active for {1}!"] = "Щит питомца активен: {1}!",
+    ["Pet Shield - {1} hours"] = "Щит питомца – {1} ч",
+    ["One pet can't be stolen for {1} hours."] = "Одного питомца нельзя украсть {1} ч.",
     -- ==== 2026-12-07 rebirth / no levels ====
     ["Uses:"] = "Будет отдан:",
     ["Star a pet to protect it."] = "Отметь питомца звёздочкой, чтобы защитить его.",

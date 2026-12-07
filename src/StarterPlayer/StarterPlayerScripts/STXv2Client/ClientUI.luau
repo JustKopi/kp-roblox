@@ -1297,6 +1297,17 @@ renderers.Pen = function(s)
 		return a.Income > b.Income
 	end)
 	local o = 0
+	local shielded = 0
+	for _, pet in ipairs(list) do
+		if (pet.ShieldLeft or 0) > 0 then
+			shielded += 1
+		end
+	end
+	if #list > 0 then
+		o += 1
+		local sl = label({ Parent = modalBody, Text = ("Shielded pets: %d / %d  •  Shield: 30 min for Cash, 2 hours for Robux"):format(shielded, s.PetShieldMax or 0), Font = BODY2, Color = Color3.fromRGB(110, 200, 255), Size = UDim2.new(1, 0, 0, 24), Order = o, Z = 23 })
+		sl.TextXAlignment = Enum.TextXAlignment.Center
+	end
 	if #s.Eggs > 0 then
 		o += 1
 		local bar = new("Frame", { Parent = modalBody, BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 54), LayoutOrder = o, ZIndex = 23 })
@@ -1323,8 +1334,28 @@ renderers.Pen = function(s)
 		local def = Data.Pet[pet.PetId]
 		local name = (pet.SizeId ~= "Regular" and (pet.SizeId .. " ") or "") .. (pet.MutationId ~= "Plain" and (pet.MutationId .. " ") or "") .. def.Name
 		local sub = ("%s • $%s/s • sells for $%s"):format(def.Rarity, Format.Rate(pet.Income), Format.Money(pet.Sell))
-		local f = card(o, name, sub, nil, nil, nil, Data.RarityColor(def.Rarity))
-		thumb(f, { Kind = "Pet", Def = def, Title = name, Sub = sub, Color = Data.RarityColor(def.Rarity) })
+		if pet.Raided then
+			sub = "<font color='#FF6060'>Being stolen! Bonk the thief!</font>"
+		elseif (pet.ShieldLeft or 0) > 0 then
+			sub = ("<font color='#6EC8FF'>Shielded: %s</font> • %s"):format(Format.Time(pet.ShieldLeft), sub)
+		end
+		-- Pet Shield: cash (30 perc) a kártya gombja, Robux (2 óra) a kis gomb mellette
+		local safe = table.find(Config.Base.ProtectedSlots, pet.Slot) ~= nil
+		local full = (pet.ShieldLeft or 0) <= 0 and shielded >= (s.PetShieldMax or 0)
+		local canCash = not full and s.Cash >= (pet.ShieldPrice or math.huge)
+		if safe then
+			sub = "<font color='#6EC8FF'>Always safe</font> • " .. sub
+		end
+		local f = card(o, name, sub, not safe and ("Shield $" .. Format.Money(pet.ShieldPrice or 0)) or nil, canCash and Color3.fromRGB(60, 140, 220) or Color3.fromRGB(90, 100, 120), function()
+			send("PetShield", { GUID = pet.GUID })
+		end, Data.RarityColor(def.Rarity))
+		thumb(f, { Kind = "Pet", Def = def, Title = name, Sub = sub, Color = Data.RarityColor(def.Rarity) }, 70)
+		local rp = Data.Product.PetShield
+		if rp and not safe then
+			button({ Parent = f, Text = "R$ " .. rp.SuggestedRobux, Color = full and Color3.fromRGB(90, 100, 120) or Color3.fromRGB(40, 160, 90), Size = UDim2.fromOffset(64, 50), AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -182, 0.5, 0), MaxText = 18, Z = 24, OnClick = function()
+				send("Product", { Id = "PetShield", GUID = pet.GUID })
+			end })
+		end
 	end
 	if #list > 0 then
 		o += 1
@@ -2214,9 +2245,12 @@ local function signature(s)
 		table.sort(lk)
 		return table.concat({ shopTab, s.TreadmillTier, s.Slots, s.Hatchers, s.HouseTier, s.LauncherTier, s.Biome or 1, s.License or 1, table.concat(lk, ","), s.LicenseCredit or 0, string.format("%.2f", s.TrainRate or 0), math.floor(math.log10(math.max(1, s.Cash)) * 20) }, "|")
 	elseif modalOpen == "Pen" then
-		local parts = { #s.Pets, #s.Eggs, s.Slots }
+		local parts = { #s.Pets, #s.Eggs, s.Slots, math.floor(s.Cash / 100) }
 		for _, e in ipairs(s.Eggs) do
 			table.insert(parts, e.GUID .. math.floor(e.HatchRemaining) .. tostring(e.Raided))
+		end
+		for _, pet in ipairs(s.Pets) do
+			table.insert(parts, pet.GUID .. math.floor((pet.ShieldLeft or 0) / 60) .. tostring(pet.Raided))
 		end
 		return table.concat(parts, "|")
 	elseif modalOpen == "Index" then
@@ -2503,7 +2537,8 @@ function UI.SetState(s)
 	-- carry hint
 	if s.Carrying then
 		refs.Carry.Visible = true
-		refs.CarryText.Text = "Carrying " .. Data.Egg[s.Carrying.EggId].Name .. " – run home!"
+		local cname = s.Carrying.PetId and Data.Pet[s.Carrying.PetId].Name or Data.Egg[s.Carrying.EggId].Name
+		refs.CarryText.Text = "Carrying " .. cname .. " – run home!"
 	else
 		refs.Carry.Visible = false
 	end

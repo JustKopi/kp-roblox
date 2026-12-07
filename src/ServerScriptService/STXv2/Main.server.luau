@@ -135,6 +135,9 @@ local function snapshot(player: Player, s)
 			Dormant = not Config.PetActive(pet, p),
 			Sell = Config.PetSellValue(pet.PetId, pet.MutationId, pet.SizeId),
 			Fav = pet.Fav == true,
+			Raided = pet.Raided,
+			ShieldLeft = math.max(0, (pet.ShieldUntil or 0) - os.time()),
+			ShieldPrice = Eggs.PetShieldPrice(p, pet),
 		})
 	end
 	local eggs = {}
@@ -189,7 +192,8 @@ local function snapshot(player: Player, s)
 		},
 		Pets = pets,
 		Eggs = eggs,
-		Carrying = E and { EggId = E.EggId, MutationId = E.MutationId, Source = E.Source } or nil,
+		Carrying = E and { EggId = E.EggId, PetId = E.Kind == "Pet" and E.PetId or nil, MutationId = E.MutationId, Source = E.Source } or nil,
+		PetShieldMax = Eggs.PetShieldMax(p),
 		LockIn = math.max(0, (s.lockUntil or 0) - t),
 		LockReadyIn = math.max(0, (s.lockReadyAt or 0) - t),
 		BonkIn = math.max(0, (s.bonkReady or 0) - t),
@@ -310,6 +314,9 @@ local function onPlayerAdded(player: Player)
 	end
 	for _, e in pairs(profile.Eggs) do
 		e.Raided = nil
+	end
+	for _, pet in pairs(profile.Pets) do
+		pet.Raided = nil
 	end
 	local s = {
 		profile = profile,

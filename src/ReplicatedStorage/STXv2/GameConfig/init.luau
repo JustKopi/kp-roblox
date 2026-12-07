@@ -2975,7 +2975,9 @@ local Config = {
         ["TutorialProtectionEndsAfterFirstDelivery"] = true,
         ["ProtectedPlayersCanAttack"] = false,
         ["SpawnImmunitySeconds"] = 8,
-        ["PetStealingEnabled"] = false,
+        ["PetStealingEnabled"] = true,
+        -- 2026-12-07: lejáró pet-pajzs (cash vagy Robux); egyszerre legfeljebb Slots - UnshieldedSlots pet lehet védett
+        ["PetShield"] = { ["CashSeconds"] = 1800, ["MaxSeconds"] = 14400, ["CashIncomeSeconds"] = 900, ["MinCash"] = 500, ["UnshieldedSlots"] = 3 },
         ["RaidTarget"] = "UnhatchedPlacedEggs",
         ["RaidHoldSeconds"] = 2.5,
         ["RaidCancellationDistance"] = 8,
@@ -3371,6 +3373,7 @@ local Config = {
             { ["Id"] = "CashL", ["Type"] = "DeveloperProduct", ["Category"] = "Cash", ["Name"] = "Santa's Vault", ["SuggestedRobux"] = 99, ["MarketplaceId"] = 3739570900, ["IncomeMinutes"] = 180, ["MinCash"] = 20000, ["Badge"] = "BEST VALUE", ["Description"] = "3 hours of your income right now." },
             { ["Id"] = "CarolBoost10", ["Type"] = "DeveloperProduct", ["Category"] = "Boost", ["Name"] = "Carol Boost - 30 minutes", ["SuggestedRobux"] = 25, ["MarketplaceId"] = 3739570928, ["TrainingMultiplier"] = 2, ["DurationSeconds"] = 1800, ["MaxBankedSeconds"] = 14400, ["Description"] = "2x training for 30 online training minutes. Does not stack with Holly Motor." },
             { ["Id"] = "ShieldLarge", ["Type"] = "DeveloperProduct", ["Category"] = "Boost", ["Name"] = "Snow Shield - 2 hours", ["SuggestedRobux"] = 25, ["MarketplaceId"] = 3739570950, ["ShieldSeconds"] = 7200, ["Description"] = "No one can steal from your pen for 2 hours." },
+            { ["Id"] = "PetShield", ["Type"] = "DeveloperProduct", ["Category"] = "PetShield", ["Name"] = "Pet Shield - 2 hours", ["SuggestedRobux"] = 15, ["MarketplaceId"] = 0, ["PetShieldSeconds"] = 7200, ["Description"] = "One pet can't be stolen for 2 hours." },
             {
                 ["Id"] = "SpeedRush",
                 ["Type"] = "DeveloperProduct",

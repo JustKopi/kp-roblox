@@ -327,6 +327,7 @@ local function applyTransfers(player: Player, data)
 	if ok and type(list) == "table" then
 		for _, guid in ipairs(list) do
 			data.Eggs[guid] = nil
+			data.Pets[guid] = nil -- 2026-12-07: a petek is lophatók
 		end
 	end
 end

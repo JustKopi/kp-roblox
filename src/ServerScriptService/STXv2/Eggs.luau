@@ -131,12 +131,29 @@ function Eggs.MakePetModel(pet, sizeId: string, mutationId: string, displayScale
 	return m
 end
 
+-- Élő tárgy: dísz, vagy lopott pet (E.Kind == "Pet") ---------------------------------------
+local function liveName(E): string
+	return E.Kind == "Pet" and Data.Pet[E.PetId].Name or Data.Egg[E.EggId].Name
+end
+
+local function liveModel(E, sc: number)
+	if E.Kind == "Pet" then
+		return Eggs.MakePetModel(Data.Pet[E.PetId], E.SizeId, E.MutationId, Config.Base.PetDisplayScale)
+	end
+	return Eggs.MakeEggModel(E, sc)
+end
+
+-- a gazda listája, amiben a lopott tárgy rekordja van
+local function ownerList(profile, E)
+	return E.Kind == "Pet" and profile.Pets or profile.Eggs
+end
+
 -- Egg prompt -----------------------------------------------------------------------------
 local function attachPrompt(E, text: string, hold: number)
 	local root = E.Model.PrimaryPart
 	local pp = Instance.new("ProximityPrompt")
-	pp.ActionText = text
-	pp.ObjectText = Data.Egg[E.EggId].Name
+	pp.ActionText = E.Kind == "Pet" and "Take Pet" or text
+	pp.ObjectText = liveName(E)
 	pp.HoldDuration = hold
 	pp.MaxActivationDistance = 11
 	pp.RequiresLineOfSight = false
@@ -304,7 +321,7 @@ function Eggs.TryPickup(player: Player, E)
 		m.Parent = player.Character
 		m.Name = "CarriedEgg"
 	end
-	player:SetAttribute("Carrying", E.EggId)
+	player:SetAttribute("Carrying", E.EggId or E.PetId)
 	Core.Fire("EggPicked", player, E, nest)
 	Core.Effect("Pickup", { Pos = pos })
 	s.dirty = true
@@ -333,7 +350,7 @@ function Eggs.Drop(player: Player, reason: string?)
 	E.DropExpire = now() + ER.DropLifetimeSeconds
 	E.PriorityUser = player.UserId
 	E.PriorityUntil = now() + ER.DropFormerOwnerPrioritySeconds
-	E.Model = Eggs.MakeEggModel(E, sc)
+	E.Model = liveModel(E, sc)
 	E.Model:PivotTo(CFrame.new(ground))
 	E.Model.Parent = World.EggsFolder
 	attachPrompt(E, "Take Ornament", 0.3)
@@ -399,11 +416,17 @@ Eggs.Abandon = abandonCarried
 function Eggs.ReturnRaided(E)
 	local owner = Players:GetPlayerByUserId(E.OriginalOwner or 0)
 	local os_ = owner and Core.S[owner]
-	if os_ and os_.profile.Eggs[E.GUID] then
-		os_.profile.Eggs[E.GUID].Raided = nil
-		os_.profile.Eggs[E.GUID].PlacedAt = os.time()
+	local rec = os_ and ownerList(os_.profile, E)[E.GUID]
+	if rec then
+		rec.Raided = nil
+		if E.Kind == "Pet" then
+			Core.Toast(owner, "Your pet came back home!", "Good")
+		else
+			rec.PlacedAt = os.time()
+			Core.Toast(owner, "Your ornament came back home!", "Good")
+		end
+		os_.dirty = true
 		Eggs.RenderPlot(owner)
-		Core.Toast(owner, "Your ornament came back home!", "Good")
 	end
 end
 
@@ -422,10 +445,11 @@ function Eggs.Deposit(player: Player)
 		s.reservedSlot = nil
 		player:SetAttribute("Carrying", nil)
 		destroyLive(E)
-		if p.Eggs[E.GUID] then
-			p.Eggs[E.GUID].Raided = nil
+		local own = ownerList(p, E)[E.GUID]
+		if own then
+			own.Raided = nil
 		end
-		Core.Toast(player, "Ornament recovered!", "Good")
+		Core.Toast(player, E.Kind == "Pet" and "Pet recovered!" or "Ornament recovered!", "Good")
 		Eggs.RenderPlot(player)
 		return
 	end
@@ -433,10 +457,10 @@ function Eggs.Deposit(player: Player)
 	if not slot then
 		return Core.Toast(player, "Pen full! Buy a slot or sell a pet.", "Warn")
 	end
-	local hatch = Data.Egg[E.EggId].HatchSeconds
+	local hatch = E.Kind ~= "Pet" and Data.Egg[E.EggId].HatchSeconds or 0
 	if E.Source == "Raid" then
 		local os_ = owner and Core.S[owner]
-		local rec = os_ and os_.profile.Eggs[E.GUID]
+		local rec = os_ and ownerList(os_.profile, E)[E.GUID]
 		if not rec then
 			-- owner gone: transfer cancelled
 			s.carrying = nil
@@ -468,16 +492,21 @@ function Eggs.Deposit(player: Player)
 		end
 		slot = s.reservedSlot or Core.FreeSlot(s, true) or slot
 		local ownerS = owner and Core.S[owner]
-		if ownerS and ownerS.profile.Eggs[E.GUID] then
-			ownerS.profile.Eggs[E.GUID] = nil
+		if ownerS and ownerList(ownerS.profile, E)[E.GUID] then
+			ownerList(ownerS.profile, E)[E.GUID] = nil
 			ownerS.dirty = true
 			Eggs.RenderPlot(owner)
-			Core.Toast(owner, player.DisplayName .. " stole your " .. Data.Egg[E.EggId].Name .. "!", "Bad")
+			Core.Toast(owner, player.DisplayName .. " stole your " .. liveName(E) .. "!", "Bad")
 			task.spawn(Profiles.Save, owner, ownerS, false)
 		end
 		p.Stats.Steals = (p.Stats.Steals or 0) + 1
 	end
 	local newGuid = E.Source == "Raid" and Core.GUID() or E.GUID
+	if E.Kind == "Pet" then
+		-- lopott pet: azonnal a tolvaj karámjában termel (pajzs és kedvenc-jelölés nem jön vele)
+		p.Pets[newGuid] = { GUID = newGuid, PetId = E.PetId, MutationId = E.MutationId, SizeId = E.SizeId, Slot = slot }
+		p.Collection[E.PetId] = true
+	else
 	p.Eggs[newGuid] = {
 		GUID = newGuid,
 		EggId = E.EggId,
@@ -489,6 +518,7 @@ function Eggs.Deposit(player: Player)
 		PlacedAt = os.time(),
 		ProtectedUntil = os.time() + ER.PlacedEggProtectedSeconds,
 	}
+	end
 	s.dirty = true
 	if E.Source == "Raid" then
 		task.spawn(require(script.Parent.Profiles).Save, player, s, false)
@@ -503,7 +533,7 @@ function Eggs.Deposit(player: Player)
 		p.RunNests = p.RunNests or {}
 		p.RunNests[E.NestId] = true
 	end
-	Core.Toast(player, "Ornament placed!", "Good")
+	Core.Toast(player, E.Kind == "Pet" and "Pet stolen!" or "Ornament placed!", "Good")
 	Core.Effect("Deposit", { Pos = World.Plots[s.plotId].Origin.Position })
 	Core.Fire("Delivered", player, E, source)
 	Eggs.RenderPlot(player)
@@ -574,12 +604,13 @@ local function deliverMail(player: Player, s)
 end
 
 -- Raid (steal an unhatched egg from another lodge) -----------------------------------------------
-local function tryRaid(thief: Player, owner: Player, guid: string)
+local function tryRaid(thief: Player, owner: Player, guid: string, kind: string?)
 	local ts, os_ = Core.S[thief], Core.S[owner]
 	if not ts or not os_ or thief == owner then
 		return
 	end
-	local rec = os_.profile.Eggs[guid]
+	local isPet = kind == "Pet"
+	local rec = (isPet and os_.profile.Pets or os_.profile.Eggs)[guid]
 	if not rec or rec.Raided then
 		return
 	end
@@ -600,8 +631,11 @@ local function tryRaid(thief: Player, owner: Player, guid: string)
 	if (os_.profile.ShieldUntil or 0) > os.time() then
 		return Core.Toast(thief, "This pen has a Snow Shield!", "Warn")
 	end
+	if isPet and (rec.ShieldUntil or 0) > os.time() then
+		return Core.Toast(thief, "This pet has a Pet Shield!", "Warn")
+	end
 	if table.find(Config.Base.ProtectedSlots, rec.Slot) then
-		return Core.Toast(thief, "This ornament is protected.", "Warn")
+		return Core.Toast(thief, isPet and "This pet is protected." or "This ornament is protected.", "Warn")
 	end
 	if (rec.ProtectedUntil or 0) > os.time() then
 		return Core.Toast(thief, "This ornament was just placed – wait a moment.", "Warn")
@@ -616,7 +650,7 @@ local function tryRaid(thief: Player, owner: Player, guid: string)
 	rec.Raided = true
 	os_.dirty = true
 	Eggs.RenderPlot(owner)
-	Core.Toast(owner, "Someone is taking your ornament! Bonk them!", "Bad")
+	Core.Toast(owner, isPet and "Someone is taking your pet! Bonk them!" or "Someone is taking your ornament! Bonk them!", "Bad")
 	-- pajzs-ajánlat legfeljebb RaidOffer.CooldownSeconds-onként
 	local RO = Config.Monetization.RaidOffer
 	local offer = RO and RO.Enabled and os.clock() - (os_.lastRaidOffer or -1e9) >= RO.CooldownSeconds
@@ -631,11 +665,12 @@ local function tryRaid(thief: Player, owner: Player, guid: string)
 		MutationId = rec.MutationId,
 		SizeId = rec.SizeId,
 		Source = "Raid",
+		Kind = kind,
 		OriginalOwner = owner.UserId,
-		Biome = Data.Egg[rec.EggId].Biome,
+		Biome = isPet and (Config.PetOriginBiome(rec.PetId) or 1) or Data.Egg[rec.EggId].Biome,
 		State = "Dropped", -- transient, TryPickup carries it
 	}
-	E.Model = Eggs.MakeEggModel(E, Eggs.SizeScale(E))
+	E.Model = liveModel(E, Eggs.SizeScale(E))
 	E.Model:PivotTo(plot.SlotCF[rec.Slot] * CFrame.new(0, 1.2, 0))
 	E.Model.Parent = World.EggsFolder
 	Eggs.Live[E.GUID] = E
@@ -645,6 +680,57 @@ local function tryRaid(thief: Player, owner: Player, guid: string)
 		destroyLive(E)
 		Eggs.RenderPlot(owner)
 	end
+end
+
+-- Pet Shield (2026-12-07) ------------------------------------------------------------------------
+local PSH = Config.PvP.PetShield
+
+-- egyszerre ennyi pet lehet védett: a karám mérete mínusz néhány hely (legalább 1)
+function Eggs.PetShieldMax(p): number
+	return math.max(1, (p.Slots or 0) - PSH.UnshieldedSlots)
+end
+
+function Eggs.PetShieldCount(p): number
+	local n, t = 0, os.time()
+	for _, pet in pairs(p.Pets) do
+		if (pet.ShieldUntil or 0) > t then
+			n += 1
+		end
+	end
+	return n
+end
+
+-- cash-ár: a pet saját bevételének CashIncomeSeconds másodperce
+function Eggs.PetShieldPrice(p, pet): number
+	local inc = Config.PetIncome(pet.PetId, pet.MutationId, pet.SizeId, p.HouseTier, p.Rebirths, false, p.IncomeGrandfather)
+	return math.max(PSH.MinCash, math.floor(inc * PSH.CashIncomeSeconds))
+end
+
+-- nil = rendben, különben az ok szövege
+function Eggs.PetShieldBlock(p, pet): string?
+	if not pet then
+		return "That pet is no longer in your pen."
+	end
+	if table.find(Config.Base.ProtectedSlots, pet.Slot) then
+		return "This pet is always safe in its slot."
+	end
+	local t = os.time()
+	if (pet.ShieldUntil or 0) - t > PSH.MaxSeconds - PSH.CashSeconds then
+		return "This pet's shield is already at maximum."
+	end
+	if (pet.ShieldUntil or 0) <= t and Eggs.PetShieldCount(p) >= Eggs.PetShieldMax(p) then
+		return "Shield limit reached – buy more pen slots to shield more pets."
+	end
+	return nil
+end
+
+function Eggs.ShieldPet(player: Player, pet, seconds: number)
+	local s = Core.S[player]
+	local t = os.time()
+	pet.ShieldUntil = math.min(t + PSH.MaxSeconds, math.max(t, pet.ShieldUntil or 0) + seconds)
+	s.dirty = true
+	Eggs.RenderPlot(player)
+	Core.Toast(player, ("Pet Shield active for %s!"):format(Format.Time(pet.ShieldUntil - t)), "Good")
 end
 
 function Eggs.IsProtected(player: Player): boolean
@@ -743,7 +829,12 @@ function Eggs.RenderPlot(player: Player)
 	end
 	-- pets
 	local house = p.HouseTier
+	local t = os.time()
+	s.shieldRenderAt = nil
 	for _, pet in pairs(p.Pets) do
+		if pet.Raided then
+			continue
+		end
 		local def = Data.Pet[pet.PetId]
 		local m = Eggs.MakePetModel(def, pet.SizeId, pet.MutationId, Config.Base.PetDisplayScale)
 		-- V4: 8x5 rács, a kirakat-modell legfeljebb 6x6 alapterületű (a Giant bónusza és címkéje marad)
@@ -766,6 +857,36 @@ function Eggs.RenderPlot(player: Player)
 		else
 			local ob = Config.Biomes[Config.PetOriginBiome(pet.PetId) or 1]
 			RB.Label(bb, "Dormant – reach " .. (ob and ob.Name or "its biome"), Color3.fromRGB(170, 180, 210), 18, 50)
+		end
+		local shielded = (pet.ShieldUntil or 0) > t
+		if shielded then
+			-- látható pajzsbuborék; lejáratkor újrarajzoljuk (secondTick)
+			s.shieldRenderAt = math.min(s.shieldRenderAt or math.huge, pet.ShieldUntil)
+			local cf, ext = m:GetBoundingBox()
+			local bubble = Instance.new("Part")
+			bubble.Name = "PetShield"
+			bubble.Shape = Enum.PartType.Ball
+			bubble.Size = Vector3.one * (math.max(ext.X, ext.Y, ext.Z) + 1.5)
+			bubble.CFrame = CFrame.new(cf.Position)
+			bubble.Material = Enum.Material.ForceField
+			bubble.Color = Color3.fromRGB(110, 200, 255)
+			bubble.Anchored, bubble.CanCollide, bubble.CanQuery, bubble.CanTouch = true, false, false, false
+			bubble.Parent = m
+			bb.Size = UDim2.fromOffset(220, 100)
+			RB.Label(bb, "Shielded", Color3.fromRGB(110, 200, 255), 20, 76)
+		elseif Config.PvP.PetStealingEnabled and not table.find(Config.Base.ProtectedSlots, pet.Slot) then
+			local pp = Instance.new("ProximityPrompt")
+			pp.ActionText = "Steal Pet"
+			pp.ObjectText = def.Name
+			pp.HoldDuration = Config.PvP.RaidHoldSeconds
+			pp.MaxActivationDistance = 9
+			pp.RequiresLineOfSight = false
+			pp:SetAttribute("OwnerId", player.UserId)
+			pp.Parent = m.PrimaryPart
+			local guid = pet.GUID
+			pp.Triggered:Connect(function(thief)
+				tryRaid(thief, player, guid, "Pet")
+			end)
 		end
 	end
 	s.dirty = true
@@ -798,7 +919,7 @@ function Eggs.IncomePerSecond(s): number
 	local total = 0
 	local mult = Eggs.CashMultiplier(s)
 	for _, pet in pairs(p.Pets) do
-		if Config.PetActive(pet, p) then
+		if not pet.Raided and Config.PetActive(pet, p) then
 			total += Config.PetIncome(pet.PetId, pet.MutationId, pet.SizeId, p.HouseTier, p.Rebirths, mult, p.IncomeGrandfather)
 		end
 	end
@@ -847,6 +968,9 @@ local function sellBlocked(player: Player, s, guid: string): string?
 	local pet = p.Pets[guid]
 	if not pet then
 		return "That pet is no longer in your pen."
+	end
+	if pet.Raided then
+		return "Someone is stealing this pet right now!"
 	end
 	if not Config.PetActive(pet, p) then
 		return "This pet is dormant – reach its biome first to sell it."
@@ -949,6 +1073,9 @@ local function secondTick()
 	end
 	-- hatching + income per player
 	for player, s in pairs(Core.S) do
+		if s.shieldRenderAt and os.time() >= s.shieldRenderAt then
+			Eggs.RenderPlot(player)
+		end
 		local p = s.profile
 		local queue = hatchQueue(p)
 		local hatched = false
@@ -1093,6 +1220,19 @@ function Eggs.Start()
 			s.sellQuote = nil
 		end
 		s.dirty = true
+	end)
+	Core.Handle("PetShield", function(player, payload, s)
+		local p = s.profile
+		local pet = type(payload.GUID) == "string" and p.Pets[payload.GUID]
+		local why = Eggs.PetShieldBlock(p, pet)
+		if why then
+			return Core.Toast(player, why, "Warn")
+		end
+		local price = Eggs.PetShieldPrice(p, pet)
+		if not Core.Spend(player, price) then
+			return Core.Toast(player, "Not enough Cash! Need $" .. Format.Money(price), "Warn")
+		end
+		Eggs.ShieldPet(player, pet, PSH.CashSeconds)
 	end)
 	Core.Handle("SellCancel", function(player, _, s)
 		s.sellQuote = nil
