@@ -2,9 +2,10 @@
 # A webhook URL a repó DISCORD_WEBHOOK secretjében van (Settings → Secrets and variables → Actions).
 name: Discord push notify
 
+# 2026-12-07: kikapcsolva – a frissítések időzített patch note-ként mennek ki (discord-patchnotes.yml).
+# Kézzel még indítható (Actions → Run workflow), de push-eseménye nincs, így ott üres marad.
 on:
-  push:
-    branches: [main]
+  workflow_dispatch:
 
 jobs:
   notify:

@@ -1,0 +1,65 @@
+# Időzített patch note a Discordra.
+# A patchnotes/ mappa minden .md fájlja egy patch note. Az első sora: "publish_at: 2026-12-07T07:10:00Z" (UTC!),
+# a többi a Discordra kerülő szöveg (az első "# " sor lesz a címe). Ha az időpont lejárt, a workflow kiküldi,
+# majd a fájlt átteszi a patchnotes/sent/ mappába, így csak egyszer megy ki.
+# A GitHub ütemezése nem pontos: a kiküldés általában 5–15 percet késhet.
+name: Discord patch notes
+
+on:
+  schedule:
+    - cron: "*/10 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: discord-patchnotes
+  cancel-in-progress: false
+
+jobs:
+  post:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Post due patch notes
+        env:
+          WEBHOOK: ${{ secrets.DISCORD_WEBHOOK }}
+        run: |
+          set -euo pipefail
+          if [ -z "$WEBHOOK" ]; then
+            echo "DISCORD_WEBHOOK secret is not set - skipping."
+            exit 0
+          fi
+          now=$(date -u +%s)
+          sent=0
+          shopt -s nullglob
+          for f in patchnotes/*.md; do
+            at=$(head -n1 "$f" | sed -n 's/^publish_at:[[:space:]]*//p')
+            if [ -z "$at" ]; then
+              echo "$f: no publish_at line - skipping."
+              continue
+            fi
+            due=$(date -u -d "$at" +%s)
+            if [ "$now" -lt "$due" ]; then
+              echo "$f: not yet ($at)."
+              continue
+            fi
+            body=$(tail -n +2 "$f")
+            title=$(printf '%s\n' "$body" | sed -n 's/^# //p' | head -n1)
+            text=$(printf '%s\n' "$body" | grep -v '^# ' || true)
+            jq -n --arg t "$title" --arg d "$text" '{
+              username: "Steal The XMas",
+              embeds: [{ title: $t, description: ($d | .[0:4000]), color: 15158332 }]
+            }' > payload.json
+            curl -sS --fail-with-body -H "Content-Type: application/json" -d @payload.json "$WEBHOOK"
+            mkdir -p patchnotes/sent
+            git mv "$f" "patchnotes/sent/$(basename "$f")"
+            sent=1
+          done
+          if [ "$sent" = "1" ]; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
+            git commit -m "Patch notes sent [skip ci]"
+            git push
+          fi

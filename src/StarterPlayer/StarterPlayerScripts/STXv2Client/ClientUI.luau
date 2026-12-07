@@ -572,20 +572,22 @@ function UI.UpdateHotbar(s)
 	hot.Slots.Special.Cap.Text = sp and sp.Name or "Empty"
 end
 
+local stylesTab -- Styles ablak füle (a Shop gomb a Robux fülre nyit)
+
 -- Navigation ---------------------------------------------------------------------------------------------------
 -- széles, lekerekített gomb ikonnal (bal oldali menü)
 local function wideButton(parent, text, ico, color, order, onClick)
-	local b, cap = button({ Parent = parent, Text = text, Color = color, Order = order, Size = UDim2.fromOffset(196, 64), Radius = 16, MaxText = 34, OnClick = onClick })
+	local b, cap = button({ Parent = parent, Text = text, Color = color, Order = order, Size = UDim2.fromOffset(168, 54), Radius = 14, MaxText = 28, OnClick = onClick })
 	cap.TextXAlignment = Enum.TextXAlignment.Left
-	cap.Size = UDim2.new(1, -74, 1, -14)
-	cap.Position = UDim2.fromOffset(66, 6)
-	icon(b, ico, UDim2.fromOffset(52, 52), UDim2.fromOffset(8, 6), 3)
+	cap.Size = UDim2.new(1, -62, 1, -12)
+	cap.Position = UDim2.fromOffset(56, 6)
+	icon(b, ico, UDim2.fromOffset(44, 44), UDim2.fromOffset(7, 5), 3)
 	return b
 end
 
 -- négyzetes ikongomb (jobb oldali menü)
 local function squareButton(parent, ico, color, order, onClick)
-	local b, cap = button({ Parent = parent, Text = "", Color = color, Order = order, Size = UDim2.fromOffset(78, 78), Radius = 18, OnClick = onClick })
+	local b, cap = button({ Parent = parent, Text = "", Color = color, Order = order, Size = UDim2.fromOffset(66, 66), Radius = 16, OnClick = onClick })
 	cap.Visible = false
 	icon(b, ico, UDim2.new(1, -14, 1, -14), UDim2.fromOffset(7, 7), 3)
 	return b
@@ -594,10 +596,11 @@ end
 local function buildNav()
 	local nav = new("Frame", { Parent = gui, Name = "Nav", BackgroundTransparency = 1, AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, 14, 0.42, 0), Size = UDim2.fromOffset(210, 230) })
 	new("UIListLayout", { Parent = nav, Padding = UDim.new(0, 12), SortOrder = Enum.SortOrder.LayoutOrder, VerticalAlignment = Enum.VerticalAlignment.Center })
-	refs.NavShop = wideButton(nav, "Shop", ICON.Shop, Color3.fromRGB(80, 220, 60), 1, function()
-		UI.Open("Shop")
+	-- 2026-12-07 HUD: a pénzes boltok (futópad, kunyhó, műhely) a hub standjain vannak; itt csak a Robux-bolt + trailek
+	refs.NavShop = wideButton(nav, "Shop", ICON.Gem, Color3.fromRGB(170, 90, 255), 1, function()
+		stylesTab = "Robux"
+		UI.Open("Styles")
 	end)
-	refs.ShopBadge = badge(refs.NavShop, "!")
 	refs.NavIndex = wideButton(nav, "Index", ICON.Index, Color3.fromRGB(40, 200, 255), 2, function()
 		UI.Open("Index")
 	end)
@@ -611,9 +614,6 @@ local function buildNav()
 		UI.Open("Pen")
 	end)
 	refs.PenBadge, refs.PenBadgeText = badge(refs.NavPen, "0")
-	refs.NavStyles = squareButton(right, ICON.Gem, Color3.fromRGB(170, 90, 255), 2, function()
-		UI.Open("Styles")
-	end)
 	refs.NavWheel = squareButton(right, ICON.Wheel, Color3.fromRGB(255, 165, 30), 3, function()
 		UI.Open("Wheel")
 	end)
@@ -1582,7 +1582,7 @@ renderers.Delivery = function(s)
 	end
 end
 
-local stylesTab = "Trails"
+stylesTab = "Trails"
 local TrailsCfg = require(Shared:WaitForChild("TrailConfig"))
 local function renderTrails(s)
 	label({ Parent = modalBody, Text = "Trails follow you while you run and make you faster!", Font = BODY, Color = C.Focus, Size = UDim2.new(1, 0, 0, 26), Z = 23, Order = 0 }).TextXAlignment = Enum.TextXAlignment.Center
@@ -2563,13 +2563,6 @@ function UI.SetState(s)
 		UI.SetVolumes(settingsLocal.Music, settingsLocal.Sfx)
 		Lang.Set(settingsLocal.Lang or "en")
 	end
-	local canBuy = false
-	for _, info in pairs(s.Next or {}) do
-		if type(info) == "table" and info.Price and s.Cash >= info.Price then
-			canBuy = true
-		end
-	end
-	refs.ShopBadge.Visible = canBuy
 	-- carry hint
 	if s.Carrying then
 		refs.Carry.Visible = true
