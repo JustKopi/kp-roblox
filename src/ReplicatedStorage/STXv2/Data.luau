@@ -40,13 +40,6 @@ function Data.RarityColor(id: string): Color3
 	return Color3.fromRGB(c[1], c[2], c[3])
 end
 
-function Data.Level(xp: number): number
-	return Config.LevelForXP(xp)
-end
-
-function Data.LevelRow(level: number)
-	return Config.Levels[math.clamp(level, 1, #Config.Levels)]
-end
 
 -- Biome whose Z range contains z (nil = hub / south of the first gate).
 function Data.BiomeAtZ(z: number)

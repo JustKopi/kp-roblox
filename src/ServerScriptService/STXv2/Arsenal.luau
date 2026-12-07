@@ -54,9 +54,6 @@ local function buy(player: Player, payload, s)
 	if Config.HighestBiome(p.Speed, p.Rebirths) < def.RequiredBiome then
 		return Core.Toast(player, ("Reach %s to buy this."):format(Config.Biomes[def.RequiredBiome].Name), "Warn")
 	end
-	if Core.Level(player) < def.RequiredLevel then
-		return Core.Toast(player, ("Reach Level %d to buy this."):format(def.RequiredLevel), "Warn")
-	end
 	if p.Cash < def.Price then
 		return Core.Toast(player, "Not enough Cash. Need $" .. Format.Money(def.Price), "Warn")
 	end

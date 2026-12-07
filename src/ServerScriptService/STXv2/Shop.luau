@@ -29,7 +29,7 @@ function Shop.Next(p)
 	local out = {}
 	local nextTread = Config.Treadmills[p.TreadmillTier + 1]
 	-- a fejlesztések nincsenek biomhoz kötve: csak az ár számít
-	out.Treadmill = nextTread and { Price = nextTread.Price, Level = nextTread.RequiredLevel, Name = nextTread.Name, Tier = p.TreadmillTier + 1 } or nil
+	out.Treadmill = nextTread and { Price = nextTread.Price, Name = nextTread.Name, Tier = p.TreadmillTier + 1 } or nil
 	local slot = Config.BarnCapacity(p) < BASE.MaxSlots and findRow(BASE.SlotUpgrades, "Purchase", (p.PurchasedSlots or 0) + 1) or nil
 	out.Slot = slot and { Price = slot.Price, Purchase = slot.Purchase, Slot = p.Slots + 1 } or nil
 	local hatch = findRow(BASE.HatcherUpgrades, "Hatchers", p.Hatchers + 1)
@@ -45,10 +45,6 @@ local function buy(player: Player, payload, s)
 	local nxt = Shop.Next(p)[cat]
 	if not nxt then
 		return Core.Toast(player, "Already maxed!", "Warn")
-	end
-	local level = Core.Level(player)
-	if nxt.Level and level < nxt.Level then
-		return Core.Toast(player, "Requires Level " .. nxt.Level, "Warn")
 	end
 	if nxt.Biome and Config.HighestBiome(p.Speed, p.Rebirths) < nxt.Biome then
 		local b = Config.Biomes[nxt.Biome]
@@ -94,9 +90,6 @@ local function buyLicense(player: Player, payload, s)
 	if i > 2 and not p.Licenses["B" .. (i - 1)] then
 		return Core.Toast(player, ("Buy Treadmill Lv %d first."):format(i - 1), "Warn")
 	end
-	if Core.Level(player) < (L.RequiredLevel or 1) then
-		return Core.Toast(player, "Requires Level " .. L.RequiredLevel, "Warn")
-	end
 	local credit = math.min(p.LicenseCredit or 0, L.Price)
 	local cost = L.Price - credit
 	if p.Cash < cost then
@@ -113,47 +106,43 @@ local function buyLicense(player: Player, payload, s)
 	s.dirty = true
 end
 
--- e körben hány különböző fészekből hozott haza tojást az adott biomban (fészek-azonosító: "B6_3")
-local function countNests(t, biomeIndex: number)
-	local n = 0
-	local prefix = "B" .. biomeIndex .. "_"
-	for id in pairs(t or {}) do
-		if string.sub(id, 1, #prefix) == prefix then
-			n += 1
-		end
-	end
-	return n
-end
-
--- Rebirth követelmények (V4): Speed, szint, pénz, e körös kikelések, elért biome, különböző fészkek
-function Shop.RebirthReq(p, level: number)
+-- Rebirth (2026-12-07): Cash + one pet of the step's rarity or rarer. The cheapest match (lowest rarity,
+-- then lowest income) is offered; favorites are never taken.
+function Shop.RebirthReq(p)
 	local R = Config.Rebirth
 	local n = p.Rebirths + 1
 	local st = R.Steps[n]
 	if n > R.Max or not st then
 		return nil
 	end
+	local need = Data.RarityOrder[st.RequiredPetRarity] or 1
+	local guid, bestRank, bestInc
+	for g, pet in pairs(p.Pets) do
+		local def = Data.Pet[pet.PetId]
+		local rank = def and Data.RarityOrder[def.Rarity] or 0
+		if rank >= need and not pet.Fav then
+			local inc = def.IncomePerSecond
+			if not guid or rank < bestRank or (rank == bestRank and inc < bestInc) then
+				guid, bestRank, bestInc = g, rank, inc
+			end
+		end
+	end
+	local cash = p.Cash + math.floor(p.Uncollected or 0)
 	local req = {
 		Number = n,
-		Level = st.RequiredLevel,
 		Cost = st.RequiredCash,
-		Speed = st.RequiredSpeed,
-		Online = 0,
-		Hatches = st.RequiredRunHatches,
-		Biome = st.RequiredBiome,
-		BiomeName = Config.Biomes[st.RequiredBiome] and Config.Biomes[st.RequiredBiome].Name or "?",
-		Nests = st.RequiredDistinctNests,
+		PetRarity = st.RequiredPetRarity,
+		PetGUID = guid,
+		PetId = guid and p.Pets[guid].PetId or nil,
 		-- mit ad (a UI "Gain" oszlopához)
 		IncomeMult = st.IncomeMultiplier,
 		TrainingMult = st.TrainingMultiplier,
 		SlotBonus = st.SlotBonusTotal,
 		Unlocks = st.Unlocks,
 		Title = st.Title,
+		Have = { Cash = cash },
 	}
-	local cash = p.Cash + math.floor(p.Uncollected or 0)
-	local biome = Config.HighestBiome(p.Speed, p.Rebirths)
-	req.Have = { Level = level, Cash = cash, Speed = p.Speed, Online = 0, Hatches = p.RunHatches or 0, Biome = biome, Nests = countNests(p.RunNests, st.RequiredBiome) }
-	req.Ok = level >= req.Level and cash >= req.Cost and p.Speed >= req.Speed and req.Have.Hatches >= req.Hatches and biome >= req.Biome and req.Have.Nests >= req.Nests
+	req.Ok = cash >= req.Cost and guid ~= nil
 	return req
 end
 
@@ -166,10 +155,11 @@ local function rebirth(player: Player, _, s)
 	if s.carrying or s.job or s.heist or s.inArena then
 		return Core.Toast(player, "Finish what you're doing first.", "Warn")
 	end
-	local req = Shop.RebirthReq(p, Core.Level(player))
+	local req = Shop.RebirthReq(p)
 	if not req or not req.Ok then
 		return Core.Toast(player, "Rebirth requirements not met yet.", "Warn")
 	end
+	p.Pets[req.PetGUID] = nil -- the offered pet is consumed
 	p.Rebirths += 1
 	p.Slots = Config.BarnCapacity(p) -- +1 ingyenes pajtahely
 	-- V4: a pénz (a begyűjtetlennel együtt) és a Speed nullázódik; XP / szint és minden tárgy megmarad
@@ -290,7 +280,7 @@ function Shop.TrailCtx(s)
 			styles[k] = v
 		end
 	end
-	return { Level = Core.Data.Level(p.XP), Rebirths = p.Rebirths, Stats = p.Stats, Styles = styles, Titles = p.Titles }
+	return { Rebirths = p.Rebirths, Stats = p.Stats, Styles = styles, Titles = p.Titles }
 end
 
 function Shop.TrailsOwned(s)

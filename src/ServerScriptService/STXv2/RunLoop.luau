@@ -346,8 +346,7 @@ function RunLoop.Track(player: Player, s, pos: Vector3, moving: boolean): boolea
 			if cash > 0 then
 				Core.AddCash(player, cash, "Lap")
 			end
-			Core.AddXP(player, 4)
-			Core.Toast(player, ("Lap %d!  +$%s  +4 XP"):format(s.loopLaps, Core.Format.Money(cash)), "Good")
+			Core.Toast(player, ("Lap %d!  +$%s"):format(s.loopLaps, Core.Format.Money(cash)), "Good")
 			Core.Fire("Lap", player, s.loopLaps)
 		end
 		s.loopStart = t

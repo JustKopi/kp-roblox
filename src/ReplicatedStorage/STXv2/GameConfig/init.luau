@@ -8,7 +8,6 @@ local Config = {
     ["Starting"] = {
         ["Cash"] = 50,
         ["Uncollected"] = 0,
-        ["XP"] = 0,
         ["Speed"] = 0,
         ["Rebirths"] = 0,
         ["TreadmillTier"] = 1,
@@ -48,7 +47,6 @@ local Config = {
         ["MovementWindowSeconds"] = 2,
         ["MovementToleranceStuds"] = 6,
         ["MaxCash"] = 1000000000000,
-        ["MaxXP"] = 10000000,
         ["MaxUncollected"] = 1000000000000,
         ["MaxRewardQueue"] = 32,
         ["MaxActiveTutorialGuardians"] = 8,
@@ -76,8 +74,6 @@ local Config = {
         ["ArenaWalkSpeed"] = 32,
         ["JumpHeight"] = 5,
         ["PaidMultiplierCap"] = 3,
-        ["TrainingXPEverySeconds"] = 15,
-        ["TrainingXP"] = 3,
         ["GateEjectZOffset"] = -8,
         ["GateCheckSeconds"] = 0.1,
         ["PrecisionMaxWalkSpeed"] = 32,
@@ -89,7 +85,6 @@ local Config = {
             ["Name"] = "Wool Runner",
             ["Price"] = 0,
             ["SpeedPerSecond"] = 0.40,
-            ["RequiredLevel"] = 1,
             ["RequiredBiome"] = 1,
             ["Model"] = "Treadmill1",
             ["PreservedOnRebirth"] = true,
@@ -99,7 +94,6 @@ local Config = {
             ["Name"] = "Ribbon Runner",
             ["Price"] = 300,
             ["SpeedPerSecond"] = 0.50,
-            ["RequiredLevel"] = 2,
             ["RequiredBiome"] = 1,
             ["Model"] = "Treadmill2",
             ["PreservedOnRebirth"] = true,
@@ -109,7 +103,6 @@ local Config = {
             ["Name"] = "Peppermint Drive",
             ["Price"] = 6000,
             ["SpeedPerSecond"] = 0.90,
-            ["RequiredLevel"] = 4,
             ["RequiredBiome"] = 2,
             ["Model"] = "Treadmill3",
             ["PreservedOnRebirth"] = true,
@@ -119,7 +112,6 @@ local Config = {
             ["Name"] = "Glacier Belt",
             ["Price"] = 150000,
             ["SpeedPerSecond"] = 1.80,
-            ["RequiredLevel"] = 8,
             ["RequiredBiome"] = 3,
             ["Model"] = "Treadmill4",
             ["PreservedOnRebirth"] = true,
@@ -129,7 +121,6 @@ local Config = {
             ["Name"] = "Aurora Motor",
             ["Price"] = 3000000,
             ["SpeedPerSecond"] = 2.40,
-            ["RequiredLevel"] = 15,
             ["RequiredBiome"] = 4,
             ["Model"] = "Treadmill5",
             ["PreservedOnRebirth"] = true,
@@ -139,7 +130,6 @@ local Config = {
             ["Name"] = "Northstar Engine",
             ["Price"] = 40000000,
             ["SpeedPerSecond"] = 3.00,
-            ["RequiredLevel"] = 25,
             ["RequiredBiome"] = 5,
             ["Model"] = "Treadmill6",
             ["PreservedOnRebirth"] = true,
@@ -3173,7 +3163,6 @@ local Config = {
             ["ParticipationCash"] = 75,
             ["ParticipationMinScore"] = 1,
             ["TieCash"] = 150,
-            ["WinnerXP"] = 40,
             ["TitleText"] = "Neighbor Rivalry",
             ["BodyText"] = "Deliver ornaments! Nest +1 | Steal +2",
             ["EndText"] = "Rivalry complete!",
@@ -3189,7 +3178,6 @@ local Config = {
             ["ExistingEggsChange"] = false,
             ["CompletionMinDeliveries"] = 1,
             ["CompletionCash"] = 150,
-            ["CompletionXP"] = 25,
             ["TitleText"] = "Aurora Snowstorm",
             ["BodyText"] = "New nests have more Frosted ornaments!",
             ["EndText"] = "The sky is clear.",
@@ -3240,7 +3228,6 @@ local Config = {
             ["SurvivalCrossingToZ"] = 220,
             ["RewardOncePerPlayer"] = true,
             ["RewardCash"] = 250,
-            ["RewardXP"] = 30,
             ["Model"] = "StampedeDeer",
             ["TitleText"] = "Jinglehoof Dash",
             ["BodyText"] = "Dodge the glowing lanes and finish a return run!",
@@ -3257,7 +3244,7 @@ local Config = {
             ["TrainingMultiplier"] = 1.25,
             ["MaxTrainingMultiplierWithPaid"] = 2.5,
             ["ParticipationTrainingSeconds"] = 30,
-            ["RewardXP"] = 25,
+            ["RewardIncomeSeconds"] = 30, -- Party trainer reward: 30 s of the player's pet income
             ["TitleText"] = "Carol Training Party",
             ["BodyText"] = "All treadmills train 25% faster!",
             ["EndText"] = "Great training!",
@@ -3284,20 +3271,6 @@ local Config = {
         ["CashCap"] = 1000000000000,
         ["NestEggPrice"] = 0,
         ["DeliveryCash"] = 0,
-        ["DeliveryXPByBiome"] = { 20, 30, 45, 65, 90, 120, 150, 185, 225, 270, 320, 375, 435, 500, 570 },
-        ["HatchXPByRarity"] = {
-            ["Common"] = 15,
-            ["Uncommon"] = 20,
-            ["Rare"] = 30,
-            ["Epic"] = 45,
-            ["Legendary"] = 65,
-            ["Mythic"] = 90,
-            ["Secret"] = 150,
-        },
-        ["DeliveryXPPerGUIDOnce"] = true,
-        ["HatchXPPerGUIDOnce"] = true,
-        ["BonkXP"] = 0,
-        ["RaidXP"] = 0,
         ["TutorialCashRewards"] = { 0, 0, 0, 100, 150 },
         ["TutorialSpeedGift"] = 0,
         ["TutorialForcedEgg"] = "E01",
@@ -3311,8 +3284,6 @@ local Config = {
         ["RewardOverflowCash"] = 500,
         ["RewardGrantIdempotent"] = true,
         ["TutorialLastUpgrade"] = "FirstPurchasedSlot",
-        ["RunTrainingXPEverySeconds"] = 15,
-        ["RunTrainingXP"] = 3,
         -- Economy V3 ------------------------------------------------------------
         ["ReferenceIncomeByBiome"] = { 3, 36, 480, 5200, 55000, 72000, 108000, 162000, 243000, 364500, 546750, 820128, 1230186, 1845282, 2767920 },
         ["PetSell"] = {
@@ -3329,43 +3300,40 @@ local Config = {
             ["TimeoutSeconds"] = 360,
             ["RewardIncomeSeconds"] = 30,
             ["MinimumCash"] = 20,
-            ["XP"] = 8,
             ["Stops"] = { { -70, 0, 266 }, { 70, 0, 309 }, { -70, 0, 354 } }, -- a vásári bódék közötti résekben
             ["Range"] = 14,
             ["CarryMultiplier"] = 0.85,
         },
     },
-    ["Levels"] = require(script.Levels),
     ["Rebirth"] = {
-        -- V4 (design/progression_v4.json Rebirths + RebirthRules): 20 rebirth, lépésenként saját követelmény
+        -- 2026-12-07: 20 rebirths; each needs Cash + one pet of RequiredPetRarity (or rarer), which the rebirth consumes
         ["Max"] = 20,
         ["Steps"] = {
-            { ["Number"] = 1, ["RequiredSpeed"] = 2000, ["RequiredLevel"] = 8, ["RequiredCash"] = 20000, ["RequiredRunHatches"] = 8, ["RequiredBiome"] = 3, ["RequiredDistinctNests"] = 3, ["IncomeMultiplier"] = 1.1, ["TrainingMultiplier"] = 1.25, ["SlotBonusTotal"] = 1, ["Unlocks"] = { "Nutcracker" } },
-            { ["Number"] = 2, ["RequiredSpeed"] = 4000, ["RequiredLevel"] = 12, ["RequiredCash"] = 250000, ["RequiredRunHatches"] = 10, ["RequiredBiome"] = 3, ["RequiredDistinctNests"] = 3, ["IncomeMultiplier"] = 1.2, ["TrainingMultiplier"] = 1.5, ["SlotBonusTotal"] = 2, ["Unlocks"] = { "Golem" } },
-            { ["Number"] = 3, ["RequiredSpeed"] = 6000, ["RequiredLevel"] = 14, ["RequiredCash"] = 2000000, ["RequiredRunHatches"] = 10, ["RequiredBiome"] = 4, ["RequiredDistinctNests"] = 3, ["IncomeMultiplier"] = 1.3, ["TrainingMultiplier"] = 1.75, ["SlotBonusTotal"] = 3, ["Unlocks"] = { "Yeti" } },
-            { ["Number"] = 4, ["RequiredSpeed"] = 10000, ["RequiredLevel"] = 16, ["RequiredCash"] = 8000000, ["RequiredRunHatches"] = 10, ["RequiredBiome"] = 4, ["RequiredDistinctNests"] = 3, ["IncomeMultiplier"] = 1.4, ["TrainingMultiplier"] = 2.0, ["SlotBonusTotal"] = 4, ["Unlocks"] = { "Krampus", "GreatTree" } },
-            { ["Number"] = 5, ["RequiredSpeed"] = 14000, ["RequiredLevel"] = 18, ["RequiredCash"] = 30000000, ["RequiredRunHatches"] = 10, ["RequiredBiome"] = 5, ["RequiredDistinctNests"] = 3, ["IncomeMultiplier"] = 1.5, ["TrainingMultiplier"] = 2.25, ["SlotBonusTotal"] = 5, ["Unlocks"] = { "B6", "Brute" } },
-            { ["Number"] = 6, ["RequiredSpeed"] = 18000, ["RequiredLevel"] = 20, ["RequiredCash"] = 86400000, ["RequiredRunHatches"] = 10, ["RequiredBiome"] = 6, ["RequiredDistinctNests"] = 3, ["IncomeMultiplier"] = 1.6, ["TrainingMultiplier"] = 2.5, ["SlotBonusTotal"] = 6, ["Unlocks"] = { "B7" } },
-            { ["Number"] = 7, ["RequiredSpeed"] = 22000, ["RequiredLevel"] = 22, ["RequiredCash"] = 129600000, ["RequiredRunHatches"] = 10, ["RequiredBiome"] = 7, ["RequiredDistinctNests"] = 3, ["IncomeMultiplier"] = 1.7, ["TrainingMultiplier"] = 2.75, ["SlotBonusTotal"] = 7, ["Unlocks"] = { "B8" } },
-            { ["Number"] = 8, ["RequiredSpeed"] = 26000, ["RequiredLevel"] = 24, ["RequiredCash"] = 194400000, ["RequiredRunHatches"] = 10, ["RequiredBiome"] = 8, ["RequiredDistinctNests"] = 3, ["IncomeMultiplier"] = 1.8, ["TrainingMultiplier"] = 3.0, ["SlotBonusTotal"] = 8, ["Unlocks"] = { "B9" } },
-            { ["Number"] = 9, ["RequiredSpeed"] = 30000, ["RequiredLevel"] = 26, ["RequiredCash"] = 291600000, ["RequiredRunHatches"] = 10, ["RequiredBiome"] = 9, ["RequiredDistinctNests"] = 3, ["IncomeMultiplier"] = 1.9, ["TrainingMultiplier"] = 3.25, ["SlotBonusTotal"] = 9, ["Unlocks"] = { "B10" } },
-            { ["Number"] = 10, ["RequiredSpeed"] = 34000, ["RequiredLevel"] = 28, ["RequiredCash"] = 437400000, ["RequiredRunHatches"] = 10, ["RequiredBiome"] = 10, ["RequiredDistinctNests"] = 3, ["IncomeMultiplier"] = 2.0, ["TrainingMultiplier"] = 3.5, ["SlotBonusTotal"] = 10, ["Unlocks"] = { "B11" } },
-            { ["Number"] = 11, ["RequiredSpeed"] = 38000, ["RequiredLevel"] = 30, ["RequiredCash"] = 656100000, ["RequiredRunHatches"] = 10, ["RequiredBiome"] = 11, ["RequiredDistinctNests"] = 3, ["IncomeMultiplier"] = 2.1, ["TrainingMultiplier"] = 3.75, ["SlotBonusTotal"] = 11, ["Unlocks"] = { "B12" } },
-            { ["Number"] = 12, ["RequiredSpeed"] = 42000, ["RequiredLevel"] = 32, ["RequiredCash"] = 984153600, ["RequiredRunHatches"] = 10, ["RequiredBiome"] = 12, ["RequiredDistinctNests"] = 3, ["IncomeMultiplier"] = 2.2, ["TrainingMultiplier"] = 4.0, ["SlotBonusTotal"] = 12, ["Unlocks"] = { "B13" } },
-            { ["Number"] = 13, ["RequiredSpeed"] = 46000, ["RequiredLevel"] = 34, ["RequiredCash"] = 1476223200, ["RequiredRunHatches"] = 10, ["RequiredBiome"] = 13, ["RequiredDistinctNests"] = 3, ["IncomeMultiplier"] = 2.3, ["TrainingMultiplier"] = 4.25, ["SlotBonusTotal"] = 13, ["Unlocks"] = { "B14" } },
-            { ["Number"] = 14, ["RequiredSpeed"] = 50000, ["RequiredLevel"] = 36, ["RequiredCash"] = 2214338400, ["RequiredRunHatches"] = 10, ["RequiredBiome"] = 14, ["RequiredDistinctNests"] = 3, ["IncomeMultiplier"] = 2.4, ["TrainingMultiplier"] = 4.5, ["SlotBonusTotal"] = 14, ["Unlocks"] = { "B15" } },
-            { ["Number"] = 15, ["RequiredSpeed"] = 54000, ["RequiredLevel"] = 38, ["RequiredCash"] = 3321504000, ["RequiredRunHatches"] = 10, ["RequiredBiome"] = 15, ["RequiredDistinctNests"] = 3, ["IncomeMultiplier"] = 2.5, ["TrainingMultiplier"] = 4.75, ["SlotBonusTotal"] = 15, ["Unlocks"] = {  } },
-            { ["Number"] = 16, ["RequiredSpeed"] = 55200, ["RequiredLevel"] = 40, ["RequiredCash"] = 4151880000, ["RequiredRunHatches"] = 10, ["RequiredBiome"] = 15, ["RequiredDistinctNests"] = 4, ["IncomeMultiplier"] = 2.6, ["TrainingMultiplier"] = 5.0, ["SlotBonusTotal"] = 16, ["Unlocks"] = {  }, ["Title"] = "Dawn Runner" },
-            { ["Number"] = 17, ["RequiredSpeed"] = 56400, ["RequiredLevel"] = 42, ["RequiredCash"] = 4982256000, ["RequiredRunHatches"] = 10, ["RequiredBiome"] = 15, ["RequiredDistinctNests"] = 5, ["IncomeMultiplier"] = 2.7, ["TrainingMultiplier"] = 5.25, ["SlotBonusTotal"] = 17, ["Unlocks"] = {  }, ["Title"] = "Wish Guardian" },
-            { ["Number"] = 18, ["RequiredSpeed"] = 57600, ["RequiredLevel"] = 44, ["RequiredCash"] = 5812632000, ["RequiredRunHatches"] = 10, ["RequiredBiome"] = 15, ["RequiredDistinctNests"] = 6, ["IncomeMultiplier"] = 2.8, ["TrainingMultiplier"] = 5.5, ["SlotBonusTotal"] = 18, ["Unlocks"] = {  }, ["Title"] = "Festival Captain" },
-            { ["Number"] = 19, ["RequiredSpeed"] = 58800, ["RequiredLevel"] = 46, ["RequiredCash"] = 6643008000, ["RequiredRunHatches"] = 10, ["RequiredBiome"] = 15, ["RequiredDistinctNests"] = 7, ["IncomeMultiplier"] = 2.9, ["TrainingMultiplier"] = 5.75, ["SlotBonusTotal"] = 19, ["Unlocks"] = {  }, ["Title"] = "Horizon Herald" },
-            { ["Number"] = 20, ["RequiredSpeed"] = 60000, ["RequiredLevel"] = 48, ["RequiredCash"] = 7473384000, ["RequiredRunHatches"] = 10, ["RequiredBiome"] = 15, ["RequiredDistinctNests"] = 8, ["IncomeMultiplier"] = 3.0, ["TrainingMultiplier"] = 6.0, ["SlotBonusTotal"] = 20, ["Unlocks"] = {  }, ["Title"] = "Everlight Keeper" },
+            { ["Number"] = 1, ["RequiredCash"] = 40000, ["RequiredPetRarity"] = "Rare", ["IncomeMultiplier"] = 1.1, ["TrainingMultiplier"] = 1.25, ["SlotBonusTotal"] = 1, ["Unlocks"] = { "Nutcracker" } },
+            { ["Number"] = 2, ["RequiredCash"] = 500000, ["RequiredPetRarity"] = "Rare", ["IncomeMultiplier"] = 1.2, ["TrainingMultiplier"] = 1.5, ["SlotBonusTotal"] = 2, ["Unlocks"] = { "Golem" } },
+            { ["Number"] = 3, ["RequiredCash"] = 4000000, ["RequiredPetRarity"] = "Epic", ["IncomeMultiplier"] = 1.3, ["TrainingMultiplier"] = 1.75, ["SlotBonusTotal"] = 3, ["Unlocks"] = { "Yeti" } },
+            { ["Number"] = 4, ["RequiredCash"] = 16000000, ["RequiredPetRarity"] = "Epic", ["IncomeMultiplier"] = 1.4, ["TrainingMultiplier"] = 2.0, ["SlotBonusTotal"] = 4, ["Unlocks"] = { "Krampus", "GreatTree" } },
+            { ["Number"] = 5, ["RequiredCash"] = 60000000, ["RequiredPetRarity"] = "Epic", ["IncomeMultiplier"] = 1.5, ["TrainingMultiplier"] = 2.25, ["SlotBonusTotal"] = 5, ["Unlocks"] = { "B6", "Brute" } },
+            { ["Number"] = 6, ["RequiredCash"] = 172800000, ["RequiredPetRarity"] = "Legendary", ["IncomeMultiplier"] = 1.6, ["TrainingMultiplier"] = 2.5, ["SlotBonusTotal"] = 6, ["Unlocks"] = { "B7" } },
+            { ["Number"] = 7, ["RequiredCash"] = 259200000, ["RequiredPetRarity"] = "Legendary", ["IncomeMultiplier"] = 1.7, ["TrainingMultiplier"] = 2.75, ["SlotBonusTotal"] = 7, ["Unlocks"] = { "B8" } },
+            { ["Number"] = 8, ["RequiredCash"] = 388800000, ["RequiredPetRarity"] = "Legendary", ["IncomeMultiplier"] = 1.8, ["TrainingMultiplier"] = 3.0, ["SlotBonusTotal"] = 8, ["Unlocks"] = { "B9" } },
+            { ["Number"] = 9, ["RequiredCash"] = 583200000, ["RequiredPetRarity"] = "Legendary", ["IncomeMultiplier"] = 1.9, ["TrainingMultiplier"] = 3.25, ["SlotBonusTotal"] = 9, ["Unlocks"] = { "B10" } },
+            { ["Number"] = 10, ["RequiredCash"] = 874800000, ["RequiredPetRarity"] = "Legendary", ["IncomeMultiplier"] = 2.0, ["TrainingMultiplier"] = 3.5, ["SlotBonusTotal"] = 10, ["Unlocks"] = { "B11" } },
+            { ["Number"] = 11, ["RequiredCash"] = 1312200000, ["RequiredPetRarity"] = "Mythic", ["IncomeMultiplier"] = 2.1, ["TrainingMultiplier"] = 3.75, ["SlotBonusTotal"] = 11, ["Unlocks"] = { "B12" } },
+            { ["Number"] = 12, ["RequiredCash"] = 1968307200, ["RequiredPetRarity"] = "Mythic", ["IncomeMultiplier"] = 2.2, ["TrainingMultiplier"] = 4.0, ["SlotBonusTotal"] = 12, ["Unlocks"] = { "B13" } },
+            { ["Number"] = 13, ["RequiredCash"] = 2952446400, ["RequiredPetRarity"] = "Mythic", ["IncomeMultiplier"] = 2.3, ["TrainingMultiplier"] = 4.25, ["SlotBonusTotal"] = 13, ["Unlocks"] = { "B14" } },
+            { ["Number"] = 14, ["RequiredCash"] = 4428676800, ["RequiredPetRarity"] = "Mythic", ["IncomeMultiplier"] = 2.4, ["TrainingMultiplier"] = 4.5, ["SlotBonusTotal"] = 14, ["Unlocks"] = { "B15" } },
+            { ["Number"] = 15, ["RequiredCash"] = 6643008000, ["RequiredPetRarity"] = "Mythic", ["IncomeMultiplier"] = 2.5, ["TrainingMultiplier"] = 4.75, ["SlotBonusTotal"] = 15, ["Unlocks"] = {  } },
+            { ["Number"] = 16, ["RequiredCash"] = 8303760000, ["RequiredPetRarity"] = "Mythic", ["IncomeMultiplier"] = 2.6, ["TrainingMultiplier"] = 5.0, ["SlotBonusTotal"] = 16, ["Unlocks"] = {  }, ["Title"] = "Dawn Runner" },
+            { ["Number"] = 17, ["RequiredCash"] = 9964512000, ["RequiredPetRarity"] = "Mythic", ["IncomeMultiplier"] = 2.7, ["TrainingMultiplier"] = 5.25, ["SlotBonusTotal"] = 17, ["Unlocks"] = {  }, ["Title"] = "Wish Guardian" },
+            { ["Number"] = 18, ["RequiredCash"] = 11625264000, ["RequiredPetRarity"] = "Secret", ["IncomeMultiplier"] = 2.8, ["TrainingMultiplier"] = 5.5, ["SlotBonusTotal"] = 18, ["Unlocks"] = {  }, ["Title"] = "Festival Captain" },
+            { ["Number"] = 19, ["RequiredCash"] = 13286016000, ["RequiredPetRarity"] = "Secret", ["IncomeMultiplier"] = 2.9, ["TrainingMultiplier"] = 5.75, ["SlotBonusTotal"] = 19, ["Unlocks"] = {  }, ["Title"] = "Horizon Herald" },
+            { ["Number"] = 20, ["RequiredCash"] = 14946768000, ["RequiredPetRarity"] = "Secret", ["IncomeMultiplier"] = 3.0, ["TrainingMultiplier"] = 6.0, ["SlotBonusTotal"] = 20, ["Unlocks"] = {  }, ["Title"] = "Everlight Keeper" },
         },
         ["IncomeAddPerRebirth"] = 0.10,
         ["TrainingAddPerRebirth"] = 0.25,
         ["ResetCashTo"] = 50,
         ["ResetSpeedTo"] = 0,
-        ["PreserveXP"] = true, -- V4: a szint/XP megmarad
         ["RequireEmptyHands"] = true,
         ["RequireNoOutgoingRaid"] = true,
         ["RequireNoActiveBossCombat"] = true,
@@ -3988,11 +3956,6 @@ function Config.CashProductAmount(id, incomePerSecond, biome)
     return math.floor(raw / 100 + 0.5) * 100
 end
 
--- Economy V3: a szint és a Speed már nem szorozza a pénzt (a Speed hozzáférést ad, a szint shop-jogot)
-function Config.ProgressIncomeMult(_level, _speed)
-    return 1
-end
-
 -- Nyitva van-e a biome: Speed ÉS rebirth-szám (V4: B6-tól rebirth is kell)
 -- Nyitott világ (tesztelői kérés, 2026-12-04): a biomok és zónák nincsenek lezárva, bárki bemehet és lophat.
 -- A RequiredSpeed csak ajánlás (táblák), a bolt-fejlesztések továbbra is a BiomeOpen szerint nyílnak.
@@ -4025,21 +3988,21 @@ end
 -- Aktív alapmunka/s egy tevékenységhez ("Pad" | "Loop" | "Run" | nil)
 -- V4 edzési licencek (biomonként végleges; B1 ingyenes). A régi T1–T6 futópad csak modell/tulajdon, szorzót nem ad.
 Config.TrainingLicenses = {
-    { ["Biome"] = 1, ["WorkPerSecond"] = 1.2, ["Price"] = 0, ["RequiredLevel"] = 1 },
-    { ["Biome"] = 2, ["WorkPerSecond"] = 3, ["Price"] = 6500, ["RequiredLevel"] = 1 },
-    { ["Biome"] = 3, ["WorkPerSecond"] = 15, ["Price"] = 86000, ["RequiredLevel"] = 1 },
-    { ["Biome"] = 4, ["WorkPerSecond"] = 60, ["Price"] = 940000, ["RequiredLevel"] = 1 },
-    { ["Biome"] = 5, ["WorkPerSecond"] = 135, ["Price"] = 9900000, ["RequiredLevel"] = 1 },
-    { ["Biome"] = 6, ["WorkPerSecond"] = 180, ["Price"] = 13000000, ["RequiredLevel"] = 1 },
-    { ["Biome"] = 7, ["WorkPerSecond"] = 240, ["Price"] = 19000000, ["RequiredLevel"] = 1 },
-    { ["Biome"] = 8, ["WorkPerSecond"] = 300, ["Price"] = 29000000, ["RequiredLevel"] = 1 },
-    { ["Biome"] = 9, ["WorkPerSecond"] = 360, ["Price"] = 44000000, ["RequiredLevel"] = 1 },
-    { ["Biome"] = 10, ["WorkPerSecond"] = 420, ["Price"] = 66000000, ["RequiredLevel"] = 1 },
-    { ["Biome"] = 11, ["WorkPerSecond"] = 480, ["Price"] = 98000000, ["RequiredLevel"] = 1 },
-    { ["Biome"] = 12, ["WorkPerSecond"] = 540, ["Price"] = 150000000, ["RequiredLevel"] = 1 },
-    { ["Biome"] = 13, ["WorkPerSecond"] = 600, ["Price"] = 220000000, ["RequiredLevel"] = 1 },
-    { ["Biome"] = 14, ["WorkPerSecond"] = 660, ["Price"] = 330000000, ["RequiredLevel"] = 1 },
-    { ["Biome"] = 15, ["WorkPerSecond"] = 720, ["Price"] = 500000000, ["RequiredLevel"] = 1 },
+    { ["Biome"] = 1, ["WorkPerSecond"] = 1.2, ["Price"] = 0 },
+    { ["Biome"] = 2, ["WorkPerSecond"] = 3, ["Price"] = 6500 },
+    { ["Biome"] = 3, ["WorkPerSecond"] = 15, ["Price"] = 86000 },
+    { ["Biome"] = 4, ["WorkPerSecond"] = 60, ["Price"] = 940000 },
+    { ["Biome"] = 5, ["WorkPerSecond"] = 135, ["Price"] = 9900000 },
+    { ["Biome"] = 6, ["WorkPerSecond"] = 180, ["Price"] = 13000000 },
+    { ["Biome"] = 7, ["WorkPerSecond"] = 240, ["Price"] = 19000000 },
+    { ["Biome"] = 8, ["WorkPerSecond"] = 300, ["Price"] = 29000000 },
+    { ["Biome"] = 9, ["WorkPerSecond"] = 360, ["Price"] = 44000000 },
+    { ["Biome"] = 10, ["WorkPerSecond"] = 420, ["Price"] = 66000000 },
+    { ["Biome"] = 11, ["WorkPerSecond"] = 480, ["Price"] = 98000000 },
+    { ["Biome"] = 12, ["WorkPerSecond"] = 540, ["Price"] = 150000000 },
+    { ["Biome"] = 13, ["WorkPerSecond"] = 600, ["Price"] = 220000000 },
+    { ["Biome"] = 14, ["WorkPerSecond"] = 660, ["Price"] = 330000000 },
+    { ["Biome"] = 15, ["WorkPerSecond"] = 720, ["Price"] = 500000000 },
 }
 Config.TrainingActivity = { Pad = 1, Loop = 1.1, Run = 0.7, Idle = 0.08 }
 Config.TrainingCapMultiplier = 4.125
@@ -4107,26 +4070,6 @@ end
 function Config.TrainingRate(tier)
     local treadmill = Config.Treadmills[math.max(1, math.min(#Config.Treadmills, math.floor(tier or 1)))]
     return treadmill.SpeedPerSecond
-end
-
-function Config.LevelForXP(xp)
-    local level = 1
-    for _, row in ipairs(Config.Levels) do
-        if xp >= row.TotalXP then
-            level = row.Level
-        else
-            break
-        end
-    end
-    return level
-end
-
-function Config.XPToNextLevel(xp)
-    local level = Config.LevelForXP(xp)
-    if level == 50 then
-        return 0
-    end
-    return Config.Levels[level + 1].TotalXP - math.max(0, xp)
 end
 
 function Config.PetIncome(petId, mutationId, sizeId, houseTier, rebirths, doubleCash, grandfather)
@@ -4230,7 +4173,7 @@ Config.BossGates = {
     Krampus = { Rebirth = 4, Weapon = "W07", Level = 15 },
     Brute = { Rebirth = 5, Weapon = "W09", Level = 25 },
 }
-Config.BossFail = { ActiveSeconds = 45, DamageFraction = 0.01, MinDamage = 30, IncomeSeconds = 10, XP = 25 }
+Config.BossFail = { ActiveSeconds = 45, DamageFraction = 0.01, MinDamage = 30, IncomeSeconds = 10 }
 function Config.BossOpen(id, rebirths): boolean
     local g = Config.BossGates[id]
     return g == nil or (rebirths or 0) >= g.Rebirth

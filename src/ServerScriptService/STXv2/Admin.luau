@@ -73,9 +73,6 @@ local function leaderstats(player: Player, p)
 	if ls:FindFirstChild("Speed") then
 		ls.Speed.Value = math.floor(p.Speed)
 	end
-	if ls:FindFirstChild("Level") then
-		ls.Level.Value = Data.Level(p.XP)
-	end
 end
 
 local function num(v, default)
@@ -120,20 +117,6 @@ CMD.AddSpeed = function(_, t, s, a)
 end
 CMD.SetSpeed = function(_, t, s, a)
 	s.profile.Speed = math.clamp(num(a.Value, 0), 0, Config.Speed.Cap)
-end
-CMD.AddXP = function(_, t, s, a)
-	Core.AddXP(t, num(a.Value, 0))
-end
-CMD.SetLevel = function(_, t, s, a)
-	local lv = math.clamp(math.floor(num(a.Value, 1)), 1, #Config.Levels)
-	local row = Config.Levels[lv]
-	local cur = Data.Level(s.profile.XP)
-	if lv > cur then
-		Core.AddXP(t, row.TotalXP - s.profile.XP) -- szintlépés-jutalmakkal együtt
-	else
-		s.profile.XP = row.TotalXP
-		s.profile.ClaimedLevel = lv
-	end
 end
 CMD.SetRebirths = function(_, t, s, a)
 	s.profile.Rebirths = math.clamp(math.floor(num(a.Value, 0)), 0, Config.Rebirth.Max)

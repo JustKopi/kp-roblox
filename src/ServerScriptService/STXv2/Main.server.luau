@@ -123,10 +123,6 @@ end)
 local function snapshot(player: Player, s)
 	local p = s.profile
 	local t = os.clock()
-	local level = Data.Level(p.XP)
-	local row = Data.LevelRow(level)
-	local nextRow = Config.Levels[level + 1]
-	local progMult = Config.ProgressIncomeMult(level, p.Speed)
 	local pets = {}
 	for _, pet in pairs(p.Pets) do
 		table.insert(pets, {
@@ -135,7 +131,7 @@ local function snapshot(player: Player, s)
 			MutationId = pet.MutationId,
 			SizeId = pet.SizeId,
 			Slot = pet.Slot,
-			Income = Config.PetActive(pet, p) and Config.PetIncome(pet.PetId, pet.MutationId, pet.SizeId, p.HouseTier, p.Rebirths, false, p.IncomeGrandfather) * progMult or 0,
+			Income = Config.PetActive(pet, p) and Config.PetIncome(pet.PetId, pet.MutationId, pet.SizeId, p.HouseTier, p.Rebirths, false, p.IncomeGrandfather) or 0,
 			Dormant = not Config.PetActive(pet, p),
 			Sell = Config.PetSellValue(pet.PetId, pet.MutationId, pet.SizeId),
 			Fav = pet.Fav == true,
@@ -172,13 +168,9 @@ local function snapshot(player: Player, s)
 		LicenseCredit = p.LicenseCredit or 0,
 		Biome = Config.HighestBiome(p.Speed, p.Rebirths),
 		Legacy = p.LegacyRun == true,
-		RebirthReq = Shop.RebirthReq(p, level),
+		RebirthReq = Shop.RebirthReq(p),
 		SellQuote = s.sellQuote and { GUID = s.sellQuote.GUID, Token = s.sellQuote.Token, Price = s.sellQuote.Price, ReadyIn = math.max(0, s.sellQuote.NotBefore - t), ExpiresIn = math.max(0, s.sellQuote.Expires - t) } or nil,
 		Job = DeliveryJob.State(s),
-		XP = p.XP,
-		Level = level,
-		LevelXP = row.TotalXP,
-		NextXP = nextRow and nextRow.TotalXP or nil,
 		Rebirths = p.Rebirths,
 		RebirthCost = Config.RebirthCost(p.Rebirths),
 		TreadmillTier = p.TreadmillTier,
@@ -339,10 +331,6 @@ local function onPlayerAdded(player: Player)
 	spd.Name = "Speed"
 	spd.Value = math.floor(profile.Speed)
 	spd.Parent = ls
-	local lvl = Instance.new("IntValue")
-	lvl.Name = "Level"
-	lvl.Value = Data.Level(profile.XP)
-	lvl.Parent = ls
 	ls.Parent = player
 	player:SetAttribute("PlotId", plotId)
 	World.Plots[plotId].Owner = player

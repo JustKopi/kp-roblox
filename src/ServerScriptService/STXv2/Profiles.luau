@@ -21,8 +21,6 @@ function Profiles.Default()
 		WipeVersion = 1, -- keep equal to WIPE_VERSION below
 		Cash = st.Cash,
 		Uncollected = 0,
-		XP = 0,
-		ClaimedLevel = 1,
 		Speed = 0,
 		Rebirths = 0,
 		TreadmillTier = st.TreadmillTier,

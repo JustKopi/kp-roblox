@@ -75,7 +75,7 @@ return {
 		Face = { 0, 0, -450 },
 		Lines = {
 			"Through this gate is the Jingle Loop!",
-			"Running laps trains even faster than a treadmill, and every lap gives Cash and XP.",
+			"Running laps trains even faster than a treadmill, and every lap gives Cash.",
 			"Run together with others for a small crowd bonus.",
 		},
 	},
@@ -87,7 +87,7 @@ return {
 		Lines = {
 			"Krampus comes to the arena every 30 minutes!",
 			"Join the battle through the red portal and hit him with your snowball launcher.",
-			"Everyone who helps gets Cash, XP and a reward ornament.",
+			"Everyone who helps gets Cash and a reward ornament.",
 		},
 	},
 	GreatTree = {

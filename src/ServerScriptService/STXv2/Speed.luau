@@ -212,11 +212,6 @@ local function tick(dt: number)
 					local frac = raw > 0 and math.clamp((withBoost - without) / raw, 0, 1) or 0
 					p.BoostSeconds = math.max(0, p.BoostSeconds - dt * frac)
 				end
-				s.trainSeconds = (s.trainSeconds or 0) + dt
-				if s.trainSeconds >= SP.TrainingXPEverySeconds then
-					s.trainSeconds -= SP.TrainingXPEverySeconds
-					Core.AddXP(player, SP.TrainingXP)
-				end
 				Core.Fire("Trained", player, dt)
 			end
 			s.lastPos = pos

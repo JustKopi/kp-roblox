@@ -7,47 +7,38 @@ return function()
 	local Profiles = require(script.Parent.Profiles)
 	local Config = require(script.Parent.Core).Config
 	local petId, eggId = Config.Pets[1].Id, Config.Eggs[1].Id
+	local start = Config.Starting.Cash
 
-	-- régi V2 mentés: nincs EconomyVersion / ProgressionVersion / BarnVersion / Licenses / WeaponDataVersion,
-	-- és a tojás ugyanazon a helyen áll, mint a pet (hibás adat)
+	-- 2026-12-07 wipe: régi mentés 1 rebirth-szel (2. ajándék-szint) és egy Robux-vásárlással
 	local old = {
 		Cash = 12345,
 		XP = 500,
 		Speed = 800,
 		Rebirths = 1,
 		Slots = 5,
-		Hatchers = 1,
-		TreadmillTier = 2,
-		LauncherTier = 2,
+		PaidSlots = 1,
+		ProductBuys = { SpeedRush = 2 },
+		Settings = { Music = 0.2, Sfx = 1, Lang = "hu" },
 		Pets = { p1 = { GUID = "p1", PetId = petId, Slot = 1 } },
 		Eggs = { e1 = { GUID = "e1", EggId = eggId, Slot = 1, HatchRemaining = 30 } },
 	}
 	local d = Profiles._Reconcile(old)
+	local gift = Profiles.WipeGifts[2]
 
-	assert(d.Cash == 12345 and d.Speed == 800 and d.XP == 500 and d.Rebirths == 1, "a pénz / Speed / XP / rebirth nem változhat")
-	assert(d.LegacyRun == true and d.EconomyVersion == 3 and d.ProgressionVersion == 4, "migrációs jelzők")
-	assert(d.Pets.p1 and d.Pets.p1.LegacyActive == true, "a régi pet aktív marad")
-	assert(d.PurchasedSlots == 2, "régi 5 hely -> 2 megvett hely")
-	assert(d.Licenses.B1 == true and d.LicenseCredit == (Config.Treadmills[2].Price or 0), "futópad-ár licenc-jóváírás")
-	assert(d.Weapons.W01 == true and d.Weapon ~= nil, "régi launcher -> fegyverek")
+	assert(d.WipeVersion == 1 and d.WipeNotice == 2, "wipe jelzők")
+	assert(d.Speed == 0 and d.Rebirths == 0 and next(d.Pets) == nil and next(d.Eggs) == nil, "a haladás nullázódik")
+	assert(d.Cash == start + gift.Cash, "ajándék pénz")
+	assert(#d.Mailbox == #gift.Eggs and d.Titles.Pioneer == true, "ajándék díszek + cím")
+	assert(d.PaidSlots == 1 and d.ProductBuys.SpeedRush == 2 and d.Settings.Lang == "hu", "a Robux-vásárlások és a beállítások megmaradnak")
+	assert(d.XP == nil and d.ClaimedLevel == nil, "nincs több szint")
 
-	-- semmi nem vész el, és nincs két tárgy ugyanazon a helyen
-	local seen, n = {}, 0
-	for _, list in ipairs({ d.Pets, d.Eggs }) do
-		for _, rec in pairs(list) do
-			assert(not seen[rec.Slot], "dupla slot: " .. tostring(rec.Slot))
-			seen[rec.Slot] = true
-			n += 1
-		end
-	end
-	for _ in pairs(d.Overflow) do
-		n += 1
-	end
-	assert(n == 2, "elveszett vagy duplázódott tárgy: " .. n)
+	-- új játékos: nincs értesítés, nincs ajándék
+	local fresh = Profiles._Reconcile(nil)
+	assert(fresh.WipeNotice == nil and fresh.Cash == start, "új profil")
 
 	-- másodszor lefuttatva sem változik (betöltéskor kétszer fut)
 	local again = Profiles._Reconcile(d)
-	assert(again.Cash == 12345 and again.PurchasedSlots == 2 and again.Pets.p1, "a reconcile nem idempotens")
+	assert(again.Cash == d.Cash and #again.Mailbox == #gift.Eggs, "a reconcile nem idempotens")
 
 	print("[ProfilesTest] OK")
 	return true

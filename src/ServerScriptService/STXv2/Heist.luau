@@ -496,15 +496,14 @@ local function rewardOne(p: Player)
 	local s = p and Core.S[p]
 	if p and p.Parent and s then
 		local prof = s.profile
-		local cash = math.floor(60000 * (1 + 0.5 * (prof.Rebirths or 0)) + Data.Level(prof.XP) * 800)
+		local cash = math.floor(60000 * (1 + 0.5 * (prof.Rebirths or 0)))
 		Core.AddCash(p, cash)
-		Core.AddXP(p, 450)
 		prof.Titles["Tree Thief"] = true
 		prof.Stats.TreeHeists = (prof.Stats.TreeHeists or 0) + 1
 		-- V4: fix jutalom (E24 gömbdísz, garantált P28 pet) – nem függ a biomok számától
 		local REWARD_EGG, REWARD_PET = "E24", "P28"
 		local granted = Data.Egg[REWARD_EGG] ~= nil and Eggs.GrantEgg(p, REWARD_EGG, { PetId = Data.Pet[REWARD_PET] and REWARD_PET or nil })
-		Core.Popup(p, { Kind = "BossReward", Cash = cash, XP = 450, Egg = granted and REWARD_EGG or nil, Damage = 0, Name = "The Great Tree" })
+		Core.Popup(p, { Kind = "BossReward", Cash = cash, Egg = granted and REWARD_EGG or nil, Damage = 0, Name = "The Great Tree" })
 		local root = Core.Root(p)
 		Core.Effect("BossDefeat", { Pos = root and root.Position or CENTER })
 	end

@@ -2,7 +2,7 @@
 -- Steal The XMas v2 – Gift Delivery (Economy V3, design/ECONOMY_V3.md 4.)
 -- Második pénzforrás: a hub "Gift Delivery" tábláján felveszel egy megrendelést, a háton vitt
 -- csomagot 3 vásári átadópontra viszed (adott sorrendben), majd visszamész a táblához.
--- Jutalom: min(30 mp referencia-jövedelem, max(20, 30 mp saját pet-alapjövedelem)), +8 XP.
+-- Jutalom: min(30 mp referencia-jövedelem, max(20, 30 mp saját pet-alapjövedelem)).
 -- 10 perces tartós (UTC) cooldown, egyszerre egy feladat; halál/kilépés/lejárat eldobja (pénzvesztés nincs).
 local Players = game:GetService("Players")
 
@@ -289,9 +289,8 @@ function Job.Finish(player: Player, s)
 	s.job = nil -- egyszeri lezárás
 	player:SetAttribute("GiftJob", nil)
 	Core.AddCash(player, cash, "Delivery")
-	Core.AddXP(player, DJ.XP)
 	Core.Effect("Purchase", { UserId = player.UserId })
-	Core.Toast(player, ("Delivery complete! +$%s  +%d XP"):format(Format.Money(cash), DJ.XP), "Good")
+	Core.Toast(player, ("Delivery complete! +$%s"):format(Format.Money(cash)), "Good")
 	Core.Fire("GiftDelivered", player, cash)
 	s.dirty = true
 end

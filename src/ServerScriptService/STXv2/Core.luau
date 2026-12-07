@@ -1,5 +1,5 @@
 --!nonstrict
--- Steal The XMas v2 – shared server state: sessions, remotes, router, cash/XP, notifications.
+-- Steal The XMas v2 – shared server state: sessions, remotes, router, cash, notifications.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local HttpService = game:GetService("HttpService")
@@ -132,39 +132,6 @@ function Core.Spend(player: Player, amount: number): boolean
 	end
 	Core.AddCash(player, -amount)
 	return true
-end
-
-function Core.Level(player: Player): number
-	local s = Core.S[player]
-	return s and Data.Level(s.profile.XP) or 1
-end
-
-function Core.AddXP(player: Player, amount: number)
-	local s = Core.S[player]
-	if not s or amount <= 0 then
-		return
-	end
-	local p = s.profile
-	local before = Data.Level(p.XP)
-	p.XP = math.min(p.XP + amount, Config.Server.MaxXP)
-	local after = Data.Level(p.XP)
-	if after > before then
-		local cash = 0
-		for lv = math.max(before + 1, (p.ClaimedLevel or 1) + 1), after do
-			cash += Data.LevelRow(lv).CashReward
-		end
-		p.ClaimedLevel = math.max(p.ClaimedLevel or 1, after)
-		if cash > 0 then
-			Core.AddCash(player, cash)
-		end
-		Core.Popup(player, { Kind = "LevelUp", Level = after, Cash = cash })
-		Core.Effect("LevelUp", { UserId = player.UserId })
-		local ls = player:FindFirstChild("leaderstats")
-		if ls and ls:FindFirstChild("Level") then
-			ls.Level.Value = after
-		end
-	end
-	s.dirty = true
 end
 
 -- Free pen slot (eggs + pets + reserved), lowest index first.

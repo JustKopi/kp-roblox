@@ -2,7 +2,7 @@
 -- Steal The XMas v2 – húzható trailek. Minden trail futási szorzót ad (SpeedBonus: +x a WalkSpeedhez, Speed.ApplyWalk).
 -- Alapból nincs trail (a régi ingyenes "Snow" trail megszűnt).
 -- A kliens (ClientFX) rajzolja minden játékosra a "Trail" attribútum alapján: többrétegű izzó szalag,
--- részecskék, fény; sebességgel nő a szélesség és a részecskeszám. Unlock: Level / Rebirth / BossKills / Robux (Style).
+-- részecskék, fény; sebességgel nő a szélesség és a részecskeszám. Unlock: Hatches / Rebirth / BossKills / Robux (Style).
 -- Textúrák: csak beépített rbxasset részecskék (nem kell feltöltés).
 local T = {}
 
@@ -62,7 +62,7 @@ T.List = {
 		Desc = "Twin ice runners cut through a spray of blue crystals.",
 		Orbit = { Count = 2, Radius = 1.05, Lift = 0.08, Speed = 0, Size = 0.13, Width = 0.48 },
 		Step = { Count = 3, Texture = "Spark", Lift = -8 },
-		Unlock = { Kind = "Level", Value = 3 },
+		Unlock = { Kind = "Hatches", Value = 5 },
 		Core = { { 0, { 255, 255, 255 } }, { 1, { 120, 210, 255 } } },
 		Glow = { { 0, { 140, 220, 255 } }, { 1, { 40, 90, 255 } } },
 		Particle = { Tex = SPARK, Color = { 200, 240, 255 }, Rate = 18, Size = 0.6, Life = 0.9 },
@@ -79,7 +79,7 @@ T.List = {
 		Desc = "Two peppermint beads braid a red and white candy rope.",
 		Orbit = { Count = 2, Radius = 0.76, Lift = 0.72, Speed = 4.5, Size = 0.28, Width = 0.34 },
 		Step = { Count = 4, Texture = "Spark", Lift = -5 },
-		Unlock = { Kind = "Level", Value = 10 },
+		Unlock = { Kind = "Hatches", Value = 25 },
 		Core = { { 0, { 255, 255, 255 } }, { 0.12, { 255, 255, 255 } }, { 0.13, { 230, 30, 50 } }, { 0.25, { 230, 30, 50 } }, { 0.26, { 255, 255, 255 } }, { 0.38, { 255, 255, 255 } }, { 0.39, { 230, 30, 50 } }, { 0.51, { 230, 30, 50 } }, { 0.52, { 255, 255, 255 } }, { 0.64, { 255, 255, 255 } }, { 0.65, { 230, 30, 50 } }, { 0.77, { 230, 30, 50 } }, { 0.78, { 255, 255, 255 } }, { 1, { 255, 255, 255 } } },
 		Glow = { { 0, { 255, 120, 140 } }, { 1, { 255, 60, 80 } } },
 		Particle = { Tex = SPARK, Color = { 255, 90, 110 }, Rate = 14, Size = 0.5, Life = 0.8 },
@@ -102,7 +102,7 @@ T.List = {
 		Desc = "Polar lanterns weave long curtains of shifting light.",
 		Orbit = { Count = 3, Radius = 1.1, Lift = 0.95, Speed = 1.8, Size = 0.22, Width = 0.85 },
 		Step = { Count = 3, Texture = "Glow", Lift = 3 },
-		Unlock = { Kind = "Level", Value = 25 },
+		Unlock = { Kind = "Hatches", Value = 100 },
 		Hue = true,
 		Core = { { 0, { 120, 255, 200 } }, { 1, { 170, 120, 255 } } },
 		Glow = { { 0, { 60, 255, 170 } }, { 0.5, { 80, 160, 255 } }, { 1, { 200, 80, 255 } } },
@@ -254,7 +254,7 @@ T.List = {
 		Desc = "Two mint-green sparks chase a cherry comet through a tail of crushed candy.",
 		Orbit = { Count = 2, Radius = 1.35, Lift = 0.4, Speed = 4.7, Size = 0.26, Width = 0.34 },
 		Step = { Count = 5, Texture = "Spark", Lift = -4 },
-		Unlock = { Kind = "Level", Value = 40 },
+		Unlock = { Kind = "Rebirth", Value = 2 },
 		Core = {
 			{ 0, { 255, 249, 234 } },
 			{ 0.5, { 255, 54, 91 } },
@@ -281,7 +281,7 @@ T.List = {
 		Desc = "A vanilla flame burns through cinnamon smoke and kicks up crumbs of hot sugar.",
 		Orbit = { Count = 3, Radius = 1.18, Lift = 0.64, Speed = 5.1, Size = 0.29, Width = 0.36 },
 		Step = { Count = 6, Texture = "Cinder", Lift = 6 },
-		Unlock = { Kind = "Level", Value = 50 },
+		Unlock = { Kind = "Rebirth", Value = 4 },
 		Core = {
 			{ 0, { 255, 244, 190 } },
 			{ 0.5, { 255, 173, 61 } },
@@ -495,9 +495,8 @@ end
 -- profil alapján birtokolja-e (szerver és kliens is használja; kliens a state-snapshotból)
 function T.Owned(t, p): boolean
 	local u = t.Unlock
-	if u.Kind == "Level" then
-		-- a rebirth a szintet nullázza: a régi (≤25) szint-trailek megmaradnak, a magasabbakat újra el kell érni
-		return (p.Level or 1) >= u.Value or ((p.Rebirths or 0) > 0 and u.Value <= 25)
+	if u.Kind == "Hatches" then
+		return ((p.Stats and p.Stats.Hatches) or 0) >= u.Value
 	elseif u.Kind == "Rebirth" then
 		return (p.Rebirths or 0) >= u.Value
 	elseif u.Kind == "BossKills" then
@@ -517,8 +516,8 @@ end
 
 function T.UnlockText(t): string
 	local u = t.Unlock
-	if u.Kind == "Level" then
-		return "Reach Level " .. u.Value
+	if u.Kind == "Hatches" then
+		return "Hatch " .. u.Value .. " pets"
 	elseif u.Kind == "Rebirth" then
 		return "Rebirth " .. u.Value .. " time" .. (u.Value > 1 and "s" or "")
 	elseif u.Kind == "BossKills" then

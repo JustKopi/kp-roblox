@@ -85,7 +85,6 @@ runners.Rivalry = function(def)
 		local function win(w, l)
 			if Core.S[w] then
 				Core.AddCash(w, def.WinnerCash)
-				Core.AddXP(w, def.WinnerXP)
 				Eggs.GrantEgg(w, def.WinnerEgg, { PetId = def.WinnerPet })
 				Core.Popup(w, { Kind = "RivalryEnd", Result = "Win", Cash = def.WinnerCash })
 			end
@@ -133,7 +132,6 @@ runners.Snowstorm = function(def)
 		if E.InStorm and not done[player] then
 			done[player] = true
 			Core.AddCash(player, def.CompletionCash)
-			Core.AddXP(player, def.CompletionXP)
 			Core.Toast(player, "Snowstorm bonus! +$" .. def.CompletionCash, "Good")
 		end
 	end
@@ -225,7 +223,6 @@ runners.Stampede = function(def)
 				elseif armed[player] and r.Position.Z <= def.SurvivalCrossingToZ then
 					rewarded[player] = true
 					Core.AddCash(player, def.RewardCash)
-					Core.AddXP(player, def.RewardXP)
 					Core.Toast(player, "Dash complete! +$" .. def.RewardCash, "Good")
 				end
 			end
@@ -244,8 +241,9 @@ runners.TrainParty = function(def)
 		trained[player] = (trained[player] or 0) + dt
 		if not rewarded[player] and trained[player] >= def.ParticipationTrainingSeconds then
 			rewarded[player] = true
-			Core.AddXP(player, def.RewardXP)
-			Core.Toast(player, "Party trainer! +" .. def.RewardXP .. " XP", "Good")
+			local cash = math.max(50, math.floor(Eggs.IncomePerSecond(Core.S[player]) * def.RewardIncomeSeconds))
+			Core.AddCash(player, cash)
+			Core.Toast(player, "Party trainer! +$" .. Core.Format.Money(cash), "Good")
 		end
 	end
 	task.wait(def.DurationSeconds)

@@ -496,11 +496,7 @@ function Eggs.Deposit(player: Player)
 		p.RunNests = p.RunNests or {}
 		p.RunNests[E.NestId] = true
 	end
-	-- delivery XP (by biome of origin)
-	local b = Data.Biome[E.Biome or ""]
-	local xp = b and Config.Economy.DeliveryXPByBiome[b.Index] or Config.Economy.DeliveryXPByBiome[1]
-	Core.AddXP(player, xp)
-	Core.Toast(player, "Ornament placed! +" .. xp .. " XP", "Good")
+	Core.Toast(player, "Ornament placed!", "Good")
 	Core.Effect("Deposit", { Pos = World.Plots[s.plotId].Origin.Position })
 	Core.Fire("Delivered", player, E, source)
 	Eggs.RenderPlot(player)
@@ -798,7 +794,7 @@ function Eggs.IncomePerSecond(s): number
 		end
 	end
 	-- barát-bónusz (Rewards: s.friendMult, max 1.10) × saját fejlődés (szint + Speed)
-	return total * (s.friendMult or 1) * Config.ProgressIncomeMult(Data.Level(p.XP), p.Speed)
+	return total * (s.friendMult or 1)
 end
 
 function Eggs.Collect(player: Player)
@@ -986,7 +982,6 @@ local function secondTick()
 					p.Collection[e.PetId] = true
 					p.Stats.Hatches = (p.Stats.Hatches or 0) + 1
 					p.RunHatches = (p.RunHatches or 0) + 1
-					Core.AddXP(player, Config.Economy.HatchXPByRarity[def.Rarity] or 10)
 					Core.Popup(player, { Kind = "Hatched", PetId = e.PetId, MutationId = e.MutationId, SizeId = e.SizeId, New = first })
 					Core.Effect("Hatch", { Pos = World.Plots[s.plotId].SlotCF[e.Slot].Position, Rarity = def.Rarity })
 					Core.Fire("Hatched", player, e)

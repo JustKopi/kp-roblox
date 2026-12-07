@@ -689,8 +689,7 @@ local function failReward(e, name: string, key: string, cooldown: number)
 				local inc = math.min(Eggs.IncomePerSecond(ps), Config.ReferenceIncome(Config.HighestBiome(p.Speed, p.Rebirths)))
 				local cash = math.max(1, math.floor(inc * F.IncomeSeconds))
 				Core.AddCash(player, cash)
-				Core.AddXP(player, F.XP)
-				Core.Toast(player, ("%s got away! Consolation: $%s and %d XP"):format(name, Format.Money(cash), F.XP), "Info")
+				Core.Toast(player, ("%s got away! Consolation: $%s"):format(name, Format.Money(cash)), "Info")
 			end
 		end
 	end
@@ -710,14 +709,13 @@ local function rewardBoss(e, victory: boolean)
 			if victory and dmg >= goal then
 				local cash = Config.KrampusCash(dmg)
 				Core.AddCash(player, cash)
-				Core.AddXP(player, BOSS.RewardXP)
 				s.profile.Titles[BOSS.ParticipationTitle] = true
 				if player == top then
 					s.profile.Titles[BOSS.TopDamageTitle] = true
 				end
 				s.profile.Stats.BossKills = (s.profile.Stats.BossKills or 0) + 1
 				Eggs.GrantEgg(player, BOSS.RewardEgg)
-				Core.Popup(player, { Kind = "BossReward", Cash = cash, XP = BOSS.RewardXP, Egg = BOSS.RewardEgg, Damage = math.floor(dmg) })
+				Core.Popup(player, { Kind = "BossReward", Cash = cash, Egg = BOSS.RewardEgg, Damage = math.floor(dmg) })
 			elseif victory then
 				Core.Toast(player, ("You dealt %d damage – reward goal was %d. Next time!"):format(dmg, goal), "Warn")
 			end
@@ -863,9 +861,8 @@ local function rewardMini(e, def)
 			if (tonumber(cds[def.Id]) or 0) <= os.time() then
 				cds[def.Id] = os.time() + def.RewardCooldownSeconds
 				Core.AddCash(player, def.RewardCash)
-				Core.AddXP(player, def.RewardXP)
 				Eggs.GrantEgg(player, def.RewardEgg, { PetId = def.GuaranteedPet })
-				Core.Popup(player, { Kind = "BossReward", Cash = def.RewardCash, XP = def.RewardXP, Egg = def.RewardEgg, Damage = math.floor(dmg), Name = def.Name })
+				Core.Popup(player, { Kind = "BossReward", Cash = def.RewardCash, Egg = def.RewardEgg, Damage = math.floor(dmg), Name = def.Name })
 			else
 				Core.Toast(player, def.Name .. " defeated! (reward on cooldown)", "Info")
 			end

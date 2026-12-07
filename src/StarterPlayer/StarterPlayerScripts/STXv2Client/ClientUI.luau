@@ -346,11 +346,7 @@ end
 
 local function buildHUD()
 	local hud = new("Frame", { Parent = gui, Name = "HUD", BackgroundTransparency = 1, AnchorPoint = Vector2.new(0, 1), Size = UDim2.fromOffset(330, 200), Position = UDim2.new(0, 14, 1, -10) })
-	-- szint (kis pirula XP-csíkkal)
-	local lvl = new("Frame", { Parent = hud, BackgroundColor3 = Color3.fromRGB(40, 30, 80), Size = UDim2.fromOffset(200, 28), Position = UDim2.fromOffset(8, 0) }, { corner(14), stroke(OUTLINE, 3, 0) })
-	refs.XPFill = new("Frame", { Parent = lvl, BackgroundColor3 = C.Lilac, Size = UDim2.fromScale(0, 1) }, { corner(14) })
-	refs.Level = label({ Parent = lvl, Text = "Lv 1", Font = HEAD, Size = UDim2.new(1, -12, 1, -6), Position = UDim2.fromOffset(6, 3), AlignX = Enum.TextXAlignment.Center, Stroke = true, MaxText = 18, Z = 2 })
-	refs.Rebirth = label({ Parent = hud, Text = "", Font = BODY, Size = UDim2.fromOffset(110, 22), Position = UDim2.fromOffset(216, 3), Stroke = true, MaxText = 16 })
+	refs.Rebirth = label({ Parent = hud, Text = "", Font = BODY, Size = UDim2.fromOffset(140, 22), Position = UDim2.fromOffset(8, 3), Stroke = true, MaxText = 16 })
 	-- sebesség + edzési ütem
 	refs.Speed = bigStat(hud, 34, ICON.Speed, Color3.fromRGB(205, 130, 255))
 	refs.Rate = label({ Parent = hud, Text = "", Font = HEAD, Color = Color3.fromRGB(255, 235, 90), Size = UDim2.fromOffset(150, 24), Position = UDim2.fromOffset(200, 50), AlignX = Enum.TextXAlignment.Left, Stroke = true, Z = 3 })
@@ -1195,10 +1191,9 @@ local function gearCard(order: number, def, slot: string, s, mode: string)
 	local equipped = (slot == "Weapon" and G.Weapon == def.Id) or (slot == "Snowball" and G.Snowball == def.Id) or (slot == "Special" and G.Special == def.Id)
 	local bName = Config.Biomes[def.RequiredBiome] and Config.Biomes[def.RequiredBiome].Name or "?"
 	local bOk = (s.Biome or 1) >= def.RequiredBiome
-	local lOk = s.Level >= def.RequiredLevel
 	local sub = def.Description .. "\n<font color='#A8E8FF'>" .. gearStats(def, slot) .. "</font>"
 	if not owned then
-		sub ..= ("  <font color='%s'>• %s • Lv %d</font>"):format(bOk and lOk and "#9FE29F" or "#FFB060", bName, def.RequiredLevel)
+		sub ..= ("  <font color='%s'>• %s</font>"):format(bOk and "#9FE29F" or "#FFB060", bName)
 	end
 	local txt, col
 	if owned then
@@ -1209,8 +1204,6 @@ local function gearCard(order: number, def, slot: string, s, mode: string)
 		end
 	elseif not bOk then
 		txt, col = "Locked", Color3.fromRGB(60, 66, 80)
-	elseif not lOk then
-		txt, col = "Lv " .. def.RequiredLevel, Color3.fromRGB(90, 100, 120)
 	else
 		txt = def.Price > 0 and ("$" .. Format.Money(def.Price)) or "Free"
 		col = s.Cash >= def.Price and C.Primary or Color3.fromRGB(90, 100, 120)
@@ -1377,31 +1370,14 @@ renderers.Rebirth = function(s)
 		return
 	end
 	-- mi marad / mi nullázódik
-	local info = label({ Parent = modalBody, Text = "<font color='#FF9A8A'>Resets:</font> Cash, uncollected Cash, Speed\n<font color='#9FE29F'>Keeps:</font> Level, pets, ornaments, slots, hatchers, treadmills, gear, trails, titles", Font = BODY2, Size = UDim2.new(1, 0, 0, 48), Z = 23, Order = 2 })
+	local info = label({ Parent = modalBody, Text = "<font color='#FF9A8A'>Resets:</font> Cash, uncollected Cash, Speed\n<font color='#9FE29F'>Keeps:</font> pets, ornaments, slots, hatchers, treadmills, gear, trails, titles", Font = BODY2, Size = UDim2.new(1, 0, 0, 48), Z = 23, Order = 2 })
 	info.RichText = true
 	info.TextWrapped = true
 	info.TextXAlignment = Enum.TextXAlignment.Center
-	local function row(order, title, have, need, fmt)
-		local ok = have >= need
-		card(order, title, ("%s / %s"):format(fmt(have), fmt(need)), ok and "Done" or "Not yet", ok and Color3.fromRGB(40, 170, 90) or Color3.fromRGB(90, 100, 120), function() end, ok and C.Focus or nil)
-	end
-	local function money(v)
-		return "$" .. Format.Money(v)
-	end
-	local function num(v)
-		return Format.Money(math.floor(v))
-	end
-	row(3, "Speed", q.Have.Speed, q.Speed, num)
-	row(4, "Level", q.Have.Level, q.Level, tostring)
-	row(5, "Cash (incl. uncollected)", q.Have.Cash, q.Cost, money)
-	row(6, "Hatches this run", q.Have.Hatches, q.Hatches, tostring)
-	if q.Biome then
-		local ok = (q.Have.Biome or 1) >= q.Biome
-		card(7, "Reach " .. tostring(q.BiomeName), ok and "Reached!" or ("You are in " .. tostring(Config.Biomes[q.Have.Biome or 1] and Config.Biomes[q.Have.Biome or 1].Name or "?")), ok and "Done" or "Not yet", ok and Color3.fromRGB(40, 170, 90) or Color3.fromRGB(90, 100, 120), function() end, ok and C.Focus or nil)
-	end
-	if q.Nests and q.Nests > 0 then
-		row(8, "Different nests raided in " .. tostring(q.BiomeName), q.Have.Nests or 0, q.Nests, tostring)
-	end
+	local cashOk = q.Have.Cash >= q.Cost
+	card(3, "Cash (incl. uncollected)", ("$%s / $%s"):format(Format.Money(q.Have.Cash), Format.Money(q.Cost)), cashOk and "Done" or "Not yet", cashOk and Color3.fromRGB(40, 170, 90) or Color3.fromRGB(90, 100, 120), function() end, cashOk and C.Focus or nil)
+	local pet = q.PetId and Data.Pet[q.PetId]
+	card(4, ("Give up one %s pet (or rarer)"):format(q.PetRarity), pet and ("Uses: <b>%s</b> (%s). Star a pet to protect it."):format(pet.Name, pet.Rarity) or ("You have no %s pet yet – favorites don't count."):format(q.PetRarity), pet and "Done" or "Not yet", pet and Color3.fromRGB(40, 170, 90) or Color3.fromRGB(90, 100, 120), function() end, pet and Data.RarityColor(pet.Rarity) or nil)
 	-- jutalom
 	local gains = { ("Income x%s"):format(tostring(q.IncomeMult)), ("Training x%s"):format(tostring(q.TrainingMult)), ("+1 Barn Slot (%d bonus total)"):format(q.SlotBonus or 0) }
 	for _, u in ipairs(q.Unlocks or {}) do
@@ -1535,7 +1511,7 @@ renderers.Delivery = function(s)
 	elseif (J.CooldownIn or 0) > 0 then
 		card(2, "Next delivery", "The elves are wrapping new gifts.", Format.Time(J.CooldownIn), Color3.fromRGB(90, 100, 120), function() end)
 	else
-		card(2, "New delivery", ("Reward: $%s  +8 XP"):format(Format.Money(J.Reward or 0)), "Start Delivery", Color3.fromRGB(40, 170, 90), function()
+		card(2, "New delivery", ("Reward: $%s"):format(Format.Money(J.Reward or 0)), "Start Delivery", Color3.fromRGB(40, 170, 90), function()
 			send("JobStart")
 			UI.Close()
 		end, C.Gold)
@@ -2236,7 +2212,7 @@ local function signature(s)
 			table.insert(lk, k)
 		end
 		table.sort(lk)
-		return table.concat({ shopTab, s.TreadmillTier, s.Slots, s.Hatchers, s.HouseTier, s.LauncherTier, s.Level, s.Biome or 1, s.License or 1, table.concat(lk, ","), s.LicenseCredit or 0, string.format("%.2f", s.TrainRate or 0), math.floor(math.log10(math.max(1, s.Cash)) * 20) }, "|")
+		return table.concat({ shopTab, s.TreadmillTier, s.Slots, s.Hatchers, s.HouseTier, s.LauncherTier, s.Biome or 1, s.License or 1, table.concat(lk, ","), s.LicenseCredit or 0, string.format("%.2f", s.TrainRate or 0), math.floor(math.log10(math.max(1, s.Cash)) * 20) }, "|")
 	elseif modalOpen == "Pen" then
 		local parts = { #s.Pets, #s.Eggs, s.Slots }
 		for _, e in ipairs(s.Eggs) do
@@ -2247,7 +2223,7 @@ local function signature(s)
 		return tostring(#s.Collection)
 	elseif modalOpen == "Rebirth" then
 		local q = s.RebirthReq
-		return table.concat({ s.Rebirths, s.Level, q and tostring(q.Ok) or "", q and q.Have.Hatches or 0, q and math.floor(q.Have.Speed / 50) or 0, q and q.Have.Nests or 0, q and q.Have.Biome or 0, q and math.floor(q.Have.Cash / 1000) or 0 }, "|")
+		return table.concat({ s.Rebirths, q and tostring(q.Ok) or "", q and q.PetGUID or "", q and math.floor(q.Have.Cash / 1000) or 0 }, "|")
 	elseif modalOpen == "SellStand" then
 		local q = s.SellQuote
 		return table.concat({ #s.Pets, q and (q.GUID .. q.Token) or "-" }, "|")
@@ -2259,7 +2235,7 @@ local function signature(s)
 				n += 1
 			end
 		end
-		return table.concat({ workshopTab, invTab, n, G.Weapon or "", G.Snowball or "", G.Special or "", s.Level, s.Biome or 1, math.floor(math.log10(math.max(1, s.Cash)) * 20) }, "|")
+		return table.concat({ workshopTab, invTab, n, G.Weapon or "", G.Snowball or "", G.Special or "", s.Biome or 1, math.floor(math.log10(math.max(1, s.Cash)) * 20) }, "|")
 	elseif modalOpen == "Delivery" then
 		local J = s.Job or {}
 		return table.concat({ tostring(J.Active), tostring(J.Return), J.Next or 0, math.floor(J.CooldownIn or 0), math.floor(J.Elapsed or 0), J.Reward or 0 }, "|")
@@ -2407,11 +2383,8 @@ function UI.Popup(d)
 		local size = d.SizeId ~= "Regular" and (d.SizeId .. " ") or ""
 		UI.PlaySound("Level")
 		UI.ShowPopup(d.New and "NEW PET!" or "Ornament Opened!", ("<b>%s%s%s</b>\n%s • $%s/s base"):format(size, mut, pet.Name, pet.Rarity, Format.Money(pet.IncomePerSecond)), Data.RarityColor(pet.Rarity))
-	elseif k == "LevelUp" then
-		UI.PlaySound("Level")
-		UI.Toast(("LEVEL UP! Level %d%s"):format(d.Level, d.Cash > 0 and ("  +$" .. Format.Money(d.Cash)) or ""), "Good")
 	elseif k == "BossReward" then
-		UI.ShowPopup((d.Name or "Krampus") .. " defeated!", ("Damage: %d\n+$%s  •  +%d XP\nReward egg: %s"):format(d.Damage, Format.Money(d.Cash), d.XP, Data.Egg[d.Egg].Name), C.Gold)
+		UI.ShowPopup((d.Name or "Krampus") .. " defeated!", ("Damage: %d\n+$%s\nReward egg: %s"):format(d.Damage, Format.Money(d.Cash), d.Egg and Data.Egg[d.Egg].Name or "-"), C.Gold)
 	elseif k == "Rivalry" then
 		UI.ShowPopup("Neighbor Rivalry!", ("You vs <b>%s</b>!\nDeliver more eggs in %d seconds.\nNest egg +1 • Stolen egg +2"):format(d.Rival, d.Seconds), Color3.fromRGB(255, 120, 140), { { "Let's go!", C.Danger } })
 	elseif k == "RivalryEnd" then
@@ -2505,11 +2478,7 @@ function UI.SetState(s)
 	local frac = math.abs(rate - math.floor(rate + 0.5)) > 0.001
 	refs.Speed.Text = Format.Stable(s.Speed, frac and 1 or 0)
 	refs.Rate.Text = player:GetAttribute("Training") and ("+" .. (frac and string.format("%.1f", rate) or Format.Stable(rate, 0)) .. "/s") or ""
-	local span = s.NextXP and (s.NextXP - s.LevelXP) or 1
-	local into = s.NextXP and (s.XP - s.LevelXP) or 1
-	refs.XPFill.Size = UDim2.fromScale(math.clamp(into / span, 0, 1), 1)
-	refs.Level.Text = s.NextXP and ("Lv %d  •  %s/%s"):format(s.Level, Format.Money(into), Format.Money(span)) or ("Lv %d  •  MAX"):format(s.Level)
-	refs.Rebirth.Text = s.Rebirths > 0 and ("Rebirth %d/5"):format(s.Rebirths) or ""
+	refs.Rebirth.Text = s.Rebirths > 0 and ("Rebirth %d/%d"):format(s.Rebirths, Config.Rebirth.Max) or ""
 	-- jelvények: kelő tojások száma, megvehető fejlesztés
 	local eggs = #s.Eggs
 	refs.PenBadge.Visible = eggs > 0
@@ -2526,7 +2495,7 @@ function UI.SetState(s)
 	end
 	local canBuy = false
 	for _, info in pairs(s.Next or {}) do
-		if type(info) == "table" and info.Price and s.Cash >= info.Price and (not info.Level or s.Level >= info.Level) then
+		if type(info) == "table" and info.Price and s.Cash >= info.Price then
 			canBuy = true
 		end
 	end

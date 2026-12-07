@@ -23,7 +23,6 @@ return {
     ["RewardCashBase"] = 500,
     ["RewardCashPerDamage"] = 2,
     ["RewardCashCap"] = 50000,
-    ["RewardXP"] = 250,
     ["RewardEgg"] = "E26",
     ["RewardEggCount"] = 1,
     ["RewardQueuePriority"] = true,
