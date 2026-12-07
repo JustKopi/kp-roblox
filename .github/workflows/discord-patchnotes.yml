@@ -2,12 +2,16 @@
 # A patchnotes/ mappa minden .md fájlja egy patch note. Az első sora: "publish_at: 2026-12-07T07:10:00Z" (UTC!),
 # a többi a Discordra kerülő szöveg (az első "# " sor lesz a címe). Ha az időpont lejárt, a workflow kiküldi,
 # majd a fájlt átteszi a patchnotes/sent/ mappába, így csak egyszer megy ki.
-# A GitHub ütemezése nem pontos: a kiküldés általában 5–15 percet késhet.
+# A GitHub ütemezése nem pontos: a kiküldés gyakran késik, és a sűrű cron futásai el is maradhatnak.
+# Ezért a main-re pusholt patchnotes/ változás is azonnal elindítja (a már esedékes note-ok rögtön kimennek).
 name: Discord patch notes
 
 on:
   schedule:
     - cron: "*/10 * * * *"
+  push:
+    branches: [main]
+    paths: ["patchnotes/**"]
   workflow_dispatch:
 
 permissions:
