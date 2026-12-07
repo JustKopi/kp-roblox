@@ -1,6 +1,11 @@
 --!nonstrict
 -- Player text and names; preserve English keys and numeric placeholders.
 return {
+    -- ==== 2026-12-07 wipe ====
+    ["Big update – fresh start!"] = "Veľká aktualizácia – nový začiatok!",
+    ["Everyone starts fresh with a new, tougher economy: pets earn more, treadmills give more Speed, guards run faster."] = "Všetci začínajú odznova v novej, ťažšej ekonomike: zvieratká zarábajú viac, bežiace pásy dávajú viac rýchlosti, strážcovia sú rýchlejší.",
+    ["Everyone starts fresh with a new, tougher economy: pets earn more, treadmills give more Speed, guards run faster.\n\nThanks for playing early! Your gift:\n<b>+{1}  •  {2} bonus ornaments  •  {3} min x{4} training</b>"] = "Všetci začínajú odznova v novej, ťažšej ekonomike: zvieratká zarábajú viac, bežiace pásy dávajú viac rýchlosti, strážcovia sú rýchlejší.\n\nĎakujeme, že hráš od začiatku! Tvoj darček:\n<b>+{1}  •  {2} bonusové ozdoby  •  {3} min x{4} tréningu</b>",
+
     ["Shop"] = "Obchod",
     ["Index"] = "Zbierka",
     ["Rebirth"] = "Znovuzrodenie",
@@ -862,6 +867,7 @@ return {
     ["2 hours 2x training, +2 pen slots, 12 hour shield and an exclusive trail."] = "2 hodiny 2x tréning, +2 miesta v ohrade, 12-hodinový štít a exkluzívna stopa.",
 
     _Names = {
+        ["Pioneer"] = "Priekopník",
         ["Instant Hatch"] = "Okamžité liahnutie",
         ["Snow Shield"] = "Snehový štít",
         ["Snow Shield - 15 minutes"] = "Snehový štít - 15 minút",

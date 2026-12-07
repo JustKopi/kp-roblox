@@ -2933,8 +2933,8 @@ local Config = {
     -- játékos tempója; aki ennél gyorsabban fut, a menekülési vonalig (ward) megszökik. Az őr SpeedRatio-szor gyorsabb a
     -- küszöbnél, a késleltetése ebből adódik. RecBuffer: az ajánlott Speed ennyivel a küszöb fölött van (tartalék).
     ["NestGuard"] = {
-        ["Margins"] = { 0.7, 0.8, 0.85 },
-        ["DefaultMargin"] = 0.88,
+        ["Margins"] = { 0.75, 0.85, 0.95 }, -- 2026-12-07: harder (tester outran everything at 18.5k)
+        ["DefaultMargin"] = 1.05,
         ["SpeedRatio"] = 1.15,
         ["ChaseRatio"] = 1, -- az őr tempója a zóna-küszöbhöz képest (a betonplaccig üldöz)
         ["RecBuffer"] = 0.97,
@@ -3013,26 +3013,26 @@ local Config = {
         ["LockHasRobuxUpgrade"] = false,
         -- V4: a "Purchase" a megvett helyek sorszáma (nem a fizikai slot indexe), a rebirth-bónusz nem ugrik át árlépcsőt
         ["SlotUpgrades"] = {
-            { ["Purchase"] = 1, ["Price"] = 200, ["RequiredBiome"] = 1 },
-            { ["Purchase"] = 2, ["Price"] = 1500, ["RequiredBiome"] = 1 },
-            { ["Purchase"] = 3, ["Price"] = 8000, ["RequiredBiome"] = 2 },
-            { ["Purchase"] = 4, ["Price"] = 40000, ["RequiredBiome"] = 2 },
-            { ["Purchase"] = 5, ["Price"] = 200000, ["RequiredBiome"] = 3 },
-            { ["Purchase"] = 6, ["Price"] = 1000000, ["RequiredBiome"] = 3 },
-            { ["Purchase"] = 7, ["Price"] = 5000000, ["RequiredBiome"] = 4 },
-            { ["Purchase"] = 8, ["Price"] = 25000000, ["RequiredBiome"] = 4 },
-            { ["Purchase"] = 9, ["Price"] = 75000000, ["RequiredBiome"] = 5 },
-            { ["Purchase"] = 10, ["Price"] = 150000000, ["RequiredBiome"] = 6 },
-            { ["Purchase"] = 11, ["Price"] = 300000000, ["RequiredBiome"] = 8 },
-            { ["Purchase"] = 12, ["Price"] = 600000000, ["RequiredBiome"] = 10 },
-            { ["Purchase"] = 13, ["Price"] = 1200000000, ["RequiredBiome"] = 12 },
-            { ["Purchase"] = 14, ["Price"] = 2400000000, ["RequiredBiome"] = 15 },
+            { ["Purchase"] = 1, ["Price"] = 300, ["RequiredBiome"] = 1 },
+            { ["Purchase"] = 2, ["Price"] = 2200, ["RequiredBiome"] = 1 },
+            { ["Purchase"] = 3, ["Price"] = 12000, ["RequiredBiome"] = 2 },
+            { ["Purchase"] = 4, ["Price"] = 60000, ["RequiredBiome"] = 2 },
+            { ["Purchase"] = 5, ["Price"] = 300000, ["RequiredBiome"] = 3 },
+            { ["Purchase"] = 6, ["Price"] = 1500000, ["RequiredBiome"] = 3 },
+            { ["Purchase"] = 7, ["Price"] = 7500000, ["RequiredBiome"] = 4 },
+            { ["Purchase"] = 8, ["Price"] = 38000000, ["RequiredBiome"] = 4 },
+            { ["Purchase"] = 9, ["Price"] = 110000000, ["RequiredBiome"] = 5 },
+            { ["Purchase"] = 10, ["Price"] = 220000000, ["RequiredBiome"] = 6 },
+            { ["Purchase"] = 11, ["Price"] = 450000000, ["RequiredBiome"] = 8 },
+            { ["Purchase"] = 12, ["Price"] = 900000000, ["RequiredBiome"] = 10 },
+            { ["Purchase"] = 13, ["Price"] = 1800000000, ["RequiredBiome"] = 12 },
+            { ["Purchase"] = 14, ["Price"] = 3600000000, ["RequiredBiome"] = 15 },
         },
         ["HatcherUpgrades"] = {
-            { ["Hatchers"] = 3, ["Price"] = 30000, ["RequiredBiome"] = 2 },
-            { ["Hatchers"] = 4, ["Price"] = 3000000, ["RequiredBiome"] = 4 },
-            { ["Hatchers"] = 5, ["Price"] = 30000000, ["RequiredBiome"] = 6 },
-            { ["Hatchers"] = 6, ["Price"] = 300000000, ["RequiredBiome"] = 10 },
+            { ["Hatchers"] = 3, ["Price"] = 45000, ["RequiredBiome"] = 2 },
+            { ["Hatchers"] = 4, ["Price"] = 4500000, ["RequiredBiome"] = 4 },
+            { ["Hatchers"] = 5, ["Price"] = 45000000, ["RequiredBiome"] = 6 },
+            { ["Hatchers"] = 6, ["Price"] = 450000000, ["RequiredBiome"] = 10 },
         },
         ["HouseUpgrades"] = {
             {
@@ -3044,14 +3044,14 @@ local Config = {
             {
                 ["Tier"] = 2,
                 ["Name"] = "Holly Lodge",
-                ["Price"] = 2000000,
+                ["Price"] = 3000000,
                 ["RequiredBiome"] = 3,
                 ["IncomeMultiplier"] = 1.1,
             },
             {
                 ["Tier"] = 3,
                 ["Name"] = "Aurora Lodge",
-                ["Price"] = 80000000,
+                ["Price"] = 120000000,
                 ["RequiredBiome"] = 5,
                 ["IncomeMultiplier"] = 1.25,
             },
@@ -4025,21 +4025,21 @@ end
 -- Aktív alapmunka/s egy tevékenységhez ("Pad" | "Loop" | "Run" | nil)
 -- V4 edzési licencek (biomonként végleges; B1 ingyenes). A régi T1–T6 futópad csak modell/tulajdon, szorzót nem ad.
 Config.TrainingLicenses = {
-    { ["Biome"] = 1, ["WorkPerSecond"] = 0.8, ["Price"] = 0, ["RequiredLevel"] = 1 },
-    { ["Biome"] = 2, ["WorkPerSecond"] = 2, ["Price"] = 2160, ["RequiredLevel"] = 1 },
-    { ["Biome"] = 3, ["WorkPerSecond"] = 10, ["Price"] = 28800, ["RequiredLevel"] = 1 },
-    { ["Biome"] = 4, ["WorkPerSecond"] = 40, ["Price"] = 312000, ["RequiredLevel"] = 1 },
-    { ["Biome"] = 5, ["WorkPerSecond"] = 90, ["Price"] = 3300000, ["RequiredLevel"] = 1 },
-    { ["Biome"] = 6, ["WorkPerSecond"] = 120, ["Price"] = 4320000, ["RequiredLevel"] = 1 },
-    { ["Biome"] = 7, ["WorkPerSecond"] = 160, ["Price"] = 6480000, ["RequiredLevel"] = 1 },
-    { ["Biome"] = 8, ["WorkPerSecond"] = 200, ["Price"] = 9720000, ["RequiredLevel"] = 1 },
-    { ["Biome"] = 9, ["WorkPerSecond"] = 240, ["Price"] = 14580000, ["RequiredLevel"] = 1 },
-    { ["Biome"] = 10, ["WorkPerSecond"] = 280, ["Price"] = 21870000, ["RequiredLevel"] = 1 },
-    { ["Biome"] = 11, ["WorkPerSecond"] = 320, ["Price"] = 32805000, ["RequiredLevel"] = 1 },
-    { ["Biome"] = 12, ["WorkPerSecond"] = 360, ["Price"] = 49207680, ["RequiredLevel"] = 1 },
-    { ["Biome"] = 13, ["WorkPerSecond"] = 400, ["Price"] = 73811160, ["RequiredLevel"] = 1 },
-    { ["Biome"] = 14, ["WorkPerSecond"] = 440, ["Price"] = 110716920, ["RequiredLevel"] = 1 },
-    { ["Biome"] = 15, ["WorkPerSecond"] = 480, ["Price"] = 166075200, ["RequiredLevel"] = 1 },
+    { ["Biome"] = 1, ["WorkPerSecond"] = 1.2, ["Price"] = 0, ["RequiredLevel"] = 1 },
+    { ["Biome"] = 2, ["WorkPerSecond"] = 3, ["Price"] = 6500, ["RequiredLevel"] = 1 },
+    { ["Biome"] = 3, ["WorkPerSecond"] = 15, ["Price"] = 86000, ["RequiredLevel"] = 1 },
+    { ["Biome"] = 4, ["WorkPerSecond"] = 60, ["Price"] = 940000, ["RequiredLevel"] = 1 },
+    { ["Biome"] = 5, ["WorkPerSecond"] = 135, ["Price"] = 9900000, ["RequiredLevel"] = 1 },
+    { ["Biome"] = 6, ["WorkPerSecond"] = 180, ["Price"] = 13000000, ["RequiredLevel"] = 1 },
+    { ["Biome"] = 7, ["WorkPerSecond"] = 240, ["Price"] = 19000000, ["RequiredLevel"] = 1 },
+    { ["Biome"] = 8, ["WorkPerSecond"] = 300, ["Price"] = 29000000, ["RequiredLevel"] = 1 },
+    { ["Biome"] = 9, ["WorkPerSecond"] = 360, ["Price"] = 44000000, ["RequiredLevel"] = 1 },
+    { ["Biome"] = 10, ["WorkPerSecond"] = 420, ["Price"] = 66000000, ["RequiredLevel"] = 1 },
+    { ["Biome"] = 11, ["WorkPerSecond"] = 480, ["Price"] = 98000000, ["RequiredLevel"] = 1 },
+    { ["Biome"] = 12, ["WorkPerSecond"] = 540, ["Price"] = 150000000, ["RequiredLevel"] = 1 },
+    { ["Biome"] = 13, ["WorkPerSecond"] = 600, ["Price"] = 220000000, ["RequiredLevel"] = 1 },
+    { ["Biome"] = 14, ["WorkPerSecond"] = 660, ["Price"] = 330000000, ["RequiredLevel"] = 1 },
+    { ["Biome"] = 15, ["WorkPerSecond"] = 720, ["Price"] = 500000000, ["RequiredLevel"] = 1 },
 }
 Config.TrainingActivity = { Pad = 1, Loop = 1.1, Run = 0.7, Idle = 0.08 }
 Config.TrainingCapMultiplier = 4.125
@@ -4338,6 +4338,20 @@ do
             w.Offset = { w.Offset[1], w.Offset[2], (z1 + zMax) / 2 }
         elseif w.Name == "North" then
             w.Offset = { w.Offset[1], w.Offset[2], zMax + 2 }
+        end
+    end
+end
+
+-- 2026-12-07 economy pass (playtest): pets earn 2x. Scaled once here so every reader
+-- (income, sell price, Index, popups, cash products) stays consistent with the per-pet files.
+do
+    local k = 2
+    for _, pet in ipairs(Config.Pets) do
+        pet.IncomePerSecond *= k
+    end
+    for _, t in ipairs({ Config.Economy.ReferenceIncomeByBiome, Config.Economy.PetSell.CapByOriginBiome }) do
+        for i, v in ipairs(t) do
+            t[i] = v * k
         end
     end
 end

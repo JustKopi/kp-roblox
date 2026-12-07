@@ -1,6 +1,11 @@
 --!nonstrict
 -- Player text and names; preserve English keys and numeric placeholders.
 return {
+    -- ==== 2026-12-07 wipe ====
+    ["Big update – fresh start!"] = "Большое обновление – новый старт!",
+    ["Everyone starts fresh with a new, tougher economy: pets earn more, treadmills give more Speed, guards run faster."] = "Все начинают заново в новой, более сложной экономике: питомцы приносят больше, беговые дорожки дают больше скорости, стражи бегают быстрее.",
+    ["Everyone starts fresh with a new, tougher economy: pets earn more, treadmills give more Speed, guards run faster.\n\nThanks for playing early! Your gift:\n<b>+{1}  •  {2} bonus ornaments  •  {3} min x{4} training</b>"] = "Все начинают заново в новой, более сложной экономике: питомцы приносят больше, беговые дорожки дают больше скорости, стражи бегают быстрее.\n\nСпасибо, что играл с самого начала! Твой подарок:\n<b>+{1}  •  {2} бонусных шаров  •  {3} мин x{4} тренировки</b>",
+
     ["Shop"] = "Магазин",
     ["Index"] = "Коллекция",
     ["Rebirth"] = "Перерождение",
@@ -862,6 +867,7 @@ return {
     ["2 hours 2x training, +2 pen slots, 12 hour shield and an exclusive trail."] = "2 часа 2x тренировки, +2 места в загоне, щит на 12 часов и эксклюзивный след.",
 
     _Names = {
+        ["Pioneer"] = "Первопроходец",
         ["Instant Hatch"] = "Мгновенное вылупление",
         ["Snow Shield"] = "Снежный щит",
         ["Snow Shield - 15 minutes"] = "Снежный щит - 15 минут",

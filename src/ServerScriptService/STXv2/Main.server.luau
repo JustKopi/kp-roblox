@@ -362,6 +362,16 @@ local function onPlayerAdded(player: Player)
 	else
 		task.delay(Config.Monetization.StarterOffer.DelaySeconds, starterOffer, player)
 	end
+	-- 2026-12-07 wipe: one-time notice (+ gift summary) for players who had progress
+	if profile.WipeNotice then
+		local g = Profiles.WipeGifts[profile.WipeNotice]
+		profile.WipeNotice = nil
+		task.delay(3, function()
+			if player.Parent then
+				Core.Popup(player, { Kind = "Wipe", Cash = g and g.Cash or 0, Eggs = g and #g.Eggs or 0, Minutes = g and g.BoostSeconds // 60 or 0 })
+			end
+		end)
+	end
 	-- offline jövedelem: a távollét alatt is termelnek a háziállatok (csökkentett rátával, plafonnal)
 	local B = Config.Base
 	if B.OfflineIncomeEnabled and type(profile.SavedAt) == "number" then

@@ -8,6 +8,11 @@
 -- Mentés után a Rojo szinkronizálja a fájlt a Studióval. A módosítás a következő Play
 -- indításakor látszik; az éles játékban közzététel után, új szerveren jelenik meg.
 return {
+    -- ==== 2026-12-07 wipe ====
+    ["Big update – fresh start!"] = "Nagy frissítés – új kezdet!",
+    ["Everyone starts fresh with a new, tougher economy: pets earn more, treadmills give more Speed, guards run faster."] = "Mindenki újrakezdi egy új, keményebb gazdaságban: a petek többet termelnek, a futópadok több sebességet adnak, az őrök gyorsabbak.",
+    ["Everyone starts fresh with a new, tougher economy: pets earn more, treadmills give more Speed, guards run faster.\n\nThanks for playing early! Your gift:\n<b>+{1}  •  {2} bonus ornaments  •  {3} min x{4} training</b>"] = "Mindenki újrakezdi egy új, keményebb gazdaságban: a petek többet termelnek, a futópadok több sebességet adnak, az őrök gyorsabbak.\n\nKöszönjük, hogy korán játszottál! Az ajándékod:\n<b>+{1}  •  {2} bónusz dísz  •  {3} perc x{4} edzés</b>",
+
 
     -- ==== HUD ====
     ["Return"] = "Vissza",
@@ -896,6 +901,7 @@ return {
     ["2 hours 2x training, +2 pen slots, 12 hour shield and an exclusive trail."] = "2 óra 2x edzés, +2 karámhely, 12 órás pajzs és egy exkluzív csík.",
 
     _Names = {
+        ["Pioneer"] = "Úttörő",
         ["Instant Hatch"] = "Azonnali keltetés",
         ["Snow Shield"] = "Hópajzs",
         ["Snow Shield - 15 minutes"] = "Hópajzs - 15 perc",

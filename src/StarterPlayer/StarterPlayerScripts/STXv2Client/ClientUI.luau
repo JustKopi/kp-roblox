@@ -216,6 +216,11 @@ end
 UI.Panel = panel
 
 -- Sounds ---------------------------------------------------------------------------------------------
+-- hangeffektek közös csoportja (a beállításokban állítható)
+local sfxGroup = Instance.new("SoundGroup")
+sfxGroup.Name = "STXSfx"
+sfxGroup.Volume = 1
+sfxGroup.Parent = game:GetService("SoundService")
 local sounds = {}
 local function sound(id: string, vol: number?)
 	local s = new("Sound", { SoundId = id, Volume = vol or 0.5, SoundGroup = sfxGroup, Parent = game:GetService("SoundService") })
@@ -256,11 +261,6 @@ local musicLevel = 0.6 -- 0..1 (beállítások)
 local MUSIC_VOLUME = MUSIC_MAX * musicLevel
 local musicOn = true
 local music = nil
--- hangeffektek közös csoportja (a beállításokban állítható)
-local sfxGroup = Instance.new("SoundGroup")
-sfxGroup.Name = "STXSfx"
-sfxGroup.Volume = 1
-sfxGroup.Parent = game:GetService("SoundService")
 local function startMusic()
 	if music then
 		return
@@ -2417,6 +2417,12 @@ function UI.Popup(d)
 	elseif k == "RivalryEnd" then
 		local t = d.Result == "Win" and "You won the Rivalry!" or (d.Result == "Tie" and "It's a tie!" or "Rival won this time")
 		UI.ShowPopup(t, d.Result == "Win" and ("+$%d and a bonus ornament!"):format(d.Cash) or (d.Cash > 0 and ("+$%d for joining in!"):format(d.Cash) or "Better luck next time!"), C.Gold)
+	elseif k == "Wipe" then
+		local body = "Everyone starts fresh with a new, tougher economy: pets earn more, treadmills give more Speed, guards run faster."
+		if d.Cash > 0 then
+			body ..= ("\n\nThanks for playing early! Your gift:\n<b>+$%s  •  %d bonus ornaments  •  %d min x2 training</b>"):format(Format.Money(d.Cash), d.Eggs, d.Minutes)
+		end
+		UI.ShowPopup("Big update – fresh start!", body, C.Gold, { { "Let's go!", C.Primary } })
 	elseif k == "Welcome" then
 		UI.ShowPopup("Welcome to Steal The XMas!", "Train your <b>Speed</b> on treadmills, run into the wild biomes, steal Christmas ornaments and bring them home to hatch pets that earn Cash!", C.Gold, { { "Let's play!", C.Primary } })
 	elseif k == "TutorialDone" then

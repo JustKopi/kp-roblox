@@ -18,6 +18,7 @@ function Profiles.Default()
 	local st = Config.Starting
 	return {
 		SchemaVersion = P.SchemaVersion,
+		WipeVersion = 1, -- keep equal to WIPE_VERSION below
 		Cash = st.Cash,
 		Uncollected = 0,
 		XP = 0,
@@ -90,10 +91,69 @@ function Profiles.Default()
 	}
 end
 
+-- 2026-12-07 economy wipe: progress resets, Robux purchases and settings stay, veterans get a gift.
+local WIPE_VERSION = 1
+local WIPE_KEEP = {
+	"Settings", "MusicOff", "TutorialStep", "ProcessedReceipts", "ProductBuys", "PaidSlots", "LegacyExtraSlots",
+	"SecondChances", "ShieldUntil", "HatchTokens", "HatchAllTokens", "StarterPackBought", "MegaPackBought",
+	"RedeemedCodes", "Invited", "InvitedBonus", "FirstJoin", "Titles", "Styles", "Trail", "TrailPicked", "BoostSeconds",
+}
+-- tier by old wealth: 1 = reached B3 or paid for something, 2 = B5 or a rebirth, 3 = 3+ rebirths
+local WIPE_GIFTS = {
+	{ Cash = 5000, BoostSeconds = 1800, Eggs = { "E05" } },
+	{ Cash = 50000, BoostSeconds = 3600, Eggs = { "E09", "E10" }, Title = "Pioneer" },
+	{ Cash = 250000, BoostSeconds = 7200, Eggs = { "E14", "E15" }, Title = "Pioneer" },
+}
+
+Profiles.WipeGifts = WIPE_GIFTS
+
+local function wipeTier(old): number
+	local r = tonumber(old.Rebirths) or 0
+	local sp = tonumber(old.Speed) or 0
+	if r >= 3 then
+		return 3
+	elseif r >= 1 or sp >= 14000 then
+		return 2
+	elseif sp >= 2000 or (type(old.ProductBuys) == "table" and next(old.ProductBuys) ~= nil) then
+		return 1
+	end
+	return 0
+end
+
+local function wipe(old)
+	local data = Profiles.Default()
+	for _, k in ipairs(WIPE_KEEP) do
+		if old[k] ~= nil and type(old[k]) == type(data[k]) then
+			data[k] = old[k]
+		end
+	end
+	local hadProgress = (tonumber(old.Speed) or 0) > 0 or (tonumber(old.Rebirths) or 0) > 0
+		or (type(old.Pets) == "table" and next(old.Pets) ~= nil)
+	local tier = wipeTier(old)
+	local gift = WIPE_GIFTS[tier]
+	if gift then
+		data.Cash += gift.Cash
+		data.BoostSeconds += gift.BoostSeconds
+		for _, id in ipairs(gift.Eggs) do
+			table.insert(data.Mailbox, { EggId = id, At = os.time() })
+		end
+		if gift.Title then
+			data.Titles[gift.Title] = true
+		end
+	end
+	if hadProgress or gift then
+		data.WipeNotice = tier
+	end
+	return data
+end
+
 local function reconcile(data)
 	local def = Profiles.Default()
 	if type(data) ~= "table" then
 		return def
+	end
+	if data.WipeVersion ~= WIPE_VERSION then
+		data = wipe(data)
 	end
 	-- V2 -> V3 migráció: a meglévő haladás megmarad, csak a legacy jelzőt kapja meg
 	if data.EconomyVersion == nil then
