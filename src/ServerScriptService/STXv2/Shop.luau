@@ -84,6 +84,24 @@ local function buy(player: Player, payload, s)
 	s.dirty = true
 end
 
+-- A pajta előtti futópadok kinézete: a legjobb edzés-bérlet futópadja + tábla a futópad-szinttel
+function Shop.RefreshPads(player: Player)
+	local s = Core.S[player]
+	if not s or not s.plotId then
+		return
+	end
+	local best
+	for _, e in ipairs(Config.Monetization.Entries) do
+		if e.Type == "GamePass" and e.TrainingMultiplier and (s.passMult or 1) >= e.TrainingMultiplier then
+			if not best or e.TrainingMultiplier > best.TrainingMultiplier then
+				best = e
+			end
+		end
+	end
+	local level = Config.ActiveLicense(s.profile.Licenses, s.profile.Speed, s.profile.Rebirths)
+	require(script.Parent.World).SkinPlotPads(s.plotId, best, level)
+end
+
 -- V4 edzési licenc vásárlása (biomonként egyszer; a régi futópad-költés jóváírásként levonódik)
 local function buyLicense(player: Player, payload, s)
 	local p = s.profile
@@ -113,6 +131,7 @@ local function buyLicense(player: Player, payload, s)
 	Core.Toast(player, ("Treadmill Lv %d! %s work/s"):format(i, Format.Money(L.WorkPerSecond)), "Good")
 	Core.Effect("Purchase", { UserId = player.UserId })
 	Core.Fire("Upgraded", player, "License")
+	Shop.RefreshPads(player)
 	s.dirty = true
 end
 
@@ -491,6 +510,7 @@ local function grant(player: Player, entry, mock: boolean, quiet: boolean?)
 		if entry.TrainingMultiplier then
 			s.passMult = math.max(s.passMult or 1, entry.TrainingMultiplier)
 			toast(entry.Name .. " active: training x" .. entry.TrainingMultiplier .. "!")
+			Shop.RefreshPads(player)
 		elseif entry.HatchSpeed then
 			toast("Fast Hatch active: ornaments hatch 2x faster!")
 		elseif entry.ExtraHatchers then

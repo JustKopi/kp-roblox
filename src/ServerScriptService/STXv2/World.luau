@@ -131,6 +131,75 @@ function World.PaidPadOffset(tier: number): number
 	return 34 + (tier - 1) * 14
 end
 
+-- egy Robux-futópad modellje (a hub szorzós padjai és a bérletes játékos pajta előtti padjai is ezt kapják)
+function World.PaidPadModel(e): Model
+	local col = RB.RGB(e.Color or { 255, 200, 60 })
+	local m = stxModel(e.Tier % 2 == 1 and "Treadmill_Peppermint" or "Treadmill_Aurora", "PaidTreadmill") or RB.Get("PaidTreadmill", Config.Models.PaidTreadmill, 7.5)
+	if m:FindFirstChild("Treads") then
+		-- új modell: saját színvilága marad, a szint színét a fény és a tábla adja
+	elseif not m:GetAttribute("AI") then
+		RB.SetColor(m, col, Enum.Material.Metal, { Frame = true, RailL = true, RailR = true })
+	elseif e.Tier > 1 then
+		for _, d in ipairs(m:GetDescendants()) do
+			if d:IsA("MeshPart") then
+				d.TextureID = ""
+				d.Color = col
+				d.Material = Enum.Material.Metal
+			end
+		end
+	end
+	return m
+end
+
+-- A pajta előtti saját futópadok a megvett fejlesztést mutatják: Robux-bérletnél a bérlet futópadja, és
+-- mindig egy tábla a futópad-szinttel (és a szorzóval). passEntry: a legjobb edzés-bérlet (nil = nincs), level: Lv.
+function World.SkinPlotPads(plotId: number, passEntry, level: number?)
+	local plot = World.Plots[plotId]
+	if not plot or not plot.PadSpots then
+		return
+	end
+	local skin = passEntry and passEntry.Id or "Default"
+	local Style = require(script.Parent.Style)
+	for _, spot in ipairs(plot.PadSpots) do
+		local pad = spot.Pad
+		if spot.Skin ~= skin then
+			spot.Skin = skin
+			local m
+			if passEntry then
+				m = World.PaidPadModel(passEntry)
+			else
+				m = stxModel("Treadmill_Fir", "Treadmill") or RB.Get("Treadmill", Config.Models.Treadmill1, 7)
+			end
+			if pad.Model then
+				pad.Model:Destroy()
+			end
+			-- szalag-horgony és ütközők csak az új modellre (ideiglenes mappában, hogy a telek többi modelljét ne érintse)
+			local tmp = Instance.new("Folder")
+			place(m, spot.Pos, spot.Yaw, tmp)
+			Style.Belts(tmp)
+			Style.Colliders(tmp)
+			m.Parent = spot.Folder
+			tmp:Destroy()
+			pad.Model = m
+			spot.Tag = nil
+		end
+		-- tábla: "Lv 5" / "Lv 5 • x3"
+		local txt = ""
+		if level and level >= 1 then
+			txt = ("Treadmill Lv %d"):format(level) .. (passEntry and (" • x" .. passEntry.TrainingMultiplier) or "")
+		end
+		if not spot.Tag or not spot.Tag.Parent then
+			local anchor = pad.Model.PrimaryPart or pad.Model:FindFirstChildWhichIsA("BasePart", true)
+			if anchor then
+				local bb = RB.Billboard(anchor, 7, 200, 30, 60)
+				spot.Tag = RB.Label(bb, txt, passEntry and RB.RGB(passEntry.Color or { 255, 200, 60 }) or PALETTE.Snow, 22)
+			end
+		elseif spot.Tag.Text ~= txt then
+			spot.Tag.Text = txt
+		end
+	end
+end
+
 -- "TRAIN YOUR SPEED" kapu: két cukorbot-csíkos oszlop, fenyőzöld felső gerenda a felirattal, aranygömbök
 function World.TrainingGate(parent: Instance, center: Vector3, width: number)
 	local Arches = require(script.Parent.Arches)
@@ -288,11 +357,14 @@ local function buildPlot(def, parent)
 	end
 	-- saját futópadok a pajtakapu előtt: csak a telek gazdája edz rajtuk (Speed.ZoneAt: PlotTraining<id>)
 	local yaw = math.rad(def.Yaw or 0)
+	plot.PadSpots = {}
 	for i, off in ipairs(Config.Base.PlotTreadmills) do
 		local cf = origin * CFrame.new(V3(off))
 		local m = stxModel("Treadmill_Fir", "Treadmill") or RB.Get("Treadmill", Config.Models.Treadmill1, 7)
 		place(m, { cf.X, 0, cf.Z }, math.deg(yaw), f) -- a szalag a kapura merőleges, a futó a pajta felé néz
-		table.insert(World.Pads, { Model = m, Paid = false, Plot = def.Id, Index = i })
+		local pad = { Model = m, Paid = false, Plot = def.Id, Index = i }
+		table.insert(World.Pads, pad)
+		plot.PadSpots[i] = { Pos = { cf.X, 0, cf.Z }, Yaw = math.deg(yaw), Folder = f, Pad = pad, Skin = "Default" }
 		local turned = math.abs(math.sin(yaw)) > 0.5 -- ±90°: a zóna X/Z mérete felcserélődik
 		local size = turned and { 18, 12, 12 } or { 12, 12, 18 }
 		local zp = zonePart("PlotTraining" .. def.Id, { cf.X, 6, cf.Z }, size, f)
@@ -623,20 +695,7 @@ function World.Build()
 	local col = RB.RGB(e.Color or { 255, 200, 60 })
 	local off = World.PaidPadOffset(e.Tier)
 	for _, x in ipairs({ -off, off }) do
-		local m = stxModel(e.Tier % 2 == 1 and "Treadmill_Peppermint" or "Treadmill_Aurora", "PaidTreadmill") or RB.Get("PaidTreadmill", Config.Models.PaidTreadmill, 7.5)
-		if m:FindFirstChild("Treads") then
-			-- új modell: saját színvilága marad, a szint színét a fény és a tábla adja
-		elseif not m:GetAttribute("AI") then
-			RB.SetColor(m, col, Enum.Material.Metal, { Frame = true, RailL = true, RailR = true })
-		elseif e.Tier > 1 then
-			for _, d in ipairs(m:GetDescendants()) do
-				if d:IsA("MeshPart") then
-					d.TextureID = ""
-					d.Color = col
-					d.Material = Enum.Material.Metal
-				end
-			end
-		end
+		local m = World.PaidPadModel(e)
 		place(m, { x, 0, -440 }, 0, training)
 		local glow = Instance.new("PointLight")
 		glow.Color = col

@@ -53,7 +53,7 @@ local Config = {
     },
     ["Speed"] = {
         ["Start"] = 0,
-        ["Cap"] = 60000, -- V4: B15 54000 Speedet kér
+        ["Cap"] = 200000, -- 2026-12-07: 200k (B15 165k Speedet kér)
         ["BaseWalkSpeed"] = 22,
         ["SqrtFactor"] = 1.3,
         ["MaxWalkBonus"] = 130,
@@ -264,7 +264,7 @@ local Config = {
             ["ZMax"] = 1600,
             ["Position"] = { 0, -1, 1200.0 },
             ["Size"] = { 480, 2, 800 },
-            ["RequiredSpeed"] = 400,
+            ["RequiredSpeed"] = 500,
             ["RequiredRebirth"] = 0,
             ["GatePosition"] = { 0, 10, 800 },
             ["GateSize"] = { 480, 20, 2 },
@@ -383,7 +383,7 @@ local Config = {
             ["ZMax"] = 2600,
             ["Position"] = { 0, -1, 2100.0 },
             ["Size"] = { 480, 2, 1000 },
-            ["RequiredSpeed"] = 2000,
+            ["RequiredSpeed"] = 2500,
             ["RequiredRebirth"] = 0,
             ["GatePosition"] = { 0, 10, 1600 },
             ["GateSize"] = { 480, 20, 2 },
@@ -502,7 +502,7 @@ local Config = {
             ["ZMax"] = 3800,
             ["Position"] = { 0, -1, 3200.0 },
             ["Size"] = { 480, 2, 1200 },
-            ["RequiredSpeed"] = 6000,
+            ["RequiredSpeed"] = 8000,
             ["RequiredRebirth"] = 0,
             ["GatePosition"] = { 0, 10, 2600 },
             ["GateSize"] = { 480, 20, 2 },
@@ -621,7 +621,7 @@ local Config = {
             ["ZMax"] = 5200,
             ["Position"] = { 0, -1, 4500.0 },
             ["Size"] = { 480, 2, 1400 },
-            ["RequiredSpeed"] = 14000,
+            ["RequiredSpeed"] = 18000,
             ["RequiredRebirth"] = 0,
             ["GatePosition"] = { 0, 10, 3800 },
             ["GateSize"] = { 480, 20, 2 },
@@ -740,7 +740,7 @@ local Config = {
             ["ZMax"] = 6200,
             ["Position"] = { 0, -1, 5700.0 },
             ["Size"] = { 480, 2, 1000 },
-            ["RequiredSpeed"] = 18000,
+            ["RequiredSpeed"] = 26000,
             ["RequiredRebirth"] = 5,
             ["GatePosition"] = { 0, 10, 5200 },
             ["GateSize"] = { 480, 20, 2 },
@@ -945,7 +945,7 @@ local Config = {
             ["ZMax"] = 7200,
             ["Position"] = { 0, -1, 6700.0 },
             ["Size"] = { 480, 2, 1000 },
-            ["RequiredSpeed"] = 22000,
+            ["RequiredSpeed"] = 35000,
             ["RequiredRebirth"] = 6,
             ["GatePosition"] = { 0, 10, 6200 },
             ["GateSize"] = { 480, 20, 2 },
@@ -1150,7 +1150,7 @@ local Config = {
             ["ZMax"] = 8200,
             ["Position"] = { 0, -1, 7700.0 },
             ["Size"] = { 480, 2, 1000 },
-            ["RequiredSpeed"] = 26000,
+            ["RequiredSpeed"] = 45000,
             ["RequiredRebirth"] = 7,
             ["GatePosition"] = { 0, 10, 7200 },
             ["GateSize"] = { 480, 20, 2 },
@@ -1355,7 +1355,7 @@ local Config = {
             ["ZMax"] = 9200,
             ["Position"] = { 0, -1, 8700.0 },
             ["Size"] = { 480, 2, 1000 },
-            ["RequiredSpeed"] = 30000,
+            ["RequiredSpeed"] = 56000,
             ["RequiredRebirth"] = 8,
             ["GatePosition"] = { 0, 10, 8200 },
             ["GateSize"] = { 480, 20, 2 },
@@ -1560,7 +1560,7 @@ local Config = {
             ["ZMax"] = 10200,
             ["Position"] = { 0, -1, 9700.0 },
             ["Size"] = { 480, 2, 1000 },
-            ["RequiredSpeed"] = 34000,
+            ["RequiredSpeed"] = 68000,
             ["RequiredRebirth"] = 9,
             ["GatePosition"] = { 0, 10, 9200 },
             ["GateSize"] = { 480, 20, 2 },
@@ -1765,7 +1765,7 @@ local Config = {
             ["ZMax"] = 11200,
             ["Position"] = { 0, -1, 10700.0 },
             ["Size"] = { 480, 2, 1000 },
-            ["RequiredSpeed"] = 38000,
+            ["RequiredSpeed"] = 82000,
             ["RequiredRebirth"] = 10,
             ["GatePosition"] = { 0, 10, 10200 },
             ["GateSize"] = { 480, 20, 2 },
@@ -1970,7 +1970,7 @@ local Config = {
             ["ZMax"] = 12200,
             ["Position"] = { 0, -1, 11700.0 },
             ["Size"] = { 480, 2, 1000 },
-            ["RequiredSpeed"] = 42000,
+            ["RequiredSpeed"] = 98000,
             ["RequiredRebirth"] = 11,
             ["GatePosition"] = { 0, 10, 11200 },
             ["GateSize"] = { 480, 20, 2 },
@@ -2175,7 +2175,7 @@ local Config = {
             ["ZMax"] = 13200,
             ["Position"] = { 0, -1, 12700.0 },
             ["Size"] = { 480, 2, 1000 },
-            ["RequiredSpeed"] = 46000,
+            ["RequiredSpeed"] = 118000,
             ["RequiredRebirth"] = 12,
             ["GatePosition"] = { 0, 10, 12200 },
             ["GateSize"] = { 480, 20, 2 },
@@ -2380,7 +2380,7 @@ local Config = {
             ["ZMax"] = 14200,
             ["Position"] = { 0, -1, 13700.0 },
             ["Size"] = { 480, 2, 1000 },
-            ["RequiredSpeed"] = 50000,
+            ["RequiredSpeed"] = 140000,
             ["RequiredRebirth"] = 13,
             ["GatePosition"] = { 0, 10, 13200 },
             ["GateSize"] = { 480, 20, 2 },
@@ -2585,7 +2585,7 @@ local Config = {
             ["ZMax"] = 15200,
             ["Position"] = { 0, -1, 14700.0 },
             ["Size"] = { 480, 2, 1000 },
-            ["RequiredSpeed"] = 54000,
+            ["RequiredSpeed"] = 165000,
             ["RequiredRebirth"] = 14,
             ["GatePosition"] = { 0, 10, 14200 },
             ["GateSize"] = { 480, 20, 2 },
@@ -2934,6 +2934,16 @@ local Config = {
         ["RecBuffer"] = 0.97,
         ["ReactionSeconds"] = 0.4, -- a felvétel után ennyi idő, mire a játékos elindul
         ["MinDelay"] = 0.8, -- az őr legalább ennyit vár (riadó-animáció), mielőtt üldözni kezd
+        -- 2026-12-07: ettől a biomtól az őr nagyobbat sprintel, és üldözésenként CatchChance eséllyel feldühödik:
+        -- ilyenkor a tempója a következő zóna küszöbén Regular díszt vivő játékosé × EnragedOverNext, vagyis
+        -- mindenkit utolér, aki a következő zóna küszöbe alatt van (a betonplaccig).
+        ["VariableFromBiome"] = 4,
+        ["CatchChance"] = 0.3,
+        ["EnragedOverNext"] = 1.05,
+        ["VariableBurstMult"] = 2.2,
+        -- a riadó-animáció miatti késést az őr induláskor behozza: ennyivel kerül közelebb, mintha azonnal indult volna
+        ["CatchUpTeleport"] = true,
+        ["CatchUpMinGap"] = 10, -- a teleport után legalább ennyi stud marad a játékosig
     },
     ["Guardians"] = require(script.Guardians),
     ["GuardianAI"] = {
@@ -3846,7 +3856,7 @@ end
 -- Ajánlott Speed ennek a méretnek a biztonságos elviteléhez ebben a biomban (50-re felkerekítve); nil: a Speed-plafonnal sem
 function Config.NestRecSpeed(biome, sizeId, pos)
     local entry = zoneEntrySpeed(biome, pos)
-    local target = nestGuardThreshold(biome, pos) * (Config.NestGuard.ChaseRatio or 1) / Config.NestGuard.RecBuffer
+    local target = Config.NestGuardTopSpeed(biome, pos) / Config.NestGuard.RecBuffer
     if Config.WalkSpeed(entry, true, sizeId, false) >= target then
         return entry
     end
@@ -3940,6 +3950,54 @@ end
 
 function Config.ZoneOpen(zone, speed, rebirths)
     return (speed or 0) >= zone.RequiredSpeed and (rebirths or 0) >= zone.RequiredRebirth
+end
+
+-- Sorsolt őr-tempó (NestGuard.VariableFromBiome-tól) ----------------------------------------------------------
+-- A fészek zónájának Speed-sávja: (a zóna küszöbe, a következő zóna / biom küszöbe)
+function Config.NestSpeedBand(biome, pos)
+    local entry = zoneEntrySpeed(biome, pos)
+    local nextReq
+    local zone = pos and Config.ZoneAtZ(pos.Z)
+    if zone and zone.Biome == biome then
+        local zs = Config.BiomeZones(biome)
+        nextReq = zs[zone.Index + 1] and zs[zone.Index + 1].RequiredSpeed or nil
+    end
+    nextReq = nextReq or nextBiomeReq(biome)
+    return entry, math.max(entry, nextReq)
+end
+
+function Config.NestGuardVariable(biome)
+    return (biome.Index or 0) >= (Config.NestGuard.VariableFromBiome or math.huge)
+end
+
+-- A feldühödött őr tempója: a következő zóna küszöbén Regular díszt vivő játékosé × EnragedOverNext
+function Config.NestGuardEnragedSpeed(biome, pos)
+    local _, hi = Config.NestSpeedBand(biome, pos)
+    return Config.WalkSpeed(hi, true, "Regular", false) * (Config.NestGuard.EnragedOverNext or 1.05)
+end
+
+-- roll01 (0..1) → (tempó stud/s, feldühödött-e). CatchChance alatt feldühödött, különben a fix fészek-tempó.
+function Config.NestGuardRolledSpeed(biome, pos, roll01)
+    if (roll01 or 1) < (Config.NestGuard.CatchChance or 0) then
+        return Config.NestGuardEnragedSpeed(biome, pos), true
+    end
+    return (Config.NestGuardParams(biome, pos)), false
+end
+
+-- Sprint-szorzó ezen a biomon (a VariableFromBiome-tól nagyobb)
+function Config.NestGuardBurstMult(biome)
+    if Config.NestGuardVariable(biome) then
+        return Config.NestGuard.VariableBurstMult or 2.2
+    end
+    return Config.GuardianAI.BurstMult or 1.6
+end
+
+-- Az ajánlott Speed alapja: a feldühödött őrrel is meglépő tempó (B4-től), különben a fix tempó
+function Config.NestGuardTopSpeed(biome, pos)
+    if Config.NestGuardVariable(biome) then
+        return Config.NestGuardEnragedSpeed(biome, pos)
+    end
+    return (Config.NestGuardParams(biome, pos))
 end
 
 -- Fészek-dísz mérete a zónája (sora) és oldala szerint; rnd: 0..1 a "Big" sorsolásához.
@@ -4201,6 +4259,60 @@ function Config.PetActive(pet, profile)
     end
     local origin = Config.PetOriginBiome(pet.PetId) or 1
     return origin <= Config.HighestBiome(profile.Speed, profile.Rebirths)
+end
+
+-- 2026-12-07: nincs alvó pet. A még el nem ért biomból származó pet is termel és eladható, de az alapjövedelme
+-- legfeljebb a legmagasabb nyitott biomod legjobb petjéé; a biom elérésekor felszabadul a teljes jövedelem.
+local bestBaseUpTo = nil
+local function bestBaseIncome(biomeIndex)
+    if not bestBaseUpTo then
+        if not petOrigin then buildPetOrigin() end
+        local byBiome = {}
+        for _, def in ipairs(Config.Pets) do
+            local o = petOrigin[def.Id]
+            if o then
+                byBiome[o] = math.max(byBiome[o] or 0, def.IncomePerSecond or 0)
+            end
+        end
+        bestBaseUpTo = {}
+        local best = 0
+        for b = 1, #Config.Biomes do
+            best = math.max(best, byBiome[b] or 0)
+            bestBaseUpTo[b] = best
+        end
+    end
+    return bestBaseUpTo[math.clamp(biomeIndex, 1, #Config.Biomes)] or 0
+end
+
+-- A pet jövedelem-szorzója (0..1]: 1, ha az eredet-biomja elérhető (vagy LegacyActive)
+function Config.PetIncomeScale(pet, profile)
+    if Config.PetActive(pet, profile) then
+        return 1
+    end
+    local base = 0
+    for _, def in ipairs(Config.Pets) do
+        if def.Id == pet.PetId then base = def.IncomePerSecond or 0 end
+    end
+    local cap = bestBaseIncome(Config.HighestBiome(profile.Speed, profile.Rebirths))
+    if base <= 0 or cap <= 0 then
+        return 1
+    end
+    return math.min(1, cap / base)
+end
+
+-- A pet tényleges jövedelme (csökkentett, ha az eredet-biomja még nincs meg)
+function Config.PetIncomeFor(pet, profile, cashMult)
+    local inc = Config.PetIncome(pet.PetId, pet.MutationId, pet.SizeId, profile.HouseTier, profile.Rebirths, cashMult or false, profile.IncomeGrandfather)
+    return inc * Config.PetIncomeScale(pet, profile)
+end
+
+-- Eladási ár ugyanazzal a csökkentéssel
+function Config.PetSellValueFor(pet, profile)
+    local v = Config.PetSellValue(pet.PetId, pet.MutationId, pet.SizeId)
+    if v <= 0 then
+        return 0
+    end
+    return math.max(1, math.floor(v * Config.PetIncomeScale(pet, profile)))
 end
 
 -- V4 rebirth-kapus bossok (design/PROGRESSION_V4.md 8.): a rebirth a tartós jogosultság

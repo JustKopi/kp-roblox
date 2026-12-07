@@ -211,7 +211,24 @@ local function tick(dt)
 				g.Target = nil
 			elseif t >= g.PursueAt then
 				local tp = root.Position
-				-- időnként 1 mp-es sprint (AI.BurstEvery / BurstSeconds / BurstMult), előtte rövid jelzés
+				-- induláskor a riadó-animáció miatti késést behozza: annyival közelebb kerül, amennyit azonnali
+				-- indulással (a játékos reakcióideje után) megtett volna, de legalább CatchUpMinGap stud marad
+				local NG = Config.NestGuard
+				if NG.CatchUpTeleport and not g.CaughtUp then
+					g.CaughtUp = true
+					local lag = g.PursueAt - g.ChaseStart - (NG.ReactionSeconds or 0)
+					local d = Vector3.new(tp.X - here.X, 0, tp.Z - here.Z)
+					local gap = d.Magnitude - math.max(NG.CatchUpMinGap or 10, def.CatchRadius + 4)
+					local step = math.min(g.Speed * math.max(0, lag), gap)
+					if step > 1 then
+						-- a modell pivotját toljuk (az a talajon van), nem a gyökér-alkatrészt
+						local dir = d.Unit
+						local np = g.Npc.Model:GetPivot().Position + dir * step
+						g.Npc:Teleport(CFrame.lookAt(np, np + dir))
+						here = here + dir * step
+					end
+				end
+				-- időnként 1 mp-es sprint (AI.BurstEvery / BurstSeconds; szorzó: NestGuardBurstMult), előtte rövid jelzés
 				local every = AI.BurstEvery or { 4, 8 }
 				if not g.NextBurst or g.NextBurst < g.ChaseStart then
 					g.NextBurst = t + every[1] + math.random() * (every[2] - every[1])
@@ -221,7 +238,7 @@ local function tick(dt)
 					g.NextBurst = t + every[1] + math.random() * (every[2] - every[1])
 					g.Npc:SignalAttack("Alert", 0.3)
 				end
-				local sp = (g.BurstUntil and t < g.BurstUntil) and g.Speed * (AI.BurstMult or 1.6) or g.Speed
+				local sp = (g.BurstUntil and t < g.BurstUntil) and g.Speed * (g.BurstMult or AI.BurstMult or 1.6) or g.Speed
 				g.Npc:MoveTo(tp, sp, 0)
 				local flat = Vector3.new(tp.X - here.X, 0, tp.Z - here.Z).Magnitude
 				if flat <= def.CatchRadius + 2.5 and math.abs(tp.Y - (here.Y + 3)) <= AI.CatchVerticalTolerance + 4 then
@@ -259,12 +276,21 @@ local function onPicked(player: Player, E, nest)
 		end
 		return
 	end
+	-- a biom fészek-őr tempója és késése (Config.NestGuardParams); a nagyobb dísz a játékost lassítja.
+	-- NestGuard.VariableFromBiome-tól nagyobb a sprint, és CatchChance eséllyel feldühödik (egy sorsolás a fészek összes őrének)
+	local gs, gd = Config.NestGuardParams(nest.Biome, nest.Position)
+	local enraged = false
+	if Config.NestGuardVariable(nest.Biome) then
+		gs, enraged = Config.NestGuardRolledSpeed(nest.Biome, nest.Position, math.random())
+	end
+	local burst = Config.NestGuardBurstMult(nest.Biome)
 	for _, g in ipairs(Guardians.List) do
 		if g.Nest == nest and g.State ~= "Hunt" then
-			-- a biom fészek-őr tempója és késése (Config.NestGuardParams); a nagyobb dísz a játékost lassítja
-			local gs, gd = Config.NestGuardParams(nest.Biome, nest.Position)
 			g.Speed = math.max(1, gs + (g.SpeedAdjust or 0))
 			g.NestDelay = gd
+			g.BurstMult = burst
+			g.Enraged = enraged
+			g.CaughtUp = false
 			g.State = "Chase"
 			g.Target = player
 			g.Egg = E
@@ -273,7 +299,11 @@ local function onPicked(player: Player, E, nest)
 			g.Npc:SignalAttack("Alert", math.min(math.max(g.Def.PursuitDelaySeconds or 1, 0.4), 1.2)) -- kliens: felágaskodás / üvöltés
 			g.Npc:SetAnimState("Chase")
 			if g.Role ~= "Flanker" then
-				Core.Toast(player, g.Def.Name .. " spotted your ornament! RUN!", "Bad")
+				if enraged then
+					Core.Toast(player, g.Def.Name .. " is ENRAGED! It's faster than ever – RUN!", "Bad")
+				else
+					Core.Toast(player, g.Def.Name .. " spotted your ornament! RUN!", "Bad")
+				end
 				Core.NotifyRemote:FireClient(player, "Chase", { Name = g.Def.Name })
 			end
 		end

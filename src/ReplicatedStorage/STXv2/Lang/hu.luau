@@ -260,6 +260,7 @@ return {
     ["Train your <b>Speed</b> on treadmills, run into the wild biomes, steal Christmas ornaments and bring them home to hatch pets that earn Cash!"] = "Növeld a <b>sebességed</b> futópadon, fuss a vad biomokba, lopj karácsonyi díszeket, és hozd haza őket! Pénzt termelő kedvencek kelnek ki belőlük!",
     ["Pen full!"] = "Tele a karám!",
     [" spotted your ornament! RUN!"] = " kiszúrta a díszed! FUTÁS!",
+    [" is ENRAGED! It's faster than ever – RUN!"] = " FELDÜHÖDÖTT! Gyorsabb, mint valaha – FUTÁS!",
     ["You are already carrying an ornament!"] = "Már van nálad egy dísz!",
     ["Your ornament came back home!"] = "Hazatért a díszed!",
     ["Ornament recovered!"] = "Dísz visszaszerezve!",
@@ -336,6 +337,9 @@ return {
     ["Rebirth {1} times"] = "Szüless újjá {1} alkalommal",
     ["All {1} rebirths complete!"] = "Mind a(z) {1} újjászületés kész!",
     ["REBIRTH {1}!"] = "ÚJJÁSZÜLETÉS {1}!",
+    ["REBIRTH {1} READY!"] = "ÚJJÁSZÜLETÉS {1} KÉSZ!",
+    ["Robux treadmills multiply your level (x1.5 / x2 / x3)"] = "A Robuxos futópadok a szintedet szorozzák (x1.5 / x2 / x3)",
+    ["Robux treadmill x{1} on top of your level"] = "Robuxos futópad: x{1} a szinted felett",
 
     -- ==== Gifts & Quests ====
     ["Keep playing to unlock this gift!"] = "Játssz tovább az ajándékért!",
@@ -826,6 +830,7 @@ return {
     -- ==== V4: Biomes and combat ====
     ["Dormant – reach "] = "Szunnyad. Ébreszd fel itt: ",
     ["Dormant – reach its biome"] = "Szunnyad. Érd el a biomját!",
+    ["Full income in "] = "Teljes bevétel itt: ",
     ["This pet is dormant – reach its biome first to sell it."] = "Ez a kedvenc szunnyad. Előbb érd el a biomját, hogy eladhasd.",
     ["You reached the escape ward – "] = "Elérted a védőhatárt! ",
     [" gives up. Run home!"] = " feladja. Futás haza!",

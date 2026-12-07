@@ -896,17 +896,20 @@ function Eggs.RenderPlot(player: Player)
 		m:PivotTo(plot.SlotCF[pet.Slot] * CFrame.new(0, 1.1, 0) * CFrame.Angles(0, math.pi, 0))
 		m.Parent = plot.Content
 		-- címke a szimulátor-stílusban: ritkaság / név / bevétel
-		local bb = RB.Billboard(m.PrimaryPart, 6.5, 220, 78, 70)
+		-- csökkentett jövedelmű pet (az eredet-biomja még nincs meg): egy sorral magasabb címke
+		local scale = Config.PetIncomeScale(pet, p)
+		local bb = RB.Billboard(m.PrimaryPart, 6.5, 220, scale < 1 and 96 or 78, 70)
 		local mut = pet.MutationId ~= "Plain" and (pet.MutationId .. " ") or ""
 		local sz = pet.SizeId ~= "Regular" and (pet.SizeId .. " ") or ""
 		RB.Label(bb, def.Rarity, Data.RarityColor(def.Rarity), 24, 0)
 		RB.Label(bb, sz .. mut .. def.Name, Color3.new(1, 1, 1), 22, 25)
-		if Config.PetActive(pet, p) then
-			local inc = Config.PetIncome(pet.PetId, pet.MutationId, pet.SizeId, house, p.Rebirths, false, p.IncomeGrandfather)
-			RB.Label(bb, "$" .. Format.Rate(inc) .. "/s", Color3.fromRGB(90, 230, 80), 24, 50)
-		else
+		local inc = Config.PetIncome(pet.PetId, pet.MutationId, pet.SizeId, house, p.Rebirths, false, p.IncomeGrandfather) * scale
+		if scale < 1 then
 			local ob = Config.Biomes[Config.PetOriginBiome(pet.PetId) or 1]
-			RB.Label(bb, "Dormant – reach " .. (ob and ob.Name or "its biome"), Color3.fromRGB(170, 180, 210), 18, 50)
+			RB.Label(bb, "$" .. Format.Rate(inc) .. "/s", Color3.fromRGB(255, 190, 80), 24, 50)
+			RB.Label(bb, "Full income in " .. (ob and ob.Name or "its biome"), Color3.fromRGB(170, 180, 210), 16, 76)
+		else
+			RB.Label(bb, "$" .. Format.Rate(inc) .. "/s", Color3.fromRGB(90, 230, 80), 24, 50)
 		end
 		local shielded = (pet.ShieldUntil or 0) > t
 		if shielded then
@@ -989,8 +992,8 @@ function Eggs.IncomePerSecond(s): number
 	local total = 0
 	local mult = Eggs.CashMultiplier(s)
 	for _, pet in pairs(p.Pets) do
-		if not pet.Raided and Config.PetActive(pet, p) then
-			total += Config.PetIncome(pet.PetId, pet.MutationId, pet.SizeId, p.HouseTier, p.Rebirths, mult, p.IncomeGrandfather)
+		if not pet.Raided then
+			total += Config.PetIncomeFor(pet, p, mult)
 		end
 	end
 	-- barát-bónusz (Rewards: s.friendMult, max 1.10) × saját fejlődés (szint + Speed)
@@ -1042,9 +1045,6 @@ local function sellBlocked(player: Player, s, guid: string): string?
 	if pet.Raided then
 		return "Someone is stealing this pet right now!"
 	end
-	if not Config.PetActive(pet, p) then
-		return "This pet is dormant – reach its biome first to sell it."
-	end
 	local n = 0
 	for _ in pairs(p.Pets) do
 		n += 1
@@ -1055,7 +1055,7 @@ local function sellBlocked(player: Player, s, guid: string): string?
 	if pet.Fav then
 		return "This pet is a favorite – unstar it first."
 	end
-	if Config.PetSellValue(pet.PetId, pet.MutationId, pet.SizeId) <= 0 then
+	if Config.PetSellValueFor(pet, s.profile) <= 0 then
 		return "This pet can't be sold."
 	end
 	return nil
@@ -1077,7 +1077,7 @@ function Eggs.SellQuote(player: Player, guid: string)
 	s.sellQuote = {
 		GUID = guid,
 		Token = Core.GUID(),
-		Price = Config.PetSellValue(pet.PetId, pet.MutationId, pet.SizeId),
+		Price = Config.PetSellValueFor(pet, s.profile),
 		NotBefore = t + PS.ConfirmDelaySeconds,
 		Expires = t + PS.QuoteSeconds,
 	}
@@ -1104,7 +1104,7 @@ function Eggs.SellConfirm(player: Player, guid: string, token: string)
 		return Core.Toast(player, err, "Warn")
 	end
 	local pet = s.profile.Pets[guid]
-	local value = Config.PetSellValue(pet.PetId, pet.MutationId, pet.SizeId)
+	local value = Config.PetSellValueFor(pet, s.profile)
 	s.profile.Pets[guid] = nil -- törlés és jóváírás egy lépésben (nincs yield köztük)
 	Core.AddCash(player, value)
 	Core.Toast(player, "Sold " .. Data.Pet[pet.PetId].Name .. " for $" .. Format.Money(value), "Good")

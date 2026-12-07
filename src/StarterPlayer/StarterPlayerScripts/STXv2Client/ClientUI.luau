@@ -369,6 +369,11 @@ local function buildBanners()
 	local dc = panel({ Parent = holder, Name = "Double", Size = UDim2.fromOffset(260, 36), Color = Color3.fromRGB(255, 190, 30), Visible = false, Order = 3 })
 	refs.DoubleText = label({ Parent = dc, Text = "", Font = HEAD, Size = UDim2.new(1, -16, 1, -6), Position = UDim2.fromOffset(8, 3), AlignX = Enum.TextXAlignment.Center, Stroke = true })
 	refs.DoublePanel = dc
+	-- "rebirth-elhető" jelzés felül: csak ha a következő rebirth minden feltétele megvan (kattintásra a Rebirth ablak)
+	refs.RebirthReady, refs.RebirthReadyText = iconButton({ Parent = holder, Icon = ICON.Rebirth, Text = "REBIRTH READY!", Color = Color3.fromRGB(255, 150, 40), Size = UDim2.fromOffset(250, 46), Order = 4, MaxText = 24, OnClick = function()
+		UI.Open("Rebirth")
+	end })
+	refs.RebirthReady.Visible = false
 	-- boss sáv (felül középen, csak harc / közeledés alatt)
 	local bp = panel({ Parent = holder, Name = "Boss", Size = UDim2.fromOffset(360, 84), Color = Color3.fromRGB(170, 35, 55), Visible = false, Order = 0 })
 	refs.BossTitle = label({ Parent = bp, Text = "KRAMPUS", Font = HEAD, Color = Color3.fromRGB(255, 220, 120), Size = UDim2.new(0.6, -12, 0, 30), Position = UDim2.fromOffset(12, 6), Stroke = true })
@@ -1089,10 +1094,13 @@ renderers.Shop = function(s)
 		local own = s.Licenses or {}
 		local act = s.License or 1
 		local txt0 = ("Upgrade your treadmill to train faster. Your best level is always used.  Now: +%s Speed/s"):format(string.format("%.2f", s.TrainRate or 0))
+		-- a Robux-futópadok szorzója a megvett szintre jön rá (Lv × x1.5 / x2 / x3), a pajta előtti padon is
+		local pm = s.PassMult or 1
+		txt0 ..= pm > 1 and ("  •  Robux treadmill x%s on top of your level"):format(tostring(pm)) or "  •  Robux treadmills multiply your level (x1.5 / x2 / x3)"
 		if credit > 0 then
 			txt0 ..= ("  •  Old treadmill credit: $%s"):format(Format.Money(credit))
 		end
-		local info = label({ Parent = modalBody, Text = txt0, Font = BODY2, Color = C.Focus, Size = UDim2.new(1, 0, 0, 34), Order = 0, Z = 23 })
+		local info = label({ Parent = modalBody, Text = txt0, Font = BODY2, Color = C.Focus, Size = UDim2.new(1, 0, 0, 52), Order = 0, Z = 23 })
 		info.TextWrapped = true
 		info.TextXAlignment = Enum.TextXAlignment.Center
 		for i, L in ipairs(Config.TrainingLicenses or {}) do
@@ -2549,6 +2557,11 @@ function UI.SetState(s)
 	refs.Speed.Text = Format.Stable(s.Speed, frac and 1 or 0)
 	refs.Rate.Text = player:GetAttribute("Training") and ("+" .. (frac and string.format("%.1f", rate) or Format.Stable(rate, 0)) .. "/s") or ""
 	refs.Rebirth.Text = s.Rebirths > 0 and ("Rebirth %d/%d"):format(s.Rebirths, Config.Rebirth.Max) or ""
+	local rq = s.RebirthReq
+	refs.RebirthReady.Visible = rq ~= nil and rq.Ok == true and modalOpen ~= "Rebirth"
+	if rq and rq.Ok then
+		refs.RebirthReadyText.Text = ("REBIRTH %d READY!"):format(rq.Number)
+	end
 	-- jelvények: kelő tojások száma, megvehető fejlesztés
 	local eggs = #s.Eggs
 	refs.PenBadge.Visible = eggs > 0

@@ -132,9 +132,9 @@ local function snapshot(player: Player, s)
 			MutationId = pet.MutationId,
 			SizeId = pet.SizeId,
 			Slot = pet.Slot,
-			Income = Config.PetActive(pet, p) and Config.PetIncome(pet.PetId, pet.MutationId, pet.SizeId, p.HouseTier, p.Rebirths, false, p.IncomeGrandfather) or 0,
-			Dormant = not Config.PetActive(pet, p),
-			Sell = Config.PetSellValue(pet.PetId, pet.MutationId, pet.SizeId),
+			Income = Config.PetIncomeFor(pet, p),
+			Reduced = not Config.PetActive(pet, p), -- csökkentett jövedelem, amíg az eredet-biom nincs meg
+			Sell = Config.PetSellValueFor(pet, p),
 			Fav = pet.Fav == true,
 			Raided = pet.Raided,
 			ShieldLeft = math.max(0, (pet.ShieldUntil or 0) - os.time()),
@@ -352,6 +352,7 @@ local function onPlayerAdded(player: Player)
 	World.Plots[plotId].Owner = player
 	Core.S[player] = s
 	Eggs.RenderPlot(player)
+	Shop.RefreshPads(player) -- a pajta előtti futópadok a megvett szinttel (a bérletek a CheckPasses után frissítik)
 	task.spawn(Shop.CheckPasses, player)
 	task.spawn(Shop.CheckPolicy, player)
 	task.spawn(Social.OnJoin, player)
@@ -407,6 +408,7 @@ local function onPlayerRemoving(player: Player)
 	if plot then
 		plot.Owner = nil
 		Eggs.ClearPlot(s.plotId)
+		World.SkinPlotPads(s.plotId, nil, nil) -- alap futópad, üres tábla
 	end
 	pendingSaves += 1
 	Profiles.Save(player, s, true)
