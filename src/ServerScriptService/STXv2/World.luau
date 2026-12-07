@@ -128,7 +128,7 @@ end
 
 -- szorzós futópadok: az ingyenesek mellett, egy csoportban (tier 1 belül, tier 3 kívül), 11 stud közökkel
 function World.PaidPadOffset(tier: number): number
-	return 52 + (tier - 1) * 11
+	return 34 + (tier - 1) * 14
 end
 
 -- "TRAIN YOUR SPEED" kapu: két cukorbot-csíkos oszlop, fenyőzöld felső gerenda a felirattal, aranygömbök
@@ -285,6 +285,18 @@ local function buildPlot(def, parent)
 		end
 		h.Parent = f
 		plot.HatcherModels[i] = h
+	end
+	-- saját futópadok a pajtakapu előtt: csak a telek gazdája edz rajtuk (Speed.ZoneAt: PlotTraining<id>)
+	local yaw = math.rad(def.Yaw or 0)
+	for i, off in ipairs(Config.Base.PlotTreadmills) do
+		local cf = origin * CFrame.new(V3(off))
+		local m = stxModel("Treadmill_Fir", "Treadmill") or RB.Get("Treadmill", Config.Models.Treadmill1, 7)
+		place(m, { cf.X, 0, cf.Z }, math.deg(yaw), f) -- a szalag a kapura merőleges, a futó a pajta felé néz
+		table.insert(World.Pads, { Model = m, Paid = false, Plot = def.Id, Index = i })
+		local turned = math.abs(math.sin(yaw)) > 0.5 -- ±90°: a zóna X/Z mérete felcserélődik
+		local size = turned and { 18, 12, 12 } or { 12, 12, 18 }
+		local zp = zonePart("PlotTraining" .. def.Id, { cf.X, 6, cf.Z }, size, f)
+		table.insert(World.TrainingZones, { Id = "PlotTraining" .. def.Id, Part = zp, Center = zp.Position, Size = zp.Size })
 	end
 	-- lock button
 	local lock = RB.Build(Config.Models.LockButton, "LockButton")
@@ -652,11 +664,8 @@ function World.Build()
 	end
 	end
 	-- bejárati kapu a felirattal (a hub felől, +Z oldalon); a terület díszítése: HubDecor.TrainingArea
-	World.TrainingGate(training, Vector3.new(0, 0, -419), 172)
+	World.TrainingGate(training, Vector3.new(0, 0, -419), 140)
 	for _, z in ipairs(M.TrainingZones) do
-		if z.Id:match("^PlotTraining") then
-			continue -- a területek előtti saját futópadok megszűntek (pajták lettek)
-		end
 		local part = zonePart(z.Id, z.Position, z.Size, training)
 		table.insert(World.TrainingZones, { Id = z.Id, Part = part, Center = V3(z.Position), Size = V3(z.Size) })
 	end

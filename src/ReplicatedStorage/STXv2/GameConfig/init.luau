@@ -2882,6 +2882,7 @@ local Config = {
             ["Id"] = "Tiny",
             ["Weight"] = 180,
             ["ModelScale"] = 0.7,
+            ["OrnamentScale"] = 0.6, -- a dísz mérete a világban (2026-12-07: nagyobb különbség)
             ["IncomeMultiplier"] = 0.75,
             ["CarryMultiplier"] = 1,
         },
@@ -2889,6 +2890,7 @@ local Config = {
             ["Id"] = "Regular",
             ["Weight"] = 740,
             ["ModelScale"] = 1,
+            ["OrnamentScale"] = 1, -- a dísz mérete a világban (2026-12-07: nagyobb különbség)
             ["IncomeMultiplier"] = 1,
             ["CarryMultiplier"] = 0.92,
         },
@@ -2896,6 +2898,7 @@ local Config = {
             ["Id"] = "Large",
             ["Weight"] = 75,
             ["ModelScale"] = 1.3,
+            ["OrnamentScale"] = 1.5, -- a dísz mérete a világban (2026-12-07: nagyobb különbség)
             ["IncomeMultiplier"] = 1.5,
             ["CarryMultiplier"] = 0.82,
         },
@@ -2903,6 +2906,7 @@ local Config = {
             ["Id"] = "Giant",
             ["Weight"] = 5,
             ["ModelScale"] = 1.6,
+            ["OrnamentScale"] = 2.2, -- a dísz mérete a világban (2026-12-07: nagyobb különbség)
             ["IncomeMultiplier"] = 2.2,
             ["CarryMultiplier"] = 0.72,
         },
@@ -3091,7 +3095,8 @@ local Config = {
         ["DeliveryOffset"] = { 0, 0, -28 },
         ["LockButtonOffset"] = { -20, 0, -33 },
         ["CollectPadOffset"] = { 20, 0, -33 },
-        ["TreadmillOffset"] = { 0, 0, -65 },
+        -- saját futópadok a pajtakapu két oldalán, kívül (helyi koordináta; a kapu a -Z falon, 26 széles)
+        ["PlotTreadmills"] = { { -20, 0, -58 }, { 20, 0, -58 } },
         ["SlotSize"] = { 8, 1, 8 },
         ["QueueLimit"] = 32,
         ["SellIncomeSeconds"] = 30,

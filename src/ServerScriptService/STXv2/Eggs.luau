@@ -81,10 +81,17 @@ local function rarityText(rarity: string)
 	return rarity:upper()
 end
 
+-- méret-felirat a díszen: "Giant x2.2" (a bevétel-szorzóval, hogy látszódjon, miért éri meg a nagyobb)
+function Eggs.SizeText(info): string
+	local id = info.SizeId or "Regular"
+	local size = Data.Size[id]
+	return size and size.IncomeMultiplier ~= 1 and ("%s x%s"):format(id, tostring(size.IncomeMultiplier)) or id
+end
+
 -- a dísz mérete a világban (Tiny kisebb, Giant nagyobb); a kézben ennek a 0.6-a
 function Eggs.SizeScale(info): number
 	local size = Data.Size[info.SizeId or "Regular"]
-	return size and size.ModelScale or 1
+	return size and (size.OrnamentScale or size.ModelScale) or 1
 end
 
 function Eggs.MakeEggModel(info, scale: number?, withTag: boolean?)
@@ -103,7 +110,7 @@ function Eggs.MakeEggModel(info, scale: number?, withTag: boolean?)
 		-- méret + ajánlott Speed (a kliens színezi: zöld, ha megvan, piros, ha nincs)
 		if info.RecSpeed then
 			bb.Size = UDim2.fromOffset(200, 66)
-			local sz = RB.Label(bb, ("%s • %s Speed"):format(info.SizeId or "Regular", Format.Money(info.RecSpeed)), Color3.fromRGB(255, 230, 120), 20, 40, false)
+			local sz = RB.Label(bb, ("%s • %s Speed"):format(Eggs.SizeText(info), Format.Money(info.RecSpeed)), Color3.fromRGB(255, 230, 120), 20, 40, false)
 			sz.Name = "RecSpeed"
 			m:SetAttribute("RecSpeed", info.RecSpeed)
 		end
@@ -628,7 +635,7 @@ local function tryRaid(thief: Player, owner: Player, guid: string)
 		Biome = Data.Egg[rec.EggId].Biome,
 		State = "Dropped", -- transient, TryPickup carries it
 	}
-	E.Model = Eggs.MakeEggModel(E, 1)
+	E.Model = Eggs.MakeEggModel(E, Eggs.SizeScale(E))
 	E.Model:PivotTo(plot.SlotCF[rec.Slot] * CFrame.new(0, 1.2, 0))
 	E.Model.Parent = World.EggsFolder
 	Eggs.Live[E.GUID] = E
@@ -711,12 +718,14 @@ function Eggs.RenderPlot(player: Player)
 	-- eggs
 	for _, e in pairs(p.Eggs) do
 		if not e.Raided then
-			local m = Eggs.MakeEggModel(e, 0.8, false)
-			m:PivotTo(plot.SlotCF[e.Slot] * CFrame.new(0, 1.1, 0))
+			local sc = math.min(1.5, 0.8 * Eggs.SizeScale(e)) -- a karám-helyen (8×8) a Giant is elfér
+			local m = Eggs.MakeEggModel(e, sc, false)
+			m:PivotTo(plot.SlotCF[e.Slot] * CFrame.new(0, 1.1 * sc / 0.8, 0))
 			m.Parent = plot.Content
-			local bb = RB.Billboard(m.PrimaryPart, 7, 190, 40, 70)
+			local bb = RB.Billboard(m.PrimaryPart, 6 + 2 * sc, 190, 58, 70)
 			RB.Label(bb, Data.Egg[e.EggId].Name, Data.RarityColor(Data.Egg[e.EggId].Rarity), 20, 0)
-			local timer = RB.Label(bb, "Waiting…", Color3.new(1, 1, 1), 18, 20, false)
+			RB.Label(bb, Eggs.SizeText(e), Color3.fromRGB(255, 230, 120), 16, 20, false)
+			local timer = RB.Label(bb, "Waiting…", Color3.new(1, 1, 1), 18, 38, false)
 			s.eggLabels[e.GUID] = timer
 			local pp = Instance.new("ProximityPrompt")
 			pp.ActionText = "Steal Ornament"

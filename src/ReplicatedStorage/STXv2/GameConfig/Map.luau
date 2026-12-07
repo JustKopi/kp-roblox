@@ -50,44 +50,20 @@ return {
             ["Yaw"] = 90,
         },
     },
+    -- 2026-12-07: only 3 free pads in the hub (the rest are in front of every barn: Config.Base.PlotTreadmills)
     ["TrainingPads"] = {
         {
-            ["Position"] = { -38.5, 0, -440 },
+            ["Position"] = { -15, 0, -440 },
             ["Yaw"] = 0,
             ["TierVisual"] = 1,
         },
         {
-            ["Position"] = { -27.5, 0, -440 },
+            ["Position"] = { 0, 0, -440 },
             ["Yaw"] = 0,
             ["TierVisual"] = 1,
         },
         {
-            ["Position"] = { -16.5, 0, -440 },
-            ["Yaw"] = 0,
-            ["TierVisual"] = 1,
-        },
-        {
-            ["Position"] = { -5.5, 0, -440 },
-            ["Yaw"] = 0,
-            ["TierVisual"] = 1,
-        },
-        {
-            ["Position"] = { 5.5, 0, -440 },
-            ["Yaw"] = 0,
-            ["TierVisual"] = 1,
-        },
-        {
-            ["Position"] = { 16.5, 0, -440 },
-            ["Yaw"] = 0,
-            ["TierVisual"] = 1,
-        },
-        {
-            ["Position"] = { 27.5, 0, -440 },
-            ["Yaw"] = 0,
-            ["TierVisual"] = 1,
-        },
-        {
-            ["Position"] = { 38.5, 0, -440 },
+            ["Position"] = { 15, 0, -440 },
             ["Yaw"] = 0,
             ["TierVisual"] = 1,
         },
@@ -890,47 +866,7 @@ return {
         {
             ["Id"] = "CommonTraining",
             ["Position"] = { 0, 6, -440 },
-            ["Size"] = { 90, 12, 24 },
-        },
-        {
-            ["Id"] = "PlotTraining1",
-            ["Position"] = { -180, 6, -305 },
-            ["Size"] = { 12, 12, 16 },
-        },
-        {
-            ["Id"] = "PlotTraining2",
-            ["Position"] = { 180, 6, -305 },
-            ["Size"] = { 12, 12, 16 },
-        },
-        {
-            ["Id"] = "PlotTraining3",
-            ["Position"] = { -180, 6, -185 },
-            ["Size"] = { 12, 12, 16 },
-        },
-        {
-            ["Id"] = "PlotTraining4",
-            ["Position"] = { 180, 6, -185 },
-            ["Size"] = { 12, 12, 16 },
-        },
-        {
-            ["Id"] = "PlotTraining5",
-            ["Position"] = { -180, 6, -65 },
-            ["Size"] = { 12, 12, 16 },
-        },
-        {
-            ["Id"] = "PlotTraining6",
-            ["Position"] = { 180, 6, -65 },
-            ["Size"] = { 12, 12, 16 },
-        },
-        {
-            ["Id"] = "PlotTraining7",
-            ["Position"] = { -180, 6, 55 },
-            ["Size"] = { 12, 12, 16 },
-        },
-        {
-            ["Id"] = "PlotTraining8",
-            ["Position"] = { 180, 6, 55 },
-            ["Size"] = { 12, 12, 16 },
+            ["Size"] = { 46, 12, 24 },
         },
     },
     ["BossZone"] = {
