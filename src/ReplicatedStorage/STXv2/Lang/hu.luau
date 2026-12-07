@@ -9,7 +9,6 @@
 -- indításakor látszik; az éles játékban közzététel után, új szerveren jelenik meg.
 return {
     -- ==== 2026-12-07 rebirth / no levels ====
-    ["Hatch {1} pets"] = "Kelts ki {1} petet",
     ["Uses:"] = "Ezt adod:",
     ["Star a pet to protect it."] = "Csillagozz meg egy petet, hogy megvédd.",
     ["Give up one Rare pet (or rarer)"] = "Adj fel egy ritka petet (vagy ritkábbat)",

@@ -2,7 +2,6 @@
 -- Player text and names; preserve English keys and numeric placeholders.
 return {
     -- ==== 2026-12-07 rebirth / no levels ====
-    ["Hatch {1} pets"] = "Brüte {1} Tiere aus",
     ["Uses:"] = "Abgegeben wird:",
     ["Star a pet to protect it."] = "Markiere ein Tier mit Stern, um es zu schützen.",
     ["Give up one Rare pet (or rarer)"] = "Gib ein seltenes Tier ab (oder seltener)",

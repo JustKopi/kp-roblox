@@ -2,7 +2,6 @@
 -- Player text and names; preserve English keys and numeric placeholders.
 return {
     -- ==== 2026-12-07 rebirth / no levels ====
-    ["Hatch {1} pets"] = "Выведи {1} питомцев",
     ["Uses:"] = "Будет отдан:",
     ["Star a pet to protect it."] = "Отметь питомца звёздочкой, чтобы защитить его.",
     ["Give up one Rare pet (or rarer)"] = "Отдай одного редкого питомца (или реже)",
