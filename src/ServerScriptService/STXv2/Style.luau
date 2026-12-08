@@ -395,6 +395,16 @@ local function snowBase()
 end
 Style.SnowBase = snowBase
 
+-- ha a biomban heist-fa áll, ettől a Z-től a biom végéig nem kerül dísz (a fa tisztása + 30 stud), különben nil
+function Style.HeistCutZ(b): number?
+	for _, t in ipairs(require(script.Parent.Heist).Trees) do
+		if t.Pos.Z >= b.ZMin and t.Pos.Z < b.ZMax then
+			return t.Pos.Z - t.FloorR - 30
+		end
+	end
+	return nil
+end
+
 -- díszek: jeges tavak és jégkristályok biomonként (determinisztikus elrendezés)
 local function decor(parent)
 	local rng = Random.new(1225)
@@ -402,6 +412,10 @@ local function decor(parent)
 		local z1, z2 = b.ZMin + 60, b.ZMax - 60
 		if b.Id == "B5" then
 			z2 = math.min(z2, VILLAGE_Z1 - 20) -- a B5 vége (Great Tree Heist liget) szabadon marad
+		end
+		local cut = Style.HeistCutZ(b)
+		if cut then
+			z2 = math.min(z2, cut) -- a heist-fák tisztása (pl. az Óriásfa a B15 végén) szabadon marad
 		end
 		if z1 < 430 then
 			z1 = 430 -- a pálya eleje: vásári falu (Village.luau, Z 215..400)
@@ -633,7 +647,7 @@ function Style.Apply(root: Instance, terrain: Instance)
 	Style.Belts(root)
 	Style.Colliders(root)
 	require(script.Parent.RunLoop).Build(root)
-	require(script.Parent.Heist).Build(root) -- Great Tree Heist: liget a pálya végén + Escape Arena keleten
+	require(script.Parent.Heist).Build(root) -- Tree Heist: Nagy Fa (pálya közepe) + Óriásfa (pálya vége) + Escape Arena keleten
 	require(script.Parent.BiomeScenery).Build(root) -- V4: B6–B15 landmarkok + díszek (a HubDecor/Scenery előtt, hogy kikerüljék)
 	require(script.Parent.HubDecor).Build(root)
 	require(script.Parent.Scenery).Build(root) -- élő környezet: hegyi erdő, életképek, lámpások, nyulak

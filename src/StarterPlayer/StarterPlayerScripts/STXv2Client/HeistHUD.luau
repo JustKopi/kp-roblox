@@ -2,7 +2,8 @@
 -- Steal The XMas v2 – Great Tree Heist kijelző (kliens).
 --   * tolvaj: nagy sáv felül (feladat + visszaszámlálás), cipelés közben célpont-jelölő az Escape Arénán
 --   * többiek: kisebb sáv, ki lopta el a fát / ki küzd az arénában
--- Adat: Public attribútumok (HeistState, HeistBy, HeistEnds) + a játékos "Heist" attribútuma.
+-- Adat: Public attribútumok (HeistState, HeistBy, HeistEnds, HeistTree, HeistReq, HeistWhere) + a játékos "Heist" attribútuma.
+-- 2026-12-08: két fa (Great Tree a pálya közepén, Colossal Tree a végén): a szövegek a HeistTree nevét írják.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -88,8 +89,10 @@ local function step()
 	local mine = player:GetAttribute("Heist")
 	local left = (Public:GetAttribute("HeistEnds") or 0) - workspace:GetServerTimeNow()
 	local by = Public:GetAttribute("HeistBy") or "Someone"
-	-- V4 lobby: csak a jogosultak (R4) látják a toborzást, a csapattagok mindig
-	local lobby = state == "Lobby" and (mine == "Lobby" or (player:GetAttribute("Rebirths") or 0) >= 4)
+	local tree = Public:GetAttribute("HeistTree") or "Great Tree"
+	local where = Public:GetAttribute("HeistWhere") or "Aurora Crown"
+	-- V4 lobby: csak a jogosultak (a fa rebirth-feltétele) látják a toborzást, a csapattagok mindig
+	local lobby = state == "Lobby" and (mine == "Lobby" or (player:GetAttribute("Rebirths") or 0) >= (Public:GetAttribute("HeistReq") or 4))
 	local show = state == "Carry" or state == "Gauntlet" or lobby
 	bar.Visible = show
 	marker.Parent = (mine == "Carry") and workspace or nil
@@ -99,8 +102,8 @@ local function step()
 	if state == "Lobby" then
 		bar.Size = UDim2.fromOffset(500, 60)
 		local n = Public:GetAttribute("HeistCount") or 1
-		title.Text = ("🎄 Great Tree heist party %d/4  •  starts in %s"):format(n, fmt(left))
-		sub.Text = mine == "Lobby" and "Stay near the tree! Party members escort, lure hunters and can take the tree." or ("Join " .. by .. " at the Great Tree in Aurora Crown!")
+		title.Text = ("🎄 %s heist party %d/4  •  starts in %s"):format(tree, n, fmt(left))
+		sub.Text = mine == "Lobby" and "Stay near the tree! Party members escort, lure hunters and can take the tree." or ("Join " .. by .. " at the " .. tree .. " – " .. where .. "!")
 		return
 	end
 	if mine == "Escort" then
@@ -111,7 +114,7 @@ local function step()
 	end
 	if mine == "Carry" then
 		bar.Size = UDim2.fromOffset(560, 70)
-		title.Text = "🎄 YOU STOLE THE GREAT TREE!  " .. fmt(left)
+		title.Text = "🎄 YOU STOLE THE " .. tree:upper() .. "!  " .. fmt(left)
 		sub.Text = "Every creature is hunting you – run to the ESCAPE ARENA (east of the plaza)!"
 		local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
 		local d = root and (root.Position - ARENA_GATE).Magnitude or 0
@@ -123,7 +126,7 @@ local function step()
 	else
 		bar.Size = UDim2.fromOffset(460, 56)
 		if state == "Carry" then
-			title.Text = "🎄 " .. by .. " stole the Great Tree!"
+			title.Text = "🎄 " .. by .. " stole the " .. tree .. "!"
 			sub.Text = "Every creature on the map is hunting them"
 		else
 			title.Text = "🎄 " .. by .. " is in the Escape Arena  " .. fmt(left)

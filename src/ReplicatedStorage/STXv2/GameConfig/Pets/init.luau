@@ -111,4 +111,6 @@ return {
     require(script["P118"]),
     require(script["P119"]),
     require(script["P120"]),
+    require(script["P121"]), -- Nagy Fa (heist-jutalom)
+    require(script["P122"]), -- Óriásfa (heist-jutalom)
 }

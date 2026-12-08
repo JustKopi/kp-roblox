@@ -1,13 +1,17 @@
 --!nonstrict
--- Steal The XMas v2 – "Great Tree Heist" (a pálya vége).
+-- Steal The XMas v2 – "Great Tree Heist" (2026-12-08: két fa).
 --
---   1) A B5 végén, a nyugati ligetben (X ≈ -150, Z ≈ 5080) áll az Aranyfa. Ellopható (tartsd lenyomva az E-t).
+--   1) Két ellopható fa (tartsd lenyomva az E-t), mindkettő a futósáv közepén:
+--      * Nagy Fa (Great Tree): a pálya közepén, a B5 végén (Z ≈ 5060), Rebirth 4-től.
+--      * Óriásfa (Colossal Tree): a pálya legvégén, a B15 végén (Z ≈ 15050), Rebirth 14-től; nehezebb, többet ér.
+--      Egyszerre egy heist futhat (közös az Escape Aréna); a másik fa addig várakozik.
 --   2) Cipelés: a fa a hátadon van, ~10%-kal lassabb vagy, és a pálya MINDEN lénye rád vadászik:
 --      a fészekőrök a biomjukból, és vadászok teremnek eléd / melléd. Ha elkapnak, a fa visszakerül.
 --      A fát NEM haza kell vinni, hanem az Escape Arénába (a plaza keleti fala mögött).
 --   3) Escape Aréna: a fa a szánra kerül, a kapu bezárul, és 45 mp-ig túl kell élni: a lények minden
 --      irányból jönnek, egyre gyorsabban. Itt mindenki azonos tempóval fut (a Speed nem számít, ügyesség).
---   4) Siker: nagy jutalom (Cash, XP, ritka gömbdísz, "Tree Thief" cím). A fa 60 mp múlva újranő.
+--   4) Siker: Cash, cím, és maga a fa: fa alakú dísz, amiből a fa kel ki petként (E67 → P121, E68 → P122).
+--      A fa a fáfüggő idő (Regrow) után újranő.
 local Players = game:GetService("Players")
 
 local Core = require(script.Parent.Core)
@@ -21,8 +25,78 @@ local pub = Core.Public
 
 local Heist = {}
 
+-- a két fa -------------------------------------------------------------------------------------------------------
+-- Pos: a fa talpa (a futósáv közepén). FloorR: a jeges tisztás sugara. Rebirth/Speed: indítás/csatlakozás feltétele.
+-- Carry*/Hunter*: cipelés; G*: Escape Aréna; Regrow/FailRegrow: újranövés siker/kudarc után (mp).
+-- Egg: a jutalom-dísz (maga a fa, TreeLook), Pet: ami kikel belőle; Cash: alap pénzjutalom (× (1 + 0.5 × rebirth)).
+local TREES = {
+	{
+		Id = "Great",
+		Name = "Great Tree",
+		Where = "Aurora Crown (middle of the track)",
+		Pos = Vector3.new(0, 0.3, 5060), -- B5 vége: a CrownGifts óriás ajándékai (X ±80) között
+		Height = 44,
+		FloorR = 55,
+		Rebirth = 4,
+		Speed = 14000,
+		CarryMax = 300,
+		HunterEvery = 2.4,
+		HunterMax = 9,
+		HunterK = 0.9,
+		GauntletSeconds = 45,
+		GSpeed = { 19, 28.5 },
+		GEvery = { 3.2, 1.3 },
+		GMax = 14,
+		Regrow = 60,
+		FailRegrow = 25,
+		LobbyRadius = 60,
+		Egg = "E67",
+		Pet = "P121",
+		Cash = 60000,
+		Title = "Tree Thief",
+		Color = Color3.fromRGB(255, 200, 70),
+	},
+	{
+		Id = "Colossal",
+		Name = "Colossal Tree",
+		Where = "the very end of the track",
+		Pos = Vector3.new(0, 0.3, 15050), -- B15 vége, a záró fal (Z 15200) előtt
+		Height = 150,
+		FloorR = 85,
+		Rebirth = 14,
+		Speed = 165000,
+		CarryMax = 420,
+		HunterEvery = 1.6,
+		HunterMax = 14,
+		HunterK = 0.97,
+		GauntletSeconds = 60,
+		GSpeed = { 22, 33 },
+		GEvery = { 2.6, 0.9 },
+		GMax = 20,
+		Regrow = 180,
+		FailRegrow = 60,
+		LobbyRadius = 110,
+		Egg = "E68",
+		Pet = "P122",
+		Cash = 3000000,
+		Title = "Colossal Thief",
+		Color = Color3.fromRGB(140, 240, 255),
+	},
+}
+Heist.Trees = TREES
+
+-- igaz, ha a pont valamelyik fa tisztásán (+ margó) van: ide más díszítő ne tegyen semmit
+function Heist.InClearing(x: number, z: number, margin: number?): boolean
+	for _, t in ipairs(TREES) do
+		local r = t.FloorR + (margin or 0)
+		if (x - t.Pos.X) ^ 2 + (z - t.Pos.Z) ^ 2 < r * r then
+			return true
+		end
+	end
+	return false
+end
+
 -- geometria ------------------------------------------------------------------------------------------------------
-local TREE_POS = Vector3.new(-150, 0.3, 5080) -- V4: a B5 nyugati ligetében, a futósáv (X ±48) továbbvezet
 local ARENA = { X1 = 280, X2 = 600, Z1 = -640, Z2 = -340 }
 Heist.Opening = { -510, -450 } -- nyílás a hub keleti falán (Style.luau)
 local CENTER = Vector3.new((ARENA.X1 + ARENA.X2) / 2, 0, (ARENA.Z1 + ARENA.Z2) / 2)
@@ -35,24 +109,12 @@ local GATES = {
 	Vector3.new(520, 0, ARENA.Z1 + 4),
 }
 
--- hangolás -------------------------------------------------------------------------------------------------------
-local CARRY_MAX = 300 -- mp, ennyi idő alatt kell az arénába érni
-local CARRY_WALK_MULT = 0.9
-local HUNTER_EVERY, HUNTER_MAX = 2.4, 9
-local HUNTER_SPEED_K = 0.9 -- a tolvaj aktuális sebességéhez képest
-local GAUNTLET_SECONDS = 45
+-- közös hangolás (a fánkénti értékek a TREES-ben) ---------------------------------------------------------------
 local GAUNTLET_WALK = 30
-local G_SPEED_FROM, G_SPEED_TO = 19, 28.5
-local G_EVERY_FROM, G_EVERY_TO = 3.2, 1.3
-local G_MAX = 14
 local CATCH_R = 4.6
-local REGROW = 60
-local FAIL_REGROW = 25
--- V4 co-op (design/PROGRESSION_V4.md 9.): R4 + 14000 Speed, 1–4 fős csapat, 30 s lobby
-local REQ_REBIRTH, REQ_SPEED = 4, 14000
+-- V4 co-op (design/PROGRESSION_V4.md 9.): 1–4 fős csapat, 30 s lobby
 local LOBBY_SECONDS = 30
 local MAX_PARTY = 4
-local LOBBY_RADIUS = 60
 local HANDOFF_COOLDOWN = 3
 
 local RED, GOLD, WHITE, ICE, DARK = Color3.fromRGB(200, 40, 50), Color3.fromRGB(255, 200, 70), Color3.fromRGB(250, 252, 255), Color3.fromRGB(170, 220, 255), Color3.fromRGB(40, 44, 60)
@@ -105,7 +167,7 @@ local function light(parent: BasePart, color: Color3, range: number, brightness:
 	l.Parent = parent
 end
 
-local function treeModel(height: number): Model
+local function treeModel(height: number, starColor: Color3?): Model
 	local m = RB.AIModel("XmasTree", height)
 	if not m then
 		m = Instance.new("Model")
@@ -115,10 +177,11 @@ local function treeModel(height: number): Model
 		m.PrimaryPart = root
 		part(m, Vector3.new(height * 0.6, height * 0.8, height * 0.6), CFrame.new(0, height * 0.5, 0), Color3.fromRGB(30, 130, 60), false, Enum.Material.Grass, Enum.PartType.Ball)
 	end
-	-- arany díszítés: csillag a csúcsán + izzás
-	local star = part(m, Vector3.new(1, 1, 1) * math.max(1, height * 0.08), CFrame.new(0, height + height * 0.04, 0) * CFrame.Angles(0, 0, math.rad(45)), GOLD, false, Enum.Material.Neon)
+	-- csillag a csúcsán + izzás (Nagy Fa: arany, Óriásfa: jégkék)
+	local sc = starColor or GOLD
+	local star = part(m, Vector3.new(1, 1, 1) * math.max(1, height * 0.08), CFrame.new(0, height + height * 0.04, 0) * CFrame.Angles(0, 0, math.rad(45)), sc, false, Enum.Material.Neon)
 	star.Name = "Star"
-	light(star, GOLD, height * 1.2, 2.5)
+	light(star, sc, math.min(60, height * 1.2), 2.5)
 	m.Name = "GreatTree"
 	return m
 end
@@ -235,8 +298,11 @@ local function setVisible(m: Model, on: boolean)
 end
 
 -- állapot ----------------------------------------------------------------------------------------------------------
+-- Globális (egyszerre egy heist): Ready | Lobby | Carry | Gauntlet. S.Tree: az éppen lopott fa (TREES eleme).
+-- Fánként: t.Model (a ligetben álló fa), t.Prompt (lopás-prompt), t.Regrowing (újranövés alatt nem lopható).
 local S = {
-	State = "Ready", -- Ready | Lobby | Carry | Gauntlet | Regrow
+	State = "Ready",
+	Tree = nil,
 	Player = nil, -- a fát vivő játékos
 	Roster = {}, -- [Player] = true: a csapat (a vivő is)
 	Leader = nil,
@@ -245,8 +311,6 @@ local S = {
 	Ends = 0,
 	Hunters = {},
 	NextHunter = 0,
-	GroveTree = nil,
-	Prompt = nil,
 	BackTree = nil,
 	SleighTree = nil,
 	Blocker = nil,
@@ -261,6 +325,9 @@ Heist.InArena = inArena
 
 local function publish()
 	pub:SetAttribute("HeistState", S.State)
+	pub:SetAttribute("HeistTree", S.Tree and S.Tree.Name or nil) -- a kliens HUD ebből írja ki, melyik fáról van szó
+	pub:SetAttribute("HeistReq", S.Tree and S.Tree.Rebirth or nil)
+	pub:SetAttribute("HeistWhere", S.Tree and S.Tree.Where or nil)
 	pub:SetAttribute("HeistBy", (S.Player and S.Player.DisplayName) or (S.Leader and S.Leader.DisplayName) or nil)
 	pub:SetAttribute("HeistEnds", S.Ends)
 	local n = 0
@@ -280,12 +347,12 @@ local function publish()
 end
 
 -- V4: ki indíthat / csatlakozhat (nil = mehet; "" = csendes tiltás)
-local function heistBlock(player: Player, s): string?
+local function heistBlock(player: Player, s, tree): string?
 	if not s then
 		return ""
 	end
-	if (s.profile.Rebirths or 0) < REQ_REBIRTH or (s.profile.Speed or 0) < REQ_SPEED then
-		return ("The Great Tree heist needs Rebirth %d and %s Speed."):format(REQ_REBIRTH, Format.Money(REQ_SPEED))
+	if (s.profile.Rebirths or 0) < tree.Rebirth or (s.profile.Speed or 0) < tree.Speed then
+		return ("The %s heist needs Rebirth %d and %s Speed."):format(tree.Name, tree.Rebirth, Format.Money(tree.Speed))
 	end
 	if s.carrying then
 		return "Put down your ornament first!"
@@ -356,7 +423,8 @@ local function attachBackTree(player: Player)
 	if not root then
 		return
 	end
-	local m = treeModel(7)
+	local t = S.Tree
+	local m = treeModel(t and t.Id == "Colossal" and 9 or 7, t and t.Color)
 	for _, d in ipairs(m:GetDescendants()) do
 		if d:IsA("BasePart") then
 			d.Anchored = false
@@ -387,6 +455,14 @@ local function removeBackTree()
 end
 
 -- vége: siker / kudarc --------------------------------------------------------------------------------------------
+-- a fa promptja alaphelyzetben
+local function idlePrompt(t)
+	if t.Prompt then
+		t.Prompt.ActionText = "Steal the " .. t.Name
+		t.Prompt.ObjectText = "Rebirth " .. t.Rebirth .. " • party of 1-4"
+	end
+end
+
 local function finish()
 	clearHunters()
 	Guardians.StopHunt()
@@ -421,9 +497,8 @@ local function finish()
 	S.Player = nil
 	S.Roster = {}
 	S.Leader = nil
-	if S.Prompt then
-		S.Prompt.ActionText = "Steal the Great Tree"
-		S.Prompt.ObjectText = "Rebirth " .. REQ_REBIRTH .. " • party of 1-4"
+	if S.Tree then
+		idlePrompt(S.Tree)
 	end
 end
 
@@ -447,20 +522,33 @@ local function knockOut(pl: Player, from: Vector3?)
 	publish()
 end
 
+-- a lopott fa újranő; közben a másik fa már lopható (a heist-állapot azonnal Ready)
 local function regrowAfter(seconds: number)
-	S.State = "Regrow"
-	S.Ends = Core.Unix() + seconds
+	local t = S.Tree
+	S.State = "Ready"
+	S.Tree = nil
+	S.Ends = 0
 	publish()
+	if not t then
+		return
+	end
+	t.Regrowing = true
 	task.delay(seconds, function()
-		if S.State == "Regrow" then
-			S.State = "Ready"
-			S.Ends = 0
-			setVisible(S.GroveTree, true)
-			S.Prompt.Enabled = true
-			publish()
-			Core.ToastAll("🎄 The Great Tree has regrown at the end of the track!", "Event")
+		if t.Regrowing then
+			t.Regrowing = false
+			setVisible(t.Model, true)
+			t.Prompt.Enabled = true
+			Core.ToastAll(("🎄 The %s has regrown at %s!"):format(t.Name, t.Where), "Event")
 		end
 	end)
+end
+
+-- a lezárás hibája se hagyja láthatatlanul a fát: a visszanövés mindig elindul
+local function safeFinish()
+	local ok, err = pcall(finish)
+	if not ok then
+		warn("[STXv2] heist finish", err)
+	end
 end
 
 local function fail(reason: string, from: Vector3?)
@@ -487,23 +575,23 @@ local function fail(reason: string, from: Vector3?)
 	if p and from then
 		World.SendHome(p, 1.4) -- elkapás után vissza a saját pajtába
 	end
-	finish()
-	Core.ToastAll(("🎄 %s %s – the Great Tree returns to its grove."):format(name, reason), "Bad")
-	regrowAfter(FAIL_REGROW)
+	local t = S.Tree
+	safeFinish()
+	Core.ToastAll(("🎄 %s %s – the %s returns to its grove."):format(name, reason, t and t.Name or "tree"), "Bad")
+	regrowAfter(t and t.FailRegrow or 25)
 end
 
-local function rewardOne(p: Player)
+-- jutalom: Cash + cím + maga a fa (fa alakú dísz, amiből a fa kel ki petként; méret és mutáció véletlen)
+local function rewardOne(p: Player, t)
 	local s = p and Core.S[p]
 	if p and p.Parent and s then
 		local prof = s.profile
-		local cash = math.floor(60000 * (1 + 0.5 * (prof.Rebirths or 0)))
+		local cash = math.floor(t.Cash * (1 + 0.5 * (prof.Rebirths or 0)))
 		Core.AddCash(p, cash)
-		prof.Titles["Tree Thief"] = true
+		prof.Titles[t.Title] = true
 		prof.Stats.TreeHeists = (prof.Stats.TreeHeists or 0) + 1
-		-- V4: fix jutalom (E24 gömbdísz, garantált P28 pet) – nem függ a biomok számától
-		local REWARD_EGG, REWARD_PET = "E24", "P28"
-		local granted = Data.Egg[REWARD_EGG] ~= nil and Eggs.GrantEgg(p, REWARD_EGG, { PetId = Data.Pet[REWARD_PET] and REWARD_PET or nil })
-		Core.Popup(p, { Kind = "BossReward", Cash = cash, Egg = granted and REWARD_EGG or nil, Damage = 0, Name = "The Great Tree" })
+		local granted = Data.Egg[t.Egg] ~= nil and Eggs.GrantEgg(p, t.Egg, { PetId = Data.Pet[t.Pet] and t.Pet or nil })
+		Core.Popup(p, { Kind = "BossReward", Cash = cash, Egg = granted and t.Egg or nil, Damage = 0, Name = "The " .. t.Name })
 		local root = Core.Root(p)
 		Core.Effect("BossDefeat", { Pos = root and root.Position or CENTER })
 	end
@@ -516,15 +604,19 @@ local function succeed()
 	if p and not S.Roster[p] then
 		table.insert(party, p)
 	end
+	local t = S.Tree
 	for _, m in ipairs(party) do
-		rewardOne(m)
+		local ok, err = pcall(rewardOne, m, t)
+		if not ok then
+			warn("[STXv2] heist reward", err)
+		end
 	end
 	if #party > 1 then
 		name = name .. "'s party"
 	end
-	finish()
-	Core.ToastAll(("🎄 %s ESCAPED with the Great Tree! Legendary!"):format(name), "Event")
-	regrowAfter(REGROW)
+	safeFinish()
+	Core.ToastAll(("🎄 %s ESCAPED with the %s! Legendary!"):format(name, t.Name), "Event")
+	regrowAfter(t.Regrow)
 end
 
 -- lopás ------------------------------------------------------------------------------------------------------------
@@ -565,10 +657,11 @@ end
 
 local function beginCarry(player: Player)
 	local s = Core.S[player]
+	local t = S.Tree
 	S.State = "Carry"
 	S.Player = player
 	S.Roster[player] = true
-	S.Ends = Core.Unix() + CARRY_MAX
+	S.Ends = Core.Unix() + t.CarryMax
 	S.NextHunter = os.clock() + 2
 	S.HandoffAt = os.clock() + HANDOFF_COOLDOWN
 	for pl in pairs(S.Roster) do
@@ -578,21 +671,22 @@ local function beginCarry(player: Player)
 			ps.dirty = true
 		end
 	end
-	setVisible(S.GroveTree, false)
-	S.Prompt.Enabled = false
+	setVisible(t.Model, false)
+	t.Prompt.Enabled = false
 	attachBackTree(player)
 	addHandPrompt(player)
 	publish()
 	local n = #rosterList()
+	local up = t.Name:upper()
 	if n > 1 then
-		Core.ToastAll(("🎄 %s's party (%d) STOLE THE GREAT TREE! Every creature is hunting them!"):format(player.DisplayName, n), "Boss")
+		Core.ToastAll(("🎄 %s's party (%d) STOLE THE %s! Every creature is hunting them!"):format(player.DisplayName, n, up), "Boss")
 		for pl in pairs(S.Roster) do
 			if pl ~= player then
 				Core.Toast(pl, "Escort " .. player.DisplayName .. "! Lure hunters away – hold E on them to take the tree.", "Info")
 			end
 		end
 	else
-		Core.ToastAll(("🎄 %s STOLE THE GREAT TREE! Every creature is hunting them!"):format(player.DisplayName), "Boss")
+		Core.ToastAll(("🎄 %s STOLE THE %s! Every creature is hunting them!"):format(player.DisplayName, up), "Boss")
 	end
 	Core.Toast(player, "RUN! Bring the tree to the ESCAPE ARENA – east of the plaza!", "Bad")
 	Core.NotifyRemote:FireClient(player, "Chase", { Name = "Every creature" })
@@ -636,7 +730,7 @@ function handoff(by: Player)
 	publish()
 	Core.NotifyRemote:FireClient(by, "Chase", { Name = "Every creature" })
 	for pl in pairs(S.Roster) do
-		Core.Toast(pl, ("🎄 %s took the Great Tree from %s!"):format(by.DisplayName, old.DisplayName), "Info")
+		Core.Toast(pl, ("🎄 %s took the %s from %s!"):format(by.DisplayName, S.Tree.Name, old.DisplayName), "Info")
 	end
 end
 
@@ -650,22 +744,25 @@ local function resetLobby()
 	end
 	S.Roster = {}
 	S.Leader = nil
-	S.Prompt.ActionText = "Steal the Great Tree"
-	S.Prompt.ObjectText = "Rebirth " .. REQ_REBIRTH .. " • party of 1-4"
+	if S.Tree then
+		idlePrompt(S.Tree)
+	end
+	S.Tree = nil
 	publish()
 end
 
 -- lobby vége: aki már nincs a fa mellett vagy nem jogosult, kiesik; a vezető (vagy bárki) viszi a fát
 local function startFromLobby()
+	local t = S.Tree
 	for _, pl in ipairs(rosterList()) do
 		local ps = Core.S[pl]
 		local r = Core.Root(pl)
-		local far = not r or Vector3.new(r.Position.X - TREE_POS.X, 0, r.Position.Z - TREE_POS.Z).Magnitude > LOBBY_RADIUS
-		if not pl.Parent or heistBlock(pl, ps) or far then
+		local far = not r or Vector3.new(r.Position.X - t.Pos.X, 0, r.Position.Z - t.Pos.Z).Magnitude > t.LobbyRadius
+		if not pl.Parent or heistBlock(pl, ps, t) or far then
 			S.Roster[pl] = nil
 			if pl.Parent then
 				pl:SetAttribute("Heist", nil)
-				Core.Toast(pl, "You weren't at the Great Tree when the heist started.", "Warn")
+				Core.Toast(pl, ("You weren't at the %s when the heist started."):format(t.Name), "Warn")
 			end
 		end
 	end
@@ -676,10 +773,17 @@ local function startFromLobby()
 	beginCarry(leader)
 end
 
-local function onPrompt(player: Player)
+local function onPrompt(player: Player, t)
 	local s = Core.S[player]
+	if t.Regrowing then
+		return
+	end
+	if S.State ~= "Ready" and S.Tree ~= t then
+		-- közös az Escape Aréna: egyszerre csak egy fát lehet lopni
+		return Core.Toast(player, ("Another heist is running (%s) – try again when it ends."):format(S.Tree and S.Tree.Name or "?"), "Warn")
+	end
 	if S.State == "Ready" then
-		local why = heistBlock(player, s)
+		local why = heistBlock(player, s, t)
 		if why then
 			if why ~= "" then
 				Core.Toast(player, why, "Warn")
@@ -687,15 +791,16 @@ local function onPrompt(player: Player)
 			return
 		end
 		S.State = "Lobby"
+		S.Tree = t
 		S.Roster = { [player] = true }
 		S.Leader = player
 		S.Ends = Core.Unix() + LOBBY_SECONDS
-		S.Prompt.ActionText = "Join the Heist"
-		S.Prompt.ObjectText = ("Party 1/%d"):format(MAX_PARTY)
+		t.Prompt.ActionText = "Join the Heist"
+		t.Prompt.ObjectText = ("Party 1/%d"):format(MAX_PARTY)
 		publish()
 		for pl, ps in pairs(Core.S) do
-			if pl ~= player and not heistBlock(pl, ps) then
-				Core.Toast(pl, ("🎄 %s is forming a Great Tree heist! Join at the tree within %d s."):format(player.DisplayName, LOBBY_SECONDS), "Event")
+			if pl ~= player and not heistBlock(pl, ps, t) then
+				Core.Toast(pl, ("🎄 %s is forming a %s heist! Join at the tree within %d s."):format(player.DisplayName, t.Name, LOBBY_SECONDS), "Event")
 			end
 		end
 		Core.Toast(player, "Heist party open! Hold E again to start now, or wait for helpers.", "Info")
@@ -706,7 +811,7 @@ local function onPrompt(player: Player)
 			end
 			return
 		end
-		local why = heistBlock(player, s)
+		local why = heistBlock(player, s, t)
 		if why then
 			if why ~= "" then
 				Core.Toast(player, why, "Warn")
@@ -718,7 +823,7 @@ local function onPrompt(player: Player)
 			return Core.Toast(player, "The heist party is full.", "Warn")
 		end
 		S.Roster[player] = true
-		S.Prompt.ObjectText = ("Party %d/%d"):format(n + 1, MAX_PARTY)
+		t.Prompt.ObjectText = ("Party %d/%d"):format(n + 1, MAX_PARTY)
 		publish()
 		for pl in pairs(S.Roster) do
 			Core.Toast(pl, ("%s joined the heist (%d/%d)."):format(player.DisplayName, n + 1, MAX_PARTY), "Info")
@@ -732,8 +837,9 @@ local function startGauntlet()
 	if not s then
 		return fail("vanished")
 	end
+	local tree = S.Tree
 	S.State = "Gauntlet"
-	S.Ends = Core.Unix() + GAUNTLET_SECONDS
+	S.Ends = Core.Unix() + tree.GauntletSeconds
 	S.Start = os.clock()
 	S.NextHunter = os.clock() + 2.5
 	s.heist = "Gauntlet"
@@ -753,7 +859,7 @@ local function startGauntlet()
 	Guardians.StopHunt()
 	removeBackTree()
 	-- a fa a szánra kerül
-	local t = treeModel(22)
+	local t = treeModel(22, tree.Color)
 	t:PivotTo(CFrame.new(CENTER + Vector3.new(0, 1.6, 0)))
 	t.Parent = S.Folder
 	S.SleighTree = t
@@ -768,7 +874,7 @@ local function startGauntlet()
 	end
 	publish()
 	s.dirty = true
-	Core.ToastAll(("🎄 %s reached the Escape Arena – survive %d seconds!"):format(p.DisplayName, GAUNTLET_SECONDS), "Boss")
+	Core.ToastAll(("🎄 %s reached the Escape Arena – survive %d seconds!"):format(p.DisplayName, tree.GauntletSeconds), "Boss")
 	Core.Toast(p, "The gates are sealed. SURVIVE! Keep moving!", "Bad")
 end
 
@@ -795,6 +901,7 @@ local function tick()
 	end
 	local pos = root.Position
 	local now = os.clock()
+	local T = S.Tree
 	if S.State == "Carry" then
 		if Core.Unix() > S.Ends then
 			return fail("ran out of time")
@@ -803,8 +910,8 @@ local function tick()
 			return startGauntlet()
 		end
 		-- vadászok: a tolvaj ELÉ (a plaza felé, -Z) és mellé teremnek
-		if now >= S.NextHunter and #S.Hunters < HUNTER_MAX then
-			S.NextHunter = now + HUNTER_EVERY
+		if now >= S.NextHunter and #S.Hunters < T.HunterMax then
+			S.NextHunter = now + T.HunterEvery
 			local v = root.AssemblyLinearVelocity
 			local dir = Vector3.new(v.X, 0, v.Z)
 			dir = dir.Magnitude > 4 and dir.Unit or Vector3.new(0, 0, -1)
@@ -812,7 +919,7 @@ local function tick()
 			local spot = pos + dir * Core.Rng:NextNumber(70, 115) + side * Core.Rng:NextNumber(-45, 45)
 			spot = Vector3.new(math.clamp(spot.X, -225, 225), 0, spot.Z)
 			if spot.Z > -300 then -- a hubban már nem terem
-				spawnHunter(spot, hum.WalkSpeed * HUNTER_SPEED_K)
+				spawnHunter(spot, hum.WalkSpeed * T.HunterK)
 			end
 		end
 		for i = #S.Hunters, 1, -1 do
@@ -823,7 +930,7 @@ local function tick()
 				h.Npc:Destroy()
 				table.remove(S.Hunters, i)
 			else
-				h.Speed = hum.WalkSpeed * HUNTER_SPEED_K
+				h.Speed = hum.WalkSpeed * T.HunterK
 				-- a legközelebbi csapattagot üldözi (a kísérők elcsalhatják a vivőtől)
 				local tgt, td, troot = nearestMember(hp)
 				tgt, td, troot = tgt or p, td or d, troot or root
@@ -845,10 +952,10 @@ local function tick()
 			-- a lezárt kapun elvileg nem lehet kijutni; ha mégis (pl. respawn): kudarc
 			return fail("fled the arena")
 		end
-		local k = math.clamp((now - S.Start) / GAUNTLET_SECONDS, 0, 1)
-		local speed = G_SPEED_FROM + (G_SPEED_TO - G_SPEED_FROM) * k
-		if now >= S.NextHunter and #S.Hunters < G_MAX then
-			S.NextHunter = now + (G_EVERY_FROM + (G_EVERY_TO - G_EVERY_FROM) * k)
+		local k = math.clamp((now - S.Start) / T.GauntletSeconds, 0, 1)
+		local speed = T.GSpeed[1] + (T.GSpeed[2] - T.GSpeed[1]) * k
+		if now >= S.NextHunter and #S.Hunters < T.GMax then
+			S.NextHunter = now + (T.GEvery[1] + (T.GEvery[2] - T.GEvery[1]) * k)
 			-- a tolvajtól legtávolabbi kapuk egyikéből
 			local best, bd = GATES[1], -1
 			for _ = 1, 3 do
@@ -859,7 +966,7 @@ local function tick()
 				end
 			end
 			spawnHunter(best, speed)
-			if k > 0.55 and #S.Hunters < G_MAX then
+			if k > 0.55 and #S.Hunters < T.GMax then
 				spawnHunter(GATES[Core.Rng:NextInteger(1, #GATES)], speed * 0.92)
 			end
 		end
@@ -889,61 +996,74 @@ local function tick()
 end
 
 -- építés -------------------------------------------------------------------------------------------------------------
-local function buildGrove(root: Instance)
+-- egy fa ligete a futósáv közepén: jeges tisztás, arany talapzat, jégkristály-kör, tábla, a fa és a lopás-prompt.
+-- A kristályok csak a futósávon (X ±48) kívül ütköznek, hogy a futókat ne akassza meg a liget.
+local LANE_HALF = 50
+local function buildGrove(root: Instance, t)
+	local P = t.Pos
+	local big = t.FloorR / 55 -- méretarány a Nagy Fához képest
 	local f = Instance.new("Folder")
 	f.Name = "TreeGrove"
+	f:SetAttribute("Tree", t.Id)
 	f.Parent = root
 	-- jeges kör alakú tisztás, arany kőkör
-	local floor = part(f, Vector3.new(0.4, 110, 110), CFrame.new(TREE_POS.X, 0.2, TREE_POS.Z) * CFrame.Angles(0, 0, math.rad(90)), Color3.fromRGB(205, 230, 255), true, Enum.Material.Ice, Enum.PartType.Cylinder)
+	local floor = part(f, Vector3.new(0.4, t.FloorR * 2, t.FloorR * 2), CFrame.new(P.X, 0.2, P.Z) * CFrame.Angles(0, 0, math.rad(90)), Color3.fromRGB(205, 230, 255), true, Enum.Material.Ice, Enum.PartType.Cylinder)
 	floor.Name = "GroveFloor"
-	part(f, Vector3.new(1.2, 34, 34), CFrame.new(TREE_POS + Vector3.new(0, 0.6, 0)) * CFrame.Angles(0, 0, math.rad(90)), GOLD, true, Enum.Material.Marble, Enum.PartType.Cylinder).Name = "Pedestal"
-	local grng = Random.new(5120)
-	for i = 0, 11 do
-		local a = i / 12 * math.pi * 2
-		local p = TREE_POS + Vector3.new(math.cos(a) * 44, 0, math.sin(a) * 44)
-		local h = 10 + (i % 3) * 4
+	part(f, Vector3.new(1.2, 34 * big, 34 * big), CFrame.new(P + Vector3.new(0, 0.6, 0)) * CFrame.Angles(0, 0, math.rad(90)), t.Color, true, Enum.Material.Marble, Enum.PartType.Cylinder).Name = "Pedestal"
+	local grng = Random.new(5120 + math.floor(P.Z))
+	local n = t.Id == "Colossal" and 16 or 12
+	for i = 0, n - 1 do
+		local a = i / n * math.pi * 2
+		local p = P + Vector3.new(math.cos(a) * t.FloorR * 0.8, 0, math.sin(a) * t.FloorR * 0.8)
+		local h = (10 + (i % 3) * 4) * big
 		local _, w = crystals(f, p, h, grng)
-		collider(f, Vector3.new(w * 1.2, h, w * 1.2), CFrame.new(p + Vector3.new(0, h / 2, 0)), "IcePillar")
-		local cap = part(f, Vector3.new(1.6, 1.6, 1.6), CFrame.new(p + Vector3.new(0, h + 2.5, 0)), (i % 2 == 0) and GOLD or RED, false, Enum.Material.Neon, Enum.PartType.Ball)
-		light(cap, cap.Color, 18, 1.2)
+		if math.abs(p.X) > LANE_HALF then
+			collider(f, Vector3.new(w * 1.2, h, w * 1.2), CFrame.new(p + Vector3.new(0, h / 2, 0)), "IcePillar")
+		end
+		local cap = part(f, Vector3.new(1.6, 1.6, 1.6) * big, CFrame.new(p + Vector3.new(0, h + 2.5 * big, 0)), (i % 2 == 0) and t.Color or RED, false, Enum.Material.Neon, Enum.PartType.Ball)
+		light(cap, cap.Color, 18 * big, 1.2)
 	end
-	-- figyelmeztető tábla a fa előtt (a plaza felé néz)
-	local post = part(f, Vector3.new(1, 10, 1), CFrame.new(TREE_POS + Vector3.new(0, 5, -60)), Color3.fromRGB(120, 80, 50), true)
+	-- figyelmeztető tábla a fa előtt, a sáv bal szélén (a plaza felé néz)
+	local sp = P + Vector3.new(-t.FloorR * 0.55, 0, -(t.FloorR + 6))
+	local post = part(f, Vector3.new(1, 10, 1), CFrame.new(sp + Vector3.new(0, 5, 0)), Color3.fromRGB(120, 80, 50), true)
 	post.Name = "SignPost"
-	local board = part(f, Vector3.new(30, 7, 0.6), CFrame.new(TREE_POS + Vector3.new(0, 12, -60)), DARK, false)
-	signText(board, "THE GREAT TREE\nsteal it… if you dare", Enum.NormalId.Front, GOLD)
-	signText(board, "THE GREAT TREE\nsteal it… if you dare", Enum.NormalId.Back, GOLD)
+	local board = part(f, Vector3.new(30, 7, 0.6), CFrame.new(sp + Vector3.new(0, 12, 0)), DARK, false)
+	local text = ("THE %s\nsteal it… if you dare"):format(t.Name:upper())
+	signText(board, text, Enum.NormalId.Front, t.Color)
+	signText(board, text, Enum.NormalId.Back, t.Color)
 	-- a fa + lopás-prompt
-	local tree = treeModel(44)
-	tree:PivotTo(CFrame.new(TREE_POS + Vector3.new(0, 1.2, 0)))
+	local tree = treeModel(t.Height, t.Color)
+	tree.Name = t.Id .. "Tree"
+	tree:PivotTo(CFrame.new(P + Vector3.new(0, 1.2, 0)))
 	tree.Parent = f
 	local _, size = tree:GetBoundingBox()
-	local col = part(f, Vector3.new(size.X * 0.25, size.Y, size.Z * 0.25), CFrame.new(TREE_POS + Vector3.new(0, size.Y / 2, 0)), WHITE, true)
+	local col = part(f, Vector3.new(size.X * 0.25, size.Y, size.Z * 0.25), CFrame.new(P + Vector3.new(0, size.Y / 2, 0)), WHITE, true)
 	col.Transparency = 1
 	col.Name = "TreeCollider"
-	local anchor = part(f, Vector3.new(2, 2, 2), CFrame.new(TREE_POS + Vector3.new(0, 4, -14)), WHITE, false)
+	local anchor = part(f, Vector3.new(2, 2, 2), CFrame.new(P + Vector3.new(0, 4, -(size.Z * 0.3 + 6))), WHITE, false)
 	anchor.Transparency = 1
 	anchor.Name = "StealAnchor"
 	local pp = Instance.new("ProximityPrompt")
-	pp.ActionText = "Steal the Great Tree"
 	pp.HoldDuration = 2.5
-	pp.MaxActivationDistance = 16
+	pp.MaxActivationDistance = 16 * big
 	pp.RequiresLineOfSight = false
 	pp.Parent = anchor
-	pp.ObjectText = "Rebirth " .. REQ_REBIRTH .. " • party of 1-4"
-	pp.Triggered:Connect(onPrompt)
-	S.GroveTree, S.Prompt = tree, pp
-	-- aranyfény + szikrák a fán
-	local glow = part(f, Vector3.new(1, 1, 1), CFrame.new(TREE_POS + Vector3.new(0, 20, 0)), GOLD, false)
+	pp.Triggered:Connect(function(player)
+		onPrompt(player, t)
+	end)
+	t.Model, t.Prompt, t.Regrowing = tree, pp, false
+	idlePrompt(t)
+	-- fény + szikrák a fán
+	local glow = part(f, Vector3.new(1, 1, 1), CFrame.new(P + Vector3.new(0, t.Height * 0.45, 0)), t.Color, false)
 	glow.Transparency = 1
-	light(glow, GOLD, 60, 1.6)
+	light(glow, t.Color, 60, 1.6)
 	local e = Instance.new("ParticleEmitter")
 	e.Texture = "rbxasset://textures/particles/sparkles_main.dds"
-	e.Color = ColorSequence.new(GOLD)
+	e.Color = ColorSequence.new(t.Color)
 	e.LightEmission = 1
-	e.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.8), NumberSequenceKeypoint.new(1, 0) })
+	e.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.8 * big), NumberSequenceKeypoint.new(1, 0) })
 	e.Lifetime = NumberRange.new(1.5, 2.5)
-	e.Rate = 25
+	e.Rate = 25 * big
 	e.Speed = NumberRange.new(1, 3)
 	e.SpreadAngle = Vector2.new(180, 180)
 	e.Parent = glow
@@ -1115,7 +1235,12 @@ local function buildArena(root: Instance)
 end
 
 function Heist.Build(root: Instance)
-	buildGrove(root)
+	for _, t in ipairs(TREES) do
+		local ok, err = pcall(buildGrove, root, t)
+		if not ok then
+			warn("[STXv2] heist grove " .. t.Id, err)
+		end
+	end
 	buildArena(root)
 	publish()
 end
@@ -1150,15 +1275,20 @@ end
 -- admin: azonnali visszaállítás
 function Heist.Reset()
 	if S.State == "Carry" or S.State == "Gauntlet" or S.State == "Lobby" then
-		finish()
+		safeFinish()
 	end
 	S.State = "Ready"
+	S.Tree = nil
 	S.Ends = 0
-	if S.GroveTree then
-		setVisible(S.GroveTree, true)
-	end
-	if S.Prompt then
-		S.Prompt.Enabled = true
+	for _, t in ipairs(TREES) do
+		t.Regrowing = false
+		if t.Model then
+			setVisible(t.Model, true)
+		end
+		if t.Prompt then
+			t.Prompt.Enabled = true
+			idlePrompt(t)
+		end
 	end
 	publish()
 end

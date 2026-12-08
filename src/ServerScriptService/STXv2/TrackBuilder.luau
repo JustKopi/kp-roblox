@@ -315,7 +315,14 @@ function Track.Build()
 	f.Parent = world
 	local params = RaycastParams.new()
 	params.FilterType = Enum.RaycastFilterType.Exclude
-	params.FilterDescendantsInstances = { f }
+	-- a heist-fák ligetei a sáv közepén állnak: a talajkereső sugár ne a fa ütközőjén álljon meg
+	local exclude = { f }
+	for _, c in ipairs(world:GetChildren()) do
+		if c.Name == "TreeGrove" then
+			table.insert(exclude, c)
+		end
+	end
+	params.FilterDescendantsInstances = exclude
 	local n = 0
 	for _, piece in ipairs(TC.Pieces or {}) do
 		local ok, err = pcall(buildPiece, piece, f, params)

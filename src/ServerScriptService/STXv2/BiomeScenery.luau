@@ -491,7 +491,7 @@ function BiomeScenery.Build(root: Instance)
 				local x = side * rng:NextNumber(half + 16, 170)
 				local z = rng:NextNumber(b.ZMin + 40, b.ZMax - 40)
 				local landmarkClear = math.sqrt((x - bx) ^ 2 + (z - bz) ^ 2) > 44
-				if landmarkClear and minDist(nests, x, z) > 22 and math.abs(z - b.ZMin) > 18 and minDist(avoid, x, z) > 18 then
+				if landmarkClear and not require(script.Parent.Heist).InClearing(x, z, 20) and minDist(nests, x, z) > 22 and math.abs(z - b.ZMin) > 18 and minDist(avoid, x, z) > 18 then
 					local pp, _, plt = maker(props, CFrame.new(x, 0, z) * ANG(0, rng:NextNumber(0, math.pi * 2), 0))
 					smallProp(pp, plt, pal, rng, (placed % 4) + 1)
 					table.insert(avoid, Vector3.new(x, 0, z))

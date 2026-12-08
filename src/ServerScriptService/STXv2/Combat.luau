@@ -959,11 +959,12 @@ local function busyCarrying(player: Player, s): string?
 		return "Finish your gift delivery first."
 	end
 	local Heist = require(script.Parent.Heist)
+	local treeName = Heist.S and Heist.S.Tree and Heist.S.Tree.Name or "Great Tree"
 	if Heist.S and Heist.S.Player == player then
-		return "You are carrying the Great Tree!"
+		return "You are carrying the " .. treeName .. "!"
 	end
 	if s.heist then
-		return "You're in the Great Tree heist!"
+		return "You're in the " .. treeName .. " heist!"
 	end
 	return nil
 end

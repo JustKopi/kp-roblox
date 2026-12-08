@@ -96,7 +96,7 @@ return {
 		Pos = { 236, 0, -432 },
 		Face = { 0, 0, -460 },
 		Lines = {
-			"East of here grows the Great Tree. Only the fastest can steal it!",
+			"The Great Tree grows in the middle of the track, the Colossal Tree at its very end. Only the fastest can steal them!",
 			"Carry it home through the Escape Arena without getting caught.",
 			"If a guardian catches you, you are sent back to your barn.",
 		},

@@ -43,6 +43,10 @@ function Ornament.Recipe(eggRecipe, key: string?)
 	if key and cache[key] then
 		return cache[key]
 	end
+	-- a heist-fák díszei maguk a fák (TreeLook): nem lesz belőlük gömb
+	if eggRecipe[1] and eggRecipe[1].Name == "TreeTrunk" then
+		return eggRecipe
+	end
 	local shell
 	for _, r in ipairs(eggRecipe) do
 		if r.Name == "Shell" then

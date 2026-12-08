@@ -53,7 +53,10 @@ local function teleports()
 		table.insert(list, { Id = "Biome_" .. b.Id, Name = b.Name .. " (" .. Core.Format.Money(b.RequiredSpeed) .. " Speed)", Pos = Vector3.new(0, 5, b.ZMin + 25) })
 	end
 	table.insert(list, 2, { Id = "Village", Name = "Christmas Market village", Pos = Vector3.new(0, 5, 225) })
-	table.insert(list, { Id = "TrackEnd", Name = "Great Tree (end of track)", Pos = Vector3.new(0, 5, 5040) })
+	-- heist-fák: a fa elé (a lopás-prompt oldalára) teleportál
+	for _, t in ipairs(require(script.Parent.Heist).Trees) do
+		table.insert(list, { Id = "TrackEnd_" .. t.Id, Name = t.Name .. " (" .. t.Where .. ")", Pos = t.Pos + Vector3.new(0, 5, -(t.FloorR + 10)) })
+	end
 	table.insert(list, { Id = "EscapeArena", Name = "Escape Arena", Pos = Vector3.new(250, 5, -480) })
 	for _, m in ipairs(Config.MiniBosses) do
 		table.insert(list, { Id = "Mini_" .. m.Id, Name = "Mini-boss: " .. m.Name, Pos = RB.V3(m.Position) + Vector3.new(0, 4, 30) })

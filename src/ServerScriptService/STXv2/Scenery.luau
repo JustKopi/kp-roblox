@@ -390,6 +390,10 @@ local function biomeScenes(parent)
 		if theme then
 			local z1 = math.max(b.ZMin + 40, VILLAGE_Z[2] + 20)
 			local z2 = b.Id == "B5" and math.min(b.ZMax - 40, HEIST_Z - 30) or (b.ZMax - 40)
+			local cut = require(script.Parent.Style).HeistCutZ(b)
+			if cut then
+				z2 = math.min(z2, cut) -- a heist-fák tisztása (pl. az Óriásfa a B15 végén) szabadon marad
+			end
 			-- lámpások a futósáv két oldalán
 			for z = z1, z2, 90 do
 				for _, side in ipairs({ -1, 1 }) do

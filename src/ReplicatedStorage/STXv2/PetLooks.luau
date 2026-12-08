@@ -45,6 +45,10 @@ end
 
 -- fokozat-effektek felrakása egy kész pet-modellre (szerveroldalon, a modell gyökerére)
 function PetLooks.Decorate(model: Model, pet)
+	if pet and pet.TreeStyle then
+		-- heist-fa pet: saját fényfüzér, csillag, szikrák (TreeLook)
+		return require(script.Parent.TreeLook).Decorate(model, pet.TreeStyle)
+	end
 	local fx = pet and PetLooks.Tiers[pet.Tier or 1]
 	local root = model.PrimaryPart
 	if not fx or not root then

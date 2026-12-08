@@ -352,7 +352,7 @@ local function packEggList(p, minRarity: string): { string }
 	for b = Config.HighestBiome(p.Speed, p.Rebirths), 1, -1 do
 		local list = {}
 		for _, egg in ipairs(Config.Eggs) do
-			if egg.Biome == "B" .. b and (RARITY_RANK[egg.Rarity] or 1) >= need then
+			if egg.Biome == "B" .. b and egg.SpawnWeight > 0 and (RARITY_RANK[egg.Rarity] or 1) >= need then
 				table.insert(list, egg.Id)
 			end
 		end

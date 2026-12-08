@@ -4270,7 +4270,7 @@ local function bestBaseIncome(biomeIndex)
         local byBiome = {}
         for _, def in ipairs(Config.Pets) do
             local o = petOrigin[def.Id]
-            if o then
+            if o and not def.NoIndex then -- a heist-fa petek nem emelik a plafont
                 byBiome[o] = math.max(byBiome[o] or 0, def.IncomePerSecond or 0)
             end
         end
@@ -4432,6 +4432,29 @@ do
         elseif w.Name == "North" then
             w.Offset = { w.Offset[1], w.Offset[2], zMax + 2 }
         end
+    end
+end
+
+-- 2026-12-08: heist-fa díszek. A jutalom maga a fa: fa alakú dísz, amiből a fa kel ki (P121 / P122).
+-- SpawnWeight 0: fészekben, titkos díszként és Index-jutalomként nem jelenik meg, csak a heist adja.
+do
+    local TreeLook = require(script.Parent.TreeLook)
+    for _, t in ipairs({
+        { Id = "E67", Name = "Great Tree Ornament", Biome = "B5", Pet = "P121", Style = "Great" },
+        { Id = "E68", Name = "Colossal Tree Ornament", Biome = "B15", Pet = "P122", Style = "Colossal" },
+    }) do
+        table.insert(Config.Eggs, {
+            Id = t.Id,
+            Name = t.Name,
+            Rarity = "Secret",
+            Biome = t.Biome,
+            SpawnWeight = 0,
+            MultiWeight = 0,
+            HatchSeconds = 300,
+            TreeStyle = t.Style,
+            PetPool = { { Pet = t.Pet, Weight = 100 } },
+            Recipe = TreeLook.Recipe(t.Style),
+        })
     end
 end
 

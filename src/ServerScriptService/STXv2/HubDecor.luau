@@ -206,6 +206,10 @@ local function biomeDecor(parent)
 		if b and b.Id == "B5" and z > 4860 then
 			set = nil
 		end
+		local cut = b and require(script.Parent.Style).HeistCutZ(b)
+		if cut and z > cut then
+			set = nil -- a heist-fák tisztása (pl. az Óriásfa a B15 végén) szabadon marad
+		end
 		if set then
 			for _, side in ipairs({ -1, 1 }) do
 				-- kicsi a futóút mellett, nagy a fal előtt

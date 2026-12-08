@@ -302,7 +302,8 @@ function Eggs.TryPickup(player: Player, E)
 		return
 	end
 	if s.heist then
-		return Core.Toast(player, "Your hands are full – you're carrying the Great Tree!", "Warn")
+		local hs = require(script.Parent.Heist).S
+		return Core.Toast(player, ("Your hands are full – you're carrying the %s!"):format(hs.Tree and hs.Tree.Name or "Great Tree"), "Warn")
 	end
 	if E.State ~= "Nest" and E.State ~= "Dropped" then
 		return
@@ -975,7 +976,7 @@ end
 function Eggs.BiomePets(bi: number)
 	local out = {}
 	for _, pet in ipairs(Config.Pets) do
-		if Config.PetOriginBiome(pet.Id) == bi then
+		if Config.PetOriginBiome(pet.Id) == bi and not pet.NoIndex then -- a heist-fa petek nem kellenek a gyűjteményhez
 			table.insert(out, pet.Id)
 		end
 	end

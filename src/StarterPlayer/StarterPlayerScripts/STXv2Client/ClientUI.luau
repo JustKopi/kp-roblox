@@ -1377,7 +1377,17 @@ renderers.Index = function(s)
 	for _, id in ipairs(s.Collection) do
 		have[id] = true
 	end
-	modalTitle.Text = ("Pet Collection  %d / %d"):format(#s.Collection, #Config.Pets)
+	-- a heist-fa petek (NoIndex) nem számítanak bele a gyűjteménybe
+	local total, got = 0, 0
+	for _, pet in ipairs(Config.Pets) do
+		if not pet.NoIndex then
+			total += 1
+			if have[pet.Id] then
+				got += 1
+			end
+		end
+	end
+	modalTitle.Text = ("Pet Collection  %d / %d"):format(got, total)
 	setTabs(nil)
 	clearBody()
 	local claimed = {}
@@ -1387,9 +1397,11 @@ renderers.Index = function(s)
 	-- biomonként: fejléc (haladás + jutalom) és a biom petjeinek rácsa
 	local byBiome = {}
 	for _, pet in ipairs(Config.Pets) do
-		local bi = Config.PetOriginBiome(pet.Id) or 1
-		byBiome[bi] = byBiome[bi] or {}
-		table.insert(byBiome[bi], pet)
+		if not pet.NoIndex then -- a heist-fa petek (Nagy Fa, Óriásfa) nincsenek a gyűjteményben
+			local bi = Config.PetOriginBiome(pet.Id) or 1
+			byBiome[bi] = byBiome[bi] or {}
+			table.insert(byBiome[bi], pet)
+		end
 	end
 	local order = 0
 	for bi, biome in ipairs(Config.Biomes) do

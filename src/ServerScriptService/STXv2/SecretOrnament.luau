@@ -22,7 +22,7 @@ end
 function Secret.RarestEgg(bi: number)
 	local best, br
 	for _, e in ipairs(Config.Eggs) do
-		if e.Biome == "B" .. bi then
+		if e.Biome == "B" .. bi and e.SpawnWeight > 0 then -- a heist-fák díszei (SpawnWeight 0) kimaradnak
 			local r = Data.RarityOrder[e.Rarity] or 0
 			if not best or r >= br then
 				best, br = e, r
